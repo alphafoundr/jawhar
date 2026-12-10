@@ -240,6 +240,8 @@ Business questions only, each with a recommended answer. Asked in the Control Pl
 12. Store submissions and App Review. The Control Plane submits 2.0 to both stores and answers App
     Review messages without asking each time, once the finish line checks pass, and reports what it
     sent.
+13. Runners outside Boat. `ios.yml` keeps a GitHub macOS runner and `windows.yml` a GitHub Windows
+    runner, because Boat has neither machine. Both run only on release tags or by hand.
 
 ## 12. Answers
 
