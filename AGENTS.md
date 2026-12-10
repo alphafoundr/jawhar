@@ -68,12 +68,19 @@ repo owner for it when working on this machine.
   data and settings. Android Keystore aliases select the existing signing
   keys needed for install upgrades.
 
-## 2. Current state & hard gates (as of 2026-06-12)
+## 2. Current state & hard gates (as of 2026-12-10)
 
-- v1.9.0-rc1 shipped on Android (GitHub Releases), Windows (same release),
-  iOS (TestFlight). The **soak week** is running: the new AI transport
-  (`kUseApiV1Ai`, default on) and the facts write path prove themselves on
-  real devices before old systems are deleted.
+Read live state before acting; the ledger `docs/ledger.md` records the latest census.
+
+- Google Play: 1.9.0 (25) is live on production, beta, alpha and internal.
+- App Store: 1.9.0 (28) was rejected twice (2026-08-20 metadata, fixed;
+  2026-08-28 Sign in with Apple "Sign Up Not Completed" on the reviewer's
+  iPad). The submission is still open with unresolved issues, and TestFlight
+  builds 27 and 28 have expired, so the public TestFlight link serves no build.
+- Windows: v1.9.0.2-windows is the latest GitHub release (installer).
+- jawhar-api on Cloud Run runs commit 81f77bc (2026-06-12), the last server commit.
+- The Phase 8 runbook is still gated: neither gate is signed off; only step 6
+  (Firebase Hosting disabled) is done.
 - **FROZEN until the runbook says otherwise:** `functions/**`,
   `firestore.rules` (the deny-all flip is a runbook step), App Check
   enforcement (log-only is the ceiling), the final `v1.9.0` tag.
@@ -83,6 +90,14 @@ repo owner for it when working on this machine.
 - Versioning: **this architecture era is v1.9.x. v2.0 is reserved for the
   design/UX overhaul** (admin panel, analytics dashboards, possible native
   Compose/Swift clients on this same backend).
+- Relaunch (Khalid, 2026-12-10): the relaunch runs from
+  `docs/superpowers/specs/2026-12-10-jawhar-relaunch-design.md`. Until its
+  plan reaches Stage C, there is no store release and no change to a
+  production system (Play, App Store, jawhar-api, Firestore, the live site).
+  A push to `main` under `server/**` or `packages/hifz_core/**` deploys
+  jawhar-api, and one under `website/**` deploys the site, so those paths
+  wait for Stage C too.
+- Real users' data is never deleted or overwritten (Khalid, 2026-12-10).
 
 ## 3. Invariants — violate these and things break in production
 
@@ -188,3 +203,22 @@ The current product era is **v1.9.x**. Version numbers are semantic for users, n
 - **v2.0** is reserved for the major design/UX overhaul (admin panel, analytics dashboards, possible native Compose/Swift clients on this same backend). It is not a routine version bump.
 
 When cutting a single-platform respin, prefer a tag like `v1.9.0.1-windows` (or `v1.9.0+N-windows`) rather than advancing the user-facing version for a build-only fix.
+
+## 8. Agents, routing and CI
+
+- `CLAUDE.md` and `GEMINI.md` import this file. Change rules here, not there.
+- Delegated work follows the Alphafoundr routing pool
+  (`alphafoundr-skills/docs/model-task-pool.md`). `.claude/agents`,
+  `.claude/routing` and `.claude/settings.json` are the library's routing kit;
+  check it with `node <alphafoundr-skills>/scripts/install-routing-kit.mjs . --check`.
+- Project skills are the `jawhar` row of `alphafoundr-skills/scoped-skills.txt`.
+  Edit a skill in the library, never in this repo.
+- CI runs on Boat runners in the `alphafoundr` org from the `ci-jawhar`
+  snapshot (`alphafoundr-skills/docs/ci-runners.md`). Two workflows keep
+  GitHub-hosted runners because Boat has no such machines: `ios.yml` (macOS,
+  for Xcode and fastlane) and `windows.yml` (Windows, for the MSVC build and
+  Inno Setup). Each carries a `# runner-exception:` comment.
+- The cloud agents machine is shared and has no Flutter SDK. Do not install
+  one there. Analysis, tests and builds run on CI.
+- The progress ledger is `docs/ledger.md`. Add a line when you finish work.
+
