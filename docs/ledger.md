@@ -35,13 +35,12 @@ Read live on 2026-12-10 from the cloud agents machine.
 
 ## Merged branches waiting for deletion
 
+As of 2026-12-10 the remote holds `main` and the two branches below. `feat/windows-installer` is deleted, and the two pull request branches went with GitHub's delete-on-merge setting.
+
 Agents cannot delete remote branches (the command guard blocks it by design). Khalid deletes these.
 
 | Branch | Merged into `main` | Note |
 |---|---|---|
-| `feat/windows-installer` | 2026-06-28 | Projects Pilot sent Khalid the command on 2026-12-10 |
-| `ci/boat-runners` | 2026-12-10 (PR #2) | Delete-on-merge setting may already have removed it |
-| `chore/rename-to-jawhar` | 2026-12-10 (PR #1) | Same |
 | `design/identity-directions` | 2026-12-10 (merged by hand, 4da770b) | Delete |
 | `claude/jawhar-cloud-setup-98ne5b` | Content taken into PR #2; tip kept as tag `archive/claude-jawhar-cloud-setup` | Delete |
 
