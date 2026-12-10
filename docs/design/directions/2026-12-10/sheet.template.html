@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>{{NAME}}: identity sheet</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+@font-face { font-family: "UI"; src: url("../fonts/{{UI_FONT_FILE}}") format("truetype"); font-weight: 160 700; }
+@font-face { font-family: "Amiri Quran"; src: url("../../../../../../assets/fonts/AmiriQuran-Regular.ttf") format("truetype"); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 1680px; padding: 56px 64px 64px; background: var(--page); color: var(--text); font-family: "UI", sans-serif; font-size: {{UI_SIZE}}; line-height: 1.4; -webkit-font-smoothing: antialiased; }
+h1 { font-size: 3.2em; font-weight: 400; line-height: 1; }
+h2 { font-size: 0.8em; font-weight: {{BOLD}}; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--rule); padding-bottom: 10px; margin-bottom: 22px; }
+.sub { color: var(--muted); margin-top: 8px; font-size: 1.15em; }
+.grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 56px; margin-top: 48px; }
+.marks { display: flex; gap: 20px; align-items: stretch; }
+.tile { flex: 1; height: 220px; display: grid; place-items: center; border: 1px solid var(--rule); }
+.tile svg { width: 150px; height: 150px; }
+.tile.is-light { background: {{L_SURFACE}}; }
+.tile.is-dark { background: {{D_PAGE}}; border-color: {{D_PAGE}}; }
+.sizes { display: flex; align-items: center; gap: 26px; margin-top: 22px; }
+.sizes .app { width: 96px; height: 96px; border-radius: 22px; display: grid; place-items: center; background: {{L_SURFACE}}; border: 1px solid var(--rule); }
+.sizes .app.is-dark { background: {{D_PAGE}}; border-color: {{D_PAGE}}; }
+.sizes .app svg { width: 70px; height: 70px; }
+.sizes > svg:nth-of-type(1) { width: 48px; height: 48px; }
+.sizes > svg:nth-of-type(2) { width: 24px; height: 24px; }
+.sizes > svg:nth-of-type(3) { width: 16px; height: 16px; }
+.lockup { display: flex; align-items: center; gap: 16px; margin-top: 30px; }
+.lockup svg { width: 60px; height: 60px; }
+.lockup .word { font-size: 2.6em; font-weight: {{BOLD}}; line-height: 1; }
+.lockup .word span { font-weight: 400; margin-left: 12px; }
+.lockup .tag { color: var(--muted); margin-top: 6px; }
+.spec p { margin-bottom: 14px; }
+.spec .big { font-size: 2.4em; line-height: 1.1; }
+.spec .ar { direction: rtl; text-align: right; }
+.spec .weights span { margin-right: 18px; }
+.spec .quran { font-family: "Amiri Quran", serif; direction: rtl; text-align: right; font-size: 34px; line-height: 2; }
+.spec small { display: block; color: var(--muted); font-size: 0.85em; }
+.swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.swatches ul { list-style: none; padding: 16px; }
+.swatches li { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 12px; padding: 5px 0; }
+.swatches i { width: 34px; height: 34px; border: 1px solid rgba(128,128,128,.35); }
+.swatches b { font-weight: 400; }
+.swatches code { font-family: inherit; font-size: 0.9em; opacity: 0.8; }
+.swatches .light { background: {{L_PAGE}}; color: {{L_TEXT}}; border: 1px solid var(--rule); }
+.swatches .dark { background: {{D_PAGE}}; color: {{D_TEXT}}; }
+</style>
+</head>
+<body>
+<h1>{{NAME}}</h1>
+<p class="sub">Jawhar identity direction, 10 December 2026. Demo sheet: the values are in palette.json and contrast.md.</p>
+<div class="grid">
+  <section>
+    <h2>Logo</h2>
+    <div class="marks"><div class="tile is-light">{{LOGO}}</div><div class="tile is-dark">{{LOGO_DARK}}</div></div>
+    <div class="sizes"><span class="app">{{LOGO}}</span><span class="app is-dark">{{LOGO_DARK}}</span>{{LOGO}}{{LOGO}}{{LOGO}}</div>
+    <div class="lockup">{{LOGO}}<div><p class="word">Jawhar<span lang="ar">جوهر</span></p><p class="tag">Memorize with Meaning</p></div></div>
+  </section>
+  <section class="spec">
+    <h2>Type: {{UI_FONT}} with the Quran fonts</h2>
+    <p class="big">Today’s portion</p>
+    <p class="big ar" lang="ar">ورد اليوم</p>
+    <p>Know what today’s five verses say, then memorise them. 0123456789<small>Interface text, Latin</small></p>
+    <p class="ar" lang="ar">اعرف معنى آيات اليوم الخمس ثم احفظها · اليوم · المصحف · التقدم<small>Interface text, Arabic</small></p>
+    <p class="weights"><span style="font-weight:400">Regular 400</span><span style="font-weight:500">Medium 500</span><span style="font-weight:600">Semibold 600</span><span style="font-weight:700">Bold 700</span><small>One variable file, {{UI_WEIGHTS}}</small></p>
+    <p class="quran">{{BASMALA}}</p>
+    <p><small>Quran text: Amiri Quran in these mock-ups, the KFGQPC Hafs font in the app</small></p>
+  </section>
+  <section>
+    <h2>Palette</h2>
+    <div class="swatches"><ul class="light">{{SWATCHES_LIGHT}}</ul><ul class="dark">{{SWATCHES_DARK}}</ul></div>
+  </section>
+</div>
+</body>
+</html>
