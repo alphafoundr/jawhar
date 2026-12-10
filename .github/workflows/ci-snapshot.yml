@@ -1,0 +1,54 @@
+name: CI snapshot
+
+# Rebuilds the Boat snapshot ci-jawhar that every Linux job starts from (/from=ci-jawhar).
+# Never path-filter server/**, functions/** or firestore.*: pushes to main there deploy production,
+# and this workflow only reads them.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      # Bootstrap: builds ci-jawhar from this branch before it merges. Removed before merge.
+      - ci/boat-runners
+    paths:
+      - 'pubspec.lock'
+      - '**/package-lock.json'
+      - '.github/boat-snapshot.json'
+      - '.github/workflows/ci-snapshot.yml'
+      - 'scripts/ci/boat-snapshot.mjs'
+      - 'scripts/ci/install-toolchain.sh'
+      - 'scripts/ci/warm-android.sh'
+
+# concurrency: keep, one build at a time replaces the shared snapshot
+concurrency:
+  group: ci-snapshot-jawhar
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CI: true
+
+jobs:
+  snapshot:
+    # boat-snapshot: none, builds the snapshot
+    runs-on: boat-small
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.5
+      - name: Install Boat CLI
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL 'https://boat.dev/api/boat/cli/download?platform=linux-x64&channel=prod' -o "$HOME/.local/bin/boat"
+          chmod +x "$HOME/.local/bin/boat"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Build snapshot
+        env:
+          BOAT_API_KEY: ${{ secrets.BOAT_API_KEY }}
+        run: node scripts/ci/boat-snapshot.mjs

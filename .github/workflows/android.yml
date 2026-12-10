@@ -8,29 +8,34 @@ on:
       - '!v*-windows'
   workflow_dispatch:
 
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: true
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # boat: a Gradle release build (production build). The snapshot ci-jawhar holds Flutter 3.44.6,
+    # JDK 21, the Android SDK and a warm ~/.gradle; boat-restore.mjs puts them on PATH.
+    runs-on: boat/from=ci-jawhar
+    timeout-minutes: 45
     permissions:
       contents: write
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
         with:
-          distribution: 'zulu'
-          java-version: '17'
+          persist-credentials: false
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-          cache: true
+      - name: Restore snapshot dependencies
+        run: node scripts/ci/boat-restore.mjs
 
-      - name: Install Dependencies
-        run: flutter pub get
+      - name: Toolchain versions
+        run: |
+          flutter --version
+          java -version
 
       - name: Create .env file
         env:

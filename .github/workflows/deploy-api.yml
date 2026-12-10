@@ -46,6 +46,10 @@ on:
 permissions:
   contents: read
 
+env:
+  CI: true
+
+# concurrency: keep, a production deploy must never be cancelled half-way
 concurrency:
   group: deploy-api
   cancel-in-progress: false
@@ -53,36 +57,24 @@ concurrency:
 jobs:
   test:
     name: Analyze + test hifz_core and server/api
-    runs-on: ubuntu-latest
+    # boat: runs the Firestore emulator (a database) for the server contract tests.
+    runs-on: boat/from=ci-jawhar
+    timeout-minutes: 30
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-
-      # The pub workspace root is the Flutter app, so resolving the members
-      # (hifz_core, server/api) requires the Flutter SDK; one root
-      # `flutter pub get` resolves every member.
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
         with:
-          channel: stable
-          cache: true
+          persist-credentials: false
 
-      # Firestore emulator for the server contract tests
-      # (server/api/test/ai_quota_firestore_test.dart): they self-skip when
-      # FIRESTORE_EMULATOR_HOST is unset, so without the emulator this job
-      # would go green while exercising nothing (roadmap §10 pipeline 2).
-      - name: Setup Java (Firestore emulator)
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - name: Install firebase-tools (emulator runner)
-        # Pinned to the firebase-tools version in functions/package.json.
-        run: npm install -g firebase-tools@15.18.0
-
-      - name: Install Workspace Dependencies
-        run: flutter pub get
+      # The Boat snapshot ci-jawhar holds Flutter 3.44.6, JDK 21 (Firestore
+      # emulator) and functions/node_modules with the pinned firebase-tools.
+      # Restore runs the root `flutter pub get`, which resolves every
+      # workspace member (hifz_core, server/api). The server contract tests
+      # (server/api/test/ai_quota_firestore_test.dart) self-skip when
+      # FIRESTORE_EMULATOR_HOST is unset, so the emulator step below matters
+      # (roadmap §10 pipeline 2).
+      - name: Restore snapshot dependencies
+        run: node scripts/ci/boat-restore.mjs
 
       - name: Analyze hifz_core
         working-directory: packages/hifz_core
@@ -100,13 +92,14 @@ jobs:
       # firebase.json, exports FIRESTORE_EMULATOR_HOST to the child command,
       # and tears the emulator down afterwards.
       - name: Test server/api (with Firestore emulator)
-        run: firebase emulators:exec --only firestore --project quran-app-e5e86 "cd server/api && dart test"
+        run: ./functions/node_modules/.bin/firebase emulators:exec --only firestore --project quran-app-e5e86 "cd server/api && dart test"
 
   deploy:
     name: Deploy jawhar-api to Cloud Run
     needs: test
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    # Uses gcloud, curl and jq only; the snapshot provides jq.
+    runs-on: boat-small/from=ci-jawhar
     permissions:
       contents: read
       id-token: write # required for Workload Identity Federation
