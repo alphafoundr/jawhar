@@ -70,14 +70,16 @@ notebooks.json
 sources.txt
 hackathon_data.md
 
-# AI agent configuration (development-time only)
+# AI agent configuration. The routing kit (.claude/agents, .claude/routing,
+# .claude/settings.json) and the instruction files are committed; the rest stays local.
 .agents/
-.claude/
+.claude/*
+!.claude/agents/
+!.claude/routing/
+!.claude/settings.json
 .codex/
 .gemini/
 .qwen/
-AGENTS.md
-CLAUDE.md
 GEMINI.md
 docs/superpowers/
 skills-lock.json
