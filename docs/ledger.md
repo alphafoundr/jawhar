@@ -19,7 +19,7 @@ Read live on 2026-12-10 from the cloud agents machine.
 | Firestore and Cloud Run console | Not read. The machine's gcloud account has no role on the Firebase project. | `gcloud run services list` denied |
 | Soak week and Phase 8 | The runbook is still `GATED`: gate 1 (soak clean) and gate 2 (whole fleet on facts plus forced update) are not signed off. Only step 6, Firebase Hosting disabled, is done. The soak window opened in June and has had no recorded check since. | `docs/PHASE8_LOCKDOWN_RUNBOOK.md` |
 | Legacy functions | Frozen. `functions/package.json` pins Node 22 and firebase-functions 5.1.1. Whether the deployed functions still run on Node 20, which Google decommissioned on 2026-10-30, is not verified. | repo |
-| Toolchain | App on Dart `^3.11` and Flutter stable (unpinned in CI); server on Dart `^3.9`; site on Next 16.2.6 and React 19.2.4. The outdated-package report comes from the Boat CI lane's first run. | repo |
+| Toolchain | CI pins Flutter 3.44.6 (July's last green stable; 3.50.x fails resolution). `flutter pub outdated` on 2026-12-10: Firebase two majors behind (firebase_core 3.15 to 5.2, firebase_auth 5.7 to 7.1, cloud_firestore 5.6 to 7.2, app_check 0.3 to 0.5), google_sign_in 6.3 to 7.2 (new API), sign_in_with_apple 7.0 to 8.2, sentry 9.16 to 10.7, flutter_local_notifications 21 to 23, flutter_secure_storage 9 to 11, share_plus 12 to 13, package_info_plus 9 to 10, analyzer pinned at 10.0.1 (14.7 current). Server: firebase_admin_sdk 0.5.3 to 0.6.0. Site on Next 16.2.6 and React 19.2.4. Upgrades belong to module M1. | Quality Gates run 48465653925 log |
 | CI | Quality Gates on `main` fails today (run 48455892744): unpinned stable Flutter is now 3.50.2, whose `flutter_test` needs analyzer 13 or later while the app pins analyzer ^10.0.1. Last green run on `main` was 2026-07-17. All workflows still use GitHub-hosted runners. The Boat CI lane pins Flutter. | `gh run list`, run logs |
 
 ## GitHub census, 2026-12-10
@@ -67,4 +67,13 @@ Agents cannot delete remote branches (the command guard blocks it by design). Kh
   right-to-left mirroring and dark Today and Session screens not drawn). The mock-ups label their
   translation as Abdel Haleem's, which is under copyright: the app's real translation source and its
   licence are checked in module 4 before any store art uses it.
+- 2026-12-10. Boat CI merged (PR #2, 0d9c3cb): snapshot `ci-jawhar` with Flutter 3.44.6, Node 22,
+  JDK 21, Android SDK and the Firestore emulator; Quality Gates (`verify` on `boat`, `hifz-core` on
+  `boat-small`) green in run 48465653925; Android release build green in run 48463549787; deploy
+  workflows moved but not run; `ios.yml` and `windows.yml` keep GitHub runners under a
+  `# runner-exception:` comment pending Khalid's answer. Gradle heap set to 3 GB on CI after an
+  out-of-memory kill at 8 GB. Tests and goldens from the cloud-setup branch came in with it.
+  Route opus-medium on claudeAccount2, about 95 minutes, accepted with no repair round.
+- 2026-12-10. Main merged into PR #1 (2b1d7b9), with the two merged test files renamed to
+  `package:jawhar`; its Quality Gates run on Boat decides the merge.
 
