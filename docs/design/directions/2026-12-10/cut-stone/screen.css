@@ -1,0 +1,128 @@
+/* Cut Stone: screen styles. Colours come only from tokens.css. */
+@font-face { font-family: "Readex Pro"; src: url("fonts/ReadexPro-HEXP-wght.ttf") format("truetype"); font-weight: 160 700; }
+@font-face { font-family: "Amiri Quran"; src: url("../../../../../assets/fonts/AmiriQuran-Regular.ttf") format("truetype"); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 390px; height: 844px; overflow: hidden; }
+body {
+  background: var(--page); color: var(--text);
+  font-family: "Readex Pro", sans-serif; font-size: 15px; font-weight: 350; line-height: 1.35;
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+  position: relative;
+}
+.icon { width: 20px; height: 20px; flex: none; stroke-width: 1.5; }
+.quran { font-family: "Amiri Quran", serif; direction: rtl; color: var(--text); text-wrap: balance; }
+.label { font-size: 10.5px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.label.is-accent { color: var(--accent); }
+.muted { color: var(--muted); }
+
+/* The cut: two opposite corners taken off, as on a faceted stone. */
+.cut { --c: 14px; background: var(--rule); padding: 1px; clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); }
+.cut > .face { background: var(--surface); height: 100%; clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); }
+
+.status { height: 44px; padding: 14px 26px 0; display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 500; }
+.status .demo { font-size: 10.5px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.status .battery { width: 24px; height: 11px; border: 1.5px solid var(--text); border-radius: 3px; padding: 1px; }
+.status .battery i { display: block; width: 70%; height: 100%; background: var(--text); border-radius: 1px; }
+
+.primary { --c: 12px; display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 22px; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 500; clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); }
+.quiet { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 2px; font-size: 14px; color: var(--text); background: var(--surface); }
+.quiet .icon { width: 18px; height: 18px; color: var(--muted); }
+
+.tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 82px; padding: 0 20px 22px; display: flex; border-top: 1px solid var(--rule); background: var(--page); }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 11.5px; letter-spacing: 0.02em; color: var(--muted); }
+.tab.is-active { color: var(--accent); font-weight: 500; }
+.home-bar { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--text); opacity: 0.85; }
+
+/* Today */
+.today { padding: 0 22px; }
+.brand { height: 44px; display: flex; align-items: center; justify-content: space-between; }
+.brand .name { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 500; letter-spacing: 0.01em; }
+.brand .name svg { width: 24px; height: 24px; }
+.brand .me { --c: 8px; width: 34px; height: 34px; }
+.brand .me .face { display: grid; place-items: center; font-size: 13px; font-weight: 500; }
+.today h1 { font-size: 36px; font-weight: 250; letter-spacing: -0.025em; line-height: 1.05; margin-top: 24px; }
+.today .when { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.opening { margin-top: 26px; }
+.opening .face { padding: 22px 16px 22px; text-align: center; }
+.opening .quran { font-size: 26px; line-height: 2.05; margin-top: 2px; }
+.opening .where { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.strand { margin-top: 28px; position: relative; }
+.strand::before { content: ""; position: absolute; left: 5.5px; top: 10px; bottom: 36px; width: 1px; background: var(--rule); }
+.strand li { list-style: none; position: relative; padding: 0 0 20px 30px; display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
+.strand li:last-child { padding-bottom: 0; }
+.strand li::before { content: ""; position: absolute; left: 1px; top: 5px; width: 9px; height: 9px; transform: rotate(45deg); background: var(--page); border: 1.5px solid var(--muted); }
+.strand li.is-next::before { background: var(--accent); border-color: var(--accent); }
+.strand .kind { font-size: 15px; font-weight: 500; }
+.strand .kind small { font-size: 12.5px; font-weight: 350; color: var(--muted); margin-left: 6px; }
+.strand .time { font-size: 13px; color: var(--muted); text-align: right; }
+.strand .what { grid-column: 1 / -1; font-size: 13.5px; color: var(--muted); margin-top: 1px; }
+.strand .what b { font-weight: 400; color: var(--text); }
+.today .primary { margin-top: 28px; }
+.reading { margin-top: 10px; height: 46px; display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
+.reading span { display: inline-flex; align-items: center; gap: 8px; }
+.reading .icon { width: 17px; height: 17px; color: var(--muted); }
+
+/* Session */
+.bar { height: 44px; padding: 0 18px; display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; font-size: 14px; }
+.bar .title { text-align: center; font-weight: 500; }
+.bar .count { text-align: right; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.steps { display: flex; gap: 5px; margin: 8px 22px 0; }
+.steps li { list-style: none; flex: 1; padding-top: 10px; border-top: 3px solid var(--rule); font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+.steps .is-current { border-color: var(--accent); color: var(--accent); font-weight: 500; }
+.steps .is-done { border-color: var(--success); color: var(--success); }
+.steps .icon { width: 12px; height: 12px; stroke-width: 2.5; }
+.session { padding: 0 22px; }
+.session h1 { font-size: 30px; font-weight: 250; letter-spacing: -0.025em; line-height: 1.1; margin-top: 24px; }
+.session .lead { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.meaning { margin-top: 18px; display: grid; gap: 10px; }
+.meaning .face { padding: 14px 16px 16px; }
+.meaning .quran { font-size: 22px; line-height: 2; margin-top: 2px; }
+.meaning .says { font-size: 14.5px; line-height: 1.5; margin-top: 6px; }
+.dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 22px 34px; background: var(--page); border-top: 1px solid var(--rule); }
+.dock .source { text-align: center; font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+.which { margin-top: 44px; }
+.verse-panel { --c: 20px; margin-top: 12px; }
+.verse-panel .face { padding: 42px 16px 28px; text-align: center; }
+.verse-panel .quran { font-size: 35px; line-height: 2.1; }
+.verse-panel .says { font-size: 14px; line-height: 1.5; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 16px; margin-top: 20px; }
+.reps { display: grid; grid-template-columns: auto 1fr; align-items: end; column-gap: 16px; padding: 0 0 16px; }
+.reps .number { font-size: 64px; font-weight: 200; line-height: 0.85; letter-spacing: -0.04em; }
+.reps .of { font-size: 13.5px; color: var(--muted); padding-bottom: 4px; }
+.reps .of b { display: block; font-weight: 500; color: var(--text); font-size: 15px; }
+.meter { grid-column: 1 / -1; display: flex; gap: 4px; margin-top: 14px; }
+.meter i { flex: 1; height: 5px; background: var(--rule); }
+.meter i.is-done { background: var(--text); }
+.meter i.is-now { background: var(--accent); }
+.dock .tools { display: flex; gap: 10px; padding-bottom: 12px; }
+.dock .tools .quiet { flex: 1; justify-content: center; }
+
+/* Mushaf */
+.mushaf-bar { height: 40px; padding: 0 14px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; font-size: 13px; }
+.mushaf-bar .title { font-size: 15px; font-weight: 500; }
+.mushaf-bar .where { text-align: right; color: var(--muted); }
+.leaf { --c: 18px; margin: 6px 10px 0; }
+.leaf .face { padding: 8px 12px 8px; }
+.ql, .leaf .head, .leaf .basmala { height: 39px; white-space: nowrap; }
+.ql { font-family: "Amiri Quran", serif; direction: rtl; font-size: 16.4px; line-height: 39px; text-align: justify; text-align-last: justify; }
+/* Amiri Quran runs wider than the mushaf hand these line breaks were written for, so the two densest lines are set a little smaller. */
+.ql[data-line="6"] { font-size: 14.8px; }
+.ql[data-line="13"] { font-size: 15.5px; }
+/* A flat wash, sized to one line so it never covers the line above. */
+.ql .is-playing { background: linear-gradient(var(--highlight), var(--highlight)) no-repeat 0 58% / 100% 31px; }
+.leaf .head { display: flex; align-items: center; justify-content: center; }
+.leaf .head span { display: flex; align-items: center; justify-content: center; width: 210px; height: 28px; background: var(--page); direction: rtl; font-size: 14px; font-weight: 500; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); }
+.leaf .basmala { font-family: "Amiri Quran", serif; direction: rtl; text-align: center; font-size: 20px; line-height: 39px; }
+.player { --c: 14px; position: absolute; left: 10px; right: 10px; bottom: 66px; height: 68px; }
+.player .face { padding: 0 8px 0 18px; display: flex; align-items: center; justify-content: space-between; position: relative; }
+.player .face::after { content: ""; position: absolute; left: 0; bottom: 0; width: 38%; height: 2px; background: var(--accent); }
+.player .who { font-size: 14px; font-weight: 500; line-height: 1.3; }
+.player .who small { display: block; font-size: 12.5px; font-weight: 350; color: var(--muted); }
+.player .controls { display: flex; align-items: center; gap: 12px; }
+.player .controls > .icon { width: 20px; height: 20px; }
+.player .toggle { width: 52px; height: 52px; display: grid; place-items: center; position: relative; color: var(--on-accent); }
+.player .toggle::before { content: ""; position: absolute; inset: 8px; background: var(--accent); transform: rotate(45deg); }
+.player .toggle .icon { position: relative; width: 16px; height: 16px; fill: currentColor; stroke-width: 0; }
+.strip { position: absolute; left: 0; right: 0; bottom: 22px; height: 40px; display: flex; flex-direction: row-reverse; justify-content: center; align-items: center; gap: 30px; font-size: 13px; color: var(--muted); }
+.strip .is-here { color: var(--accent); font-weight: 600; font-size: 15px; }
