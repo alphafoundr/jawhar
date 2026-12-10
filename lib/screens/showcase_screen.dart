@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/screens/setup_screen.dart';
-import 'package:quran_app/theme/geist_tokens.dart';
-import 'package:quran_app/theme/geist_typography.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/screens/setup_screen.dart';
+import 'package:jawhar/theme/geist_tokens.dart';
+import 'package:jawhar/theme/geist_typography.dart';
 
 /// Onboarding showcase — 3 swipeable slides with interactive realistic phone mock-ups.
 ///

@@ -1,22 +1,22 @@
 import 'dart:ui';
-import 'package:quran_app/l10n/app_localizations.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:quran_app/utils/verse_ref_formatter.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/models/quran_models.dart';
-import 'package:quran_app/providers/audio_provider.dart';
-import 'package:quran_app/providers/session_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/models/session_recipe_models.dart';
-import 'package:quran_app/widgets/audio_player_bridge.dart';
-import 'package:quran_app/widgets/hifz/verse_highlighter.dart';
-import 'package:quran_app/widgets/overlays.dart';
-import 'package:quran_app/widgets/floating_corner_card.dart';
-import 'package:quran_app/theme/semantic_colors.dart';
-import 'package:quran_app/theme/icon_resolver.dart';
-import 'package:quran_app/theme/geist_typography.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/models/quran_models.dart';
+import 'package:jawhar/providers/audio_provider.dart';
+import 'package:jawhar/providers/session_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/models/session_recipe_models.dart';
+import 'package:jawhar/widgets/audio_player_bridge.dart';
+import 'package:jawhar/widgets/hifz/verse_highlighter.dart';
+import 'package:jawhar/widgets/overlays.dart';
+import 'package:jawhar/widgets/floating_corner_card.dart';
+import 'package:jawhar/theme/semantic_colors.dart';
+import 'package:jawhar/theme/icon_resolver.dart';
+import 'package:jawhar/theme/geist_typography.dart';
 
 /// Floating session controls overlay for the digital reading mode (Phase 4).
 ///

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quran_app/services/ai_calibration_service.dart';
+import 'package:jawhar/services/ai_calibration_service.dart';
 
 void main() {
   final service = AICalibrationService();

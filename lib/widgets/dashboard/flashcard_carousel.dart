@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/models/flashcard_models.dart';
-import 'package:quran_app/providers/flashcard_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/screens/hifz/flashcard_review_screen.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
+import 'package:jawhar/models/flashcard_models.dart';
+import 'package:jawhar/providers/flashcard_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/screens/hifz/flashcard_review_screen.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 
 /// Horizontal scrolling flashcard category strip for the Dashboard.
 ///

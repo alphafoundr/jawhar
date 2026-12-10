@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:quran/quran.dart' as quran;
-import 'package:quran_app/services/api_client.dart';
-import 'package:quran_app/services/quranenc_service.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/services/api_client.dart';
+import 'package:jawhar/services/quranenc_service.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Data model for a translation/tafsir resource (from /resources/* endpoints).
 class TafsirResource {

@@ -6,61 +6,61 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:quran_app/providers/audio_provider.dart';
-import 'package:quran_app/providers/navigation_provider.dart';
-import 'package:quran_app/models/quran_models.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/providers/quran_reading_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/services/local_storage_service.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
-import 'package:quran_app/providers/hifz_profile_provider.dart';
-import 'package:quran_app/providers/plan_provider.dart';
-import 'package:quran_app/providers/session_provider.dart';
-import 'package:quran_app/providers/flashcard_provider.dart';
-import 'package:quran_app/services/mutashabihat_import_service.dart';
-import 'package:quran_app/providers/werd_provider.dart';
-import 'package:quran_app/providers/locale_provider.dart';
-import 'package:quran_app/providers/update_provider.dart';
-import 'package:quran_app/providers/bookmark_provider.dart';
-import 'package:quran_app/providers/analytics_provider.dart';
-import 'package:quran_app/services/analytics_service.dart';
-import 'package:quran_app/services/notification_service.dart';
-import 'package:quran_app/providers/context_provider.dart';
-import 'package:quran_app/services/asbab_nuzul_service.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/providers/notification_provider.dart';
-import 'package:quran_app/providers/social_provider.dart';
-import 'package:quran_app/services/push_notification_service.dart';
-import 'package:quran_app/services/sharing_service.dart';
-import 'package:quran_app/services/ai_plan_service.dart';
-import 'package:quran_app/services/ai_calibration_service.dart';
-import 'package:quran_app/services/break_recovery_service.dart';
-import 'package:quran_app/services/contextual_tips_service.dart';
-import 'package:quran_app/services/motivational_messages_service.dart';
+import 'package:jawhar/providers/audio_provider.dart';
+import 'package:jawhar/providers/navigation_provider.dart';
+import 'package:jawhar/models/quran_models.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/providers/quran_reading_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/services/local_storage_service.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/providers/hifz_profile_provider.dart';
+import 'package:jawhar/providers/plan_provider.dart';
+import 'package:jawhar/providers/session_provider.dart';
+import 'package:jawhar/providers/flashcard_provider.dart';
+import 'package:jawhar/services/mutashabihat_import_service.dart';
+import 'package:jawhar/providers/werd_provider.dart';
+import 'package:jawhar/providers/locale_provider.dart';
+import 'package:jawhar/providers/update_provider.dart';
+import 'package:jawhar/providers/bookmark_provider.dart';
+import 'package:jawhar/providers/analytics_provider.dart';
+import 'package:jawhar/services/analytics_service.dart';
+import 'package:jawhar/services/notification_service.dart';
+import 'package:jawhar/providers/context_provider.dart';
+import 'package:jawhar/services/asbab_nuzul_service.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/providers/notification_provider.dart';
+import 'package:jawhar/providers/social_provider.dart';
+import 'package:jawhar/services/push_notification_service.dart';
+import 'package:jawhar/services/sharing_service.dart';
+import 'package:jawhar/services/ai_plan_service.dart';
+import 'package:jawhar/services/ai_calibration_service.dart';
+import 'package:jawhar/services/break_recovery_service.dart';
+import 'package:jawhar/services/contextual_tips_service.dart';
+import 'package:jawhar/services/motivational_messages_service.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:quran_app/firebase_options.dart';
+import 'package:jawhar/firebase_options.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:quran_app/services/account_api.dart';
-import 'package:quran_app/services/app_check_service.dart';
-import 'package:quran_app/services/auth_service.dart';
-import 'package:quran_app/services/auth_sync_coordinator.dart';
-import 'package:quran_app/services/cloud_sync_service.dart';
-import 'package:quran_app/services/outbox_service.dart';
-import 'package:quran_app/services/sync_worker.dart';
-import 'package:quran_app/services/write_path_store.dart';
-import 'package:quran_app/widgets/update_required_banner.dart';
+import 'package:jawhar/services/account_api.dart';
+import 'package:jawhar/services/app_check_service.dart';
+import 'package:jawhar/services/auth_service.dart';
+import 'package:jawhar/services/auth_sync_coordinator.dart';
+import 'package:jawhar/services/cloud_sync_service.dart';
+import 'package:jawhar/services/outbox_service.dart';
+import 'package:jawhar/services/sync_worker.dart';
+import 'package:jawhar/services/write_path_store.dart';
+import 'package:jawhar/widgets/update_required_banner.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:quran_app/screens/splash_screen.dart';
+import 'package:jawhar/screens/splash_screen.dart';
 import 'package:device_preview_screenshot/device_preview_screenshot.dart';
 
 // Conditional imports for native-only packages
-import 'package:quran_app/services/native_init.dart'
-    if (dart.library.js_interop) 'package:quran_app/services/native_init_web.dart'
+import 'package:jawhar/services/native_init.dart'
+    if (dart.library.js_interop) 'package:jawhar/services/native_init_web.dart'
     as native_init;
 
 Future<void> main() async {
@@ -419,7 +419,7 @@ Future<void> _bootstrap() async {
                 dispose: (_, coordinator) => coordinator.dispose(),
               ),
             ],
-            child: const QuranApp(),
+            child: const JawharApp(),
           ),
         ),
       );
@@ -494,8 +494,8 @@ class StartupFailureApp extends StatelessWidget {
   }
 }
 
-class QuranApp extends StatelessWidget {
-  const QuranApp({super.key});
+class JawharApp extends StatelessWidget {
+  const JawharApp({super.key});
 
   @override
   Widget build(BuildContext context) {

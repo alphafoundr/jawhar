@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:quran_app/services/tafsir_service.dart';
-import 'package:quran_app/services/asbab_nuzul_service.dart';
+import 'package:jawhar/services/tafsir_service.dart';
+import 'package:jawhar/services/asbab_nuzul_service.dart';
 
 /// Provides contextual content state for translations, tafsir, and
 /// asbab al-nuzul. This is a standalone provider — it does not depend on

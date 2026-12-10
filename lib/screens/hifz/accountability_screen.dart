@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/providers/hifz_profile_provider.dart';
-import 'package:quran_app/providers/social_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/screens/hifz/share_progress_screen.dart';
-import 'package:quran_app/theme/geist_typography.dart';
+import 'package:jawhar/providers/hifz_profile_provider.dart';
+import 'package:jawhar/providers/social_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/screens/hifz/share_progress_screen.dart';
+import 'package:jawhar/theme/geist_typography.dart';
 
 /// Accountability & sharing hub screen.
 /// Explains accountability partner concept and provides sharing tools.

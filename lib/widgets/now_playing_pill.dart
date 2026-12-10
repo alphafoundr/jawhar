@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/providers/audio_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/utils/verse_ref_formatter.dart';
-import 'package:quran_app/widgets/reciter_avatar.dart';
-import 'package:quran_app/widgets/sheets/reciter_menu_sheet.dart';
+import 'package:jawhar/providers/audio_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
+import 'package:jawhar/widgets/reciter_avatar.dart';
+import 'package:jawhar/widgets/sheets/reciter_menu_sheet.dart';
 
 /// Compact header pill shown while audio is playing anywhere in the app.
 ///

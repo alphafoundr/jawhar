@@ -4,7 +4,7 @@
 // with verse ranges, perspectives, and key verses for deep exploration.
 // All content is bilingual (EN/AR).
 
-import 'package:quran_app/data/surah_metadata.dart';
+import 'package:jawhar/data/surah_metadata.dart';
 
 /// Rich curated content for a Quranic topic.
 class TopicContent {

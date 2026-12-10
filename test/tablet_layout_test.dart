@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quran_app/utils/tablet_layout_math.dart';
+import 'package:jawhar/utils/tablet_layout_math.dart';
 
 void main() {
   group('TabletLayoutMath tests', () {

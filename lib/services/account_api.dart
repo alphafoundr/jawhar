@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
-import 'package:quran_app/config/api_config.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/config/api_config.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Outcome of a `DELETE /v1/me` round-trip that reached the server.
 class AccountDeleteOutcome {

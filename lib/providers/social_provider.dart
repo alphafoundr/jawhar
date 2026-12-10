@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/services/sharing_service.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/services/sharing_service.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
 
 /// Provider for social/sharing features.
 /// Manages progress report generation and milestone sharing.

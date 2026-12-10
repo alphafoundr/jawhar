@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/providers/hifz_profile_provider.dart';
-import 'package:quran_app/providers/plan_provider.dart';
-import 'package:quran_app/providers/analytics_provider.dart';
-import 'package:quran_app/providers/flashcard_provider.dart';
-import 'package:quran_app/providers/audio_provider.dart';
-import 'package:quran_app/providers/quran_reading_provider.dart';
-import 'package:quran_app/services/local_storage_service.dart';
-import 'package:quran_app/models/quran_models.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/theme/icon_resolver.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/screens/hifz/assessment_screen.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/providers/hifz_profile_provider.dart';
+import 'package:jawhar/providers/plan_provider.dart';
+import 'package:jawhar/providers/analytics_provider.dart';
+import 'package:jawhar/providers/flashcard_provider.dart';
+import 'package:jawhar/providers/audio_provider.dart';
+import 'package:jawhar/providers/quran_reading_provider.dart';
+import 'package:jawhar/services/local_storage_service.dart';
+import 'package:jawhar/models/quran_models.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/theme/icon_resolver.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/screens/hifz/assessment_screen.dart';
 
 /// Reusable sheet allowing users to switch between active Hifz profiles or create new ones.
 class ProfileSwitcherSheet extends StatelessWidget {

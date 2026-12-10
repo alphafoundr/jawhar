@@ -1,4 +1,4 @@
-import 'package:quran_app/models/hifz_models.dart';
+import 'package:jawhar/models/hifz_models.dart';
 
 /// Provides contextual tips during sessions and predicts page difficulty
 /// based on Quranic page characteristics and user history.

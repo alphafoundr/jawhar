@@ -1,6 +1,6 @@
 import 'package:hifz_core/hifz_core.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Thin SQLite-reading adapter around the pure plan math in `hifz_core`.
 ///

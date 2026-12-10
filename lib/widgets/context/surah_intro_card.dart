@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:quran_app/data/surah_metadata.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/widgets/geist_button.dart';
+import 'package:jawhar/data/surah_metadata.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/widgets/geist_button.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:quran_app/theme/semantic_colors.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
+import 'package:jawhar/theme/semantic_colors.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 
 /// Data model for a surah introduction.
 class SurahIntroData {

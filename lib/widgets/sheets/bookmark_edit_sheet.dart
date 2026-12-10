@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/widgets/geist_button.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/utils/verse_ref_formatter.dart';
-import 'package:quran_app/models/bookmark_model.dart';
-import 'package:quran_app/providers/bookmark_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/theme/geist_typography.dart';
+import 'package:jawhar/widgets/geist_button.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
+import 'package:jawhar/models/bookmark_model.dart';
+import 'package:jawhar/providers/bookmark_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/theme/geist_typography.dart';
 
 /// A bottom sheet for editing a single bookmark (color, note, collection, delete).
 class BookmarkEditSheet extends StatefulWidget {

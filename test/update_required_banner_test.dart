@@ -5,7 +5,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quran_app/widgets/update_required_banner.dart';
+import 'package:jawhar/widgets/update_required_banner.dart';
 
 void main() {
   Widget host({required bool updateRequired, Widget? child}) => MaterialApp(

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/models/session_recipe_models.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/theme/icon_resolver.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/models/session_recipe_models.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/theme/icon_resolver.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 
 /// Dashboard card showing today's Hifz plan.
 ///

@@ -1,26 +1,26 @@
-import 'package:quran_app/l10n/app_localizations.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/providers/session_provider.dart';
-import 'package:quran_app/providers/plan_provider.dart';
-import 'package:quran_app/providers/hifz_profile_provider.dart';
-import 'package:quran_app/providers/flashcard_provider.dart';
-import 'package:quran_app/providers/notification_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/providers/quran_reading_provider.dart';
-import 'package:quran_app/screens/hifz/flashcard_review_screen.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
-import 'package:quran_app/services/plan_generation_service.dart';
-import 'package:quran_app/models/session_recipe_models.dart';
-import 'package:quran_app/widgets/hifz/session_reading_view.dart';
-import 'package:quran_app/widgets/hifz/recipe_guide_widget.dart';
-import 'package:quran_app/widgets/sheets/session_settings_sheet.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/widgets/geist_button.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/providers/session_provider.dart';
+import 'package:jawhar/providers/plan_provider.dart';
+import 'package:jawhar/providers/hifz_profile_provider.dart';
+import 'package:jawhar/providers/flashcard_provider.dart';
+import 'package:jawhar/providers/notification_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/providers/quran_reading_provider.dart';
+import 'package:jawhar/screens/hifz/flashcard_review_screen.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/services/plan_generation_service.dart';
+import 'package:jawhar/models/session_recipe_models.dart';
+import 'package:jawhar/widgets/hifz/session_reading_view.dart';
+import 'package:jawhar/widgets/hifz/recipe_guide_widget.dart';
+import 'package:jawhar/widgets/sheets/session_settings_sheet.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/widgets/geist_button.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Full-screen Hifz session experience.
 /// Phases: Pre-session → Active session → Self-assessment → Complete.

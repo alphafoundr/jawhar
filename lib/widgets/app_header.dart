@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/providers/hifz_profile_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/widgets/now_playing_pill.dart';
-import 'package:quran_app/widgets/sheets/profile_switcher_sheet.dart';
+import 'package:jawhar/providers/hifz_profile_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/widgets/now_playing_pill.dart';
+import 'package:jawhar/widgets/sheets/profile_switcher_sheet.dart';
 
 class AppHeader extends StatelessWidget {
   final String? title;

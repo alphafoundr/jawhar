@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/config/distribution_config.dart';
-import 'package:quran_app/providers/navigation_provider.dart';
-import 'package:quran_app/providers/notification_provider.dart';
-import 'package:quran_app/providers/plan_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/providers/update_provider.dart';
-import 'package:quran_app/screens/home_screen.dart';
-import 'package:quran_app/screens/practice_screen.dart';
-import 'package:quran_app/screens/read_index_screen.dart';
-import 'package:quran_app/screens/profile_screen.dart';
-import 'package:quran_app/screens/understand_screen.dart';
-import 'package:quran_app/widgets/bottom_nav_bar.dart';
-import 'package:quran_app/widgets/web_app_sidebar.dart';
-import 'package:quran_app/widgets/update_dialog.dart';
+import 'package:jawhar/config/distribution_config.dart';
+import 'package:jawhar/providers/navigation_provider.dart';
+import 'package:jawhar/providers/notification_provider.dart';
+import 'package:jawhar/providers/plan_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/providers/update_provider.dart';
+import 'package:jawhar/screens/home_screen.dart';
+import 'package:jawhar/screens/practice_screen.dart';
+import 'package:jawhar/screens/read_index_screen.dart';
+import 'package:jawhar/screens/profile_screen.dart';
+import 'package:jawhar/screens/understand_screen.dart';
+import 'package:jawhar/widgets/bottom_nav_bar.dart';
+import 'package:jawhar/widgets/web_app_sidebar.dart';
+import 'package:jawhar/widgets/update_dialog.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});

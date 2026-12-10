@@ -1,23 +1,23 @@
-import 'package:quran_app/l10n/app_localizations.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/utils/id_generator.dart';
-import 'package:quran_app/providers/hifz_profile_provider.dart';
-import 'package:quran_app/providers/quran_reading_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/providers/audio_provider.dart';
-import 'package:quran_app/services/local_storage_service.dart';
-import 'package:quran_app/models/quran_models.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/utils/id_generator.dart';
+import 'package:jawhar/providers/hifz_profile_provider.dart';
+import 'package:jawhar/providers/quran_reading_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/providers/audio_provider.dart';
+import 'package:jawhar/services/local_storage_service.dart';
+import 'package:jawhar/models/quran_models.dart';
 
-import 'package:quran_app/theme/icon_resolver.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/widgets/geist_button.dart';
-import 'package:quran_app/services/audio_proxy_server.dart';
+import 'package:jawhar/theme/icon_resolver.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/widgets/geist_button.dart';
+import 'package:jawhar/services/audio_proxy_server.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 

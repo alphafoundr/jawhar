@@ -1,12 +1,12 @@
-import 'package:quran_app/l10n/app_localizations.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/providers/hifz_profile_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
-import 'package:quran_app/theme/geist_typography.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/providers/hifz_profile_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/theme/geist_typography.dart';
 
 /// Session History — chronological log of all completed sessions.
 /// CE-4: Grouped by date, with weekly summary.

@@ -1,6 +1,6 @@
 ; Jawhar Windows installer
 ; Compiled by iscc in CI (windows.yml) and locally.
-; Source: build\windows\x64\runner\Release\* (quran_app.exe + DLLs + data/)
+; Source: build\windows\x64\runner\Release\* (jawhar.exe + DLLs + data/)
 ; Output: jawhar-setup.exe
 
 #ifndef AppVersion
@@ -13,7 +13,7 @@ AppVersion={#AppVersion}
 AppPublisher=Alphafoundr
 AppPublisherURL=https://jawhar.alphafoundr.com
 AppSupportURL=https://jawhar.alphafoundr.com
-AppUpdatesURL=https://github.com/khalidouhdane/jawhar/releases
+AppUpdatesURL=https://github.com/alphafoundr/jawhar/releases
 DefaultDirName={autopf}\Jawhar
 DefaultGroupName=Jawhar
 DisableProgramGroupPage=yes
@@ -24,7 +24,7 @@ SolidCompression=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
-UninstallDisplayIcon={app}\quran_app.exe
+UninstallDisplayIcon={app}\jawhar.exe
 UninstallDisplayName=Jawhar
 WizardStyle=modern
 ; Icon reused from the Flutter Windows project
@@ -42,13 +42,16 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-; The Flutter release build output (exe + DLLs + data/). Everything recursed.
-Source: "..\..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Exclude the old binary if it is still in a reused build directory.
+Source: "..\..\build\windows\x64\runner\Release\*"; Excludes: "quran_app.exe"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[InstallDelete]
+Type: files; Name: "{app}\quran_app.exe"
 
 [Icons]
-Name: "{group}\Jawhar"; Filename: "{app}\quran_app.exe"; IconFilename: "{app}\quran_app.exe"
+Name: "{group}\Jawhar"; Filename: "{app}\jawhar.exe"; IconFilename: "{app}\jawhar.exe"
 Name: "{group}\{cm:UninstallProgram,Jawhar}"; Filename: "{uninstallexe}"
-Name: "{commondesktop}\Jawhar"; Filename: "{app}\quran_app.exe"; IconFilename: "{app}\quran_app.exe"; Tasks: desktopicon
+Name: "{commondesktop}\Jawhar"; Filename: "{app}\jawhar.exe"; IconFilename: "{app}\jawhar.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\quran_app.exe"; Description: "{cm:LaunchProgram,Jawhar}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\jawhar.exe"; Description: "{cm:LaunchProgram,Jawhar}"; Flags: nowait postinstall skipifsilent

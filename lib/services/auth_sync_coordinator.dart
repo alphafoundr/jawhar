@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:quran_app/services/auth_service.dart';
-import 'package:quran_app/services/cloud_sync_service.dart';
+import 'package:jawhar/services/auth_service.dart';
+import 'package:jawhar/services/cloud_sync_service.dart';
 
 /// Coordinates one initial cloud sync for each signed-in Firebase user.
 ///

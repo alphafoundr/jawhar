@@ -1,7 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
 
 /// A premium, glassmorphic floating corner card with diagonal slide-out animation.
 ///

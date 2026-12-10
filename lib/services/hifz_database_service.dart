@@ -3,11 +3,11 @@ import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:flutter/foundation.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/models/flashcard_models.dart';
-import 'package:quran_app/models/session_recipe_models.dart';
-import 'package:quran_app/services/db_factory.dart';
-import 'package:quran_app/utils/persisted_data_parser.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/models/flashcard_models.dart';
+import 'package:jawhar/models/session_recipe_models.dart';
+import 'package:jawhar/services/db_factory.dart';
+import 'package:jawhar/utils/persisted_data_parser.dart';
 
 /// Central SQLite database service for the Hifz program.
 /// Manages profiles, page progress, session history, daily plans,

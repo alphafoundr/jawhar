@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:quran_app/services/update_service.dart';
+import 'package:jawhar/services/update_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Status of the update flow.

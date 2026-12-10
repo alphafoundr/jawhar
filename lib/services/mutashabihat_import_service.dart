@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:quran_app/models/flashcard_models.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/models/flashcard_models.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Fetches the Waqar144/Quran_Mutashabihat_Data JSON dataset from GitHub
 /// and imports it into the local SQLite database.

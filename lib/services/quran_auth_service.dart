@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
-import 'package:quran_app/config/api_config.dart';
-import 'package:quran_app/services/api_client.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/config/api_config.dart';
+import 'package:jawhar/services/api_client.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// QF *content* API token acquisition (cloud-first migration Phase 7).
 ///

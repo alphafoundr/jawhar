@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:quran_app/data/surah_metadata.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/providers/plan_provider.dart';
-import 'package:quran_app/providers/quran_reading_provider.dart';
-import 'package:quran_app/screens/hifz/page_understanding_screen.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/theme/semantic_colors.dart';
+import 'package:jawhar/data/surah_metadata.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/providers/plan_provider.dart';
+import 'package:jawhar/providers/quran_reading_provider.dart';
+import 'package:jawhar/screens/hifz/page_understanding_screen.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/theme/semantic_colors.dart';
 
 /// Contextual header card shown at the top of the Understand tab
 /// when the user has an active hifz plan with a sabaq page.

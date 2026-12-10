@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Circular reciter avatar: photo when we have one bundled, themed initials
 /// otherwise. Single source of truth for the reciter popup, the now-playing

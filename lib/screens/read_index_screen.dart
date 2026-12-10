@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/providers/navigation_provider.dart';
-import 'package:quran_app/providers/quran_reading_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/models/quran_models.dart';
-import 'package:quran_app/screens/reading_screen.dart';
-import 'package:quran_app/widgets/surah_list_tile.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/widgets/read/continue_reading_card.dart';
-import 'package:quran_app/widgets/werd_card.dart';
-import 'package:quran_app/providers/audio_provider.dart';
-import 'package:quran_app/widgets/sheets/reciter_menu_sheet.dart';
-import 'package:quran_app/widgets/app_header.dart';
-import 'package:quran_app/widgets/directional_icon.dart';
+import 'package:jawhar/providers/navigation_provider.dart';
+import 'package:jawhar/providers/quran_reading_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/models/quran_models.dart';
+import 'package:jawhar/screens/reading_screen.dart';
+import 'package:jawhar/widgets/surah_list_tile.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/widgets/read/continue_reading_card.dart';
+import 'package:jawhar/widgets/werd_card.dart';
+import 'package:jawhar/providers/audio_provider.dart';
+import 'package:jawhar/widgets/sheets/reciter_menu_sheet.dart';
+import 'package:jawhar/widgets/app_header.dart';
+import 'package:jawhar/widgets/directional_icon.dart';
 
 /// Static lookup: Surah number → starting Mushaf page (Madani/Standard)
 const List<int> _surahStartPages = [

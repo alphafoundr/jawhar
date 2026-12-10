@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/services/sync_worker.dart';
+import 'package:jawhar/services/sync_worker.dart';
 
 /// §5 force-update gate, UI half: wraps the whole app (mounted in
 /// `MaterialApp.builder`, so it overlays every route) and pins a

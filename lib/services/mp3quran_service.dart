@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:quran_app/models/quran_models.dart';
+import 'package:jawhar/models/quran_models.dart';
 
 class Mp3QuranService {
   static const String baseUrl = 'https://mp3quran.net/api/v3';

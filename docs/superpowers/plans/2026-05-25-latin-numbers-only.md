@@ -21,7 +21,7 @@ Disable locale-based Eastern Arabic numeral conversion in the central `VerseRefF
 Write the following code to `test/verse_ref_formatter_test.dart`:
 ```dart
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quran_app/utils/verse_ref_formatter.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
 
 void main() {
   group('VerseRefFormatter Latin Numbers Tests', () {

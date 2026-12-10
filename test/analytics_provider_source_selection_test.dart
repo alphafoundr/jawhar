@@ -3,12 +3,12 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/providers/analytics_provider.dart';
-import 'package:quran_app/services/analytics_service.dart';
-import 'package:quran_app/services/analytics_snapshot_client.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
-import 'package:quran_app/services/notification_service.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/providers/analytics_provider.dart';
+import 'package:jawhar/services/analytics_service.dart';
+import 'package:jawhar/services/analytics_snapshot_client.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/services/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // ── Fixtures ──

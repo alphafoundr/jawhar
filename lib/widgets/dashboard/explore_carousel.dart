@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/data/quran_topics.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/widgets/understand/topic_carousel.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
+import 'package:jawhar/data/quran_topics.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/widgets/understand/topic_carousel.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 
 /// A mixed carousel of Stories + Themes for the Dashboard's explore section.
 ///

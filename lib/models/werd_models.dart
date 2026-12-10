@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:quran_app/utils/persisted_data_parser.dart';
+import 'package:jawhar/utils/persisted_data_parser.dart';
 
 /// Mode for defining the daily werd.
 enum WerdMode {

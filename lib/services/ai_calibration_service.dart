@@ -4,11 +4,11 @@ import 'dart:convert';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
-import 'package:quran_app/config/api_config.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/services/ai_plan_service.dart' show AiCallableInvoker;
-import 'package:quran_app/utils/app_logger.dart';
-import 'package:quran_app/utils/id_generator.dart';
+import 'package:jawhar/config/api_config.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/services/ai_plan_service.dart' show AiCallableInvoker;
+import 'package:jawhar/utils/app_logger.dart';
+import 'package:jawhar/utils/id_generator.dart';
 
 /// Generates AI-powered weekly calibration suggestions based on performance data.
 ///

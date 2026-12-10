@@ -1,7 +1,7 @@
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/services/ai_plan_service.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/services/ai_plan_service.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Detects extended breaks (3+ missed days) and generates a compassionate
 /// review-first recovery plan to ease the user back into memorization.

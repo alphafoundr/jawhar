@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quran_app/services/audio_proxy_server.dart';
+import 'package:jawhar/services/audio_proxy_server.dart';
 
 void main() {
   test('allows HTTPS audio URLs on approved hosts and subdomains', () {

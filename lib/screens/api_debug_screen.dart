@@ -5,10 +5,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
-import 'package:quran_app/config/api_config.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/services/outbox_service.dart';
-import 'package:quran_app/services/sync_worker.dart';
+import 'package:jawhar/config/api_config.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/services/outbox_service.dart';
+import 'package:jawhar/services/sync_worker.dart';
 
 /// Hidden jawhar-api debug screen (roadmap §10).
 ///

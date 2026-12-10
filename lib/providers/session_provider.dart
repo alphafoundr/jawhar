@@ -10,16 +10,16 @@ import 'package:hifz_core/hifz_core.dart'
         SessionFact,
         hifzCoreVersion;
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/models/session_recipe_models.dart';
-import 'package:quran_app/services/auth_service.dart';
-import 'package:quran_app/services/cloud_sync_service.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
-import 'package:quran_app/services/card_generation_service.dart';
-import 'package:quran_app/services/outbox_service.dart';
-import 'package:quran_app/services/write_path_store.dart';
-import 'package:quran_app/utils/app_logger.dart';
-import 'package:quran_app/utils/id_generator.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/models/session_recipe_models.dart';
+import 'package:jawhar/services/auth_service.dart';
+import 'package:jawhar/services/cloud_sync_service.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/services/card_generation_service.dart';
+import 'package:jawhar/services/outbox_service.dart';
+import 'package:jawhar/services/write_path_store.dart';
+import 'package:jawhar/utils/app_logger.dart';
+import 'package:jawhar/utils/id_generator.dart';
 
 /// Manages the active Hifz session state.
 /// Tracks timer, rep counts, phase progression, and self-assessments.

@@ -5,9 +5,9 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
-import 'package:quran_app/config/api_config.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/config/api_config.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Signature for the legacy Firebase callable invocation (injectable for
 /// tests — the default talks to `generateDailyPlan` in europe-west1).

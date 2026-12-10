@@ -1,6 +1,6 @@
 # Audio Player Sync Issues & Multiplatform Research Brief
 
-This document serves as an **Executive Summary** of the timing synchronization and seeking issues observed on Android, and a **Research Brief** to guide the selection of the best multiplatform audio player for the Quran App.
+This document serves as an **Executive Summary** of the timing synchronization and seeking issues observed on Android, and a **Research Brief** to guide the selection of the best multiplatform audio player for the Jawhar.
 
 ---
 
@@ -29,7 +29,7 @@ To fix this within the current architecture without changing player APIs:
 
 ## 🔍 Part 3: Instructions for Multiplatform Audio Player Research
 
-For the incoming developer or AI agent, perform a deep comparative study to identify the **absolute best audio player engine** for the Quran App's requirements.
+For the incoming developer or AI agent, perform a deep comparative study to identify the **absolute best audio player engine** for the Jawhar's requirements.
 
 ### Core Requirements Checklists
 

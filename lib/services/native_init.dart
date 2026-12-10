@@ -2,9 +2,9 @@ import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:quran_app/providers/audio_provider.dart';
-import 'package:quran_app/services/quran_audio_handler.dart';
-import 'package:quran_app/services/push_notification_service.dart';
+import 'package:jawhar/providers/audio_provider.dart';
+import 'package:jawhar/services/quran_audio_handler.dart';
+import 'package:jawhar/services/push_notification_service.dart';
 
 /// Initialize native-only services (desktop SQLite, audio session, notifications).
 /// This file is loaded on non-web platforms.

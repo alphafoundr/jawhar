@@ -1,6 +1,6 @@
 import 'package:quran/quran.dart' as quran;
-import 'package:quran_app/models/quran_models.dart';
-import 'package:quran_app/data/surah_metadata.dart';
+import 'package:jawhar/models/quran_models.dart';
+import 'package:jawhar/data/surah_metadata.dart';
 
 /// Zero-latency, offline Quran page data service.
 ///

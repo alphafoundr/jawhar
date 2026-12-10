@@ -1,5 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:quran_app/models/werd_models.dart';
+import 'package:jawhar/models/werd_models.dart';
 
 /// Persists user reading state using SharedPreferences.
 class LocalStorageService {

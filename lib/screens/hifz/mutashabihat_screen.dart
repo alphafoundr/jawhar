@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/models/flashcard_models.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
-import 'package:quran_app/services/mutashabihat_import_service.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/screens/hifz/mutashabihat_practice_screen.dart';
+import 'package:jawhar/models/flashcard_models.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/services/mutashabihat_import_service.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/screens/hifz/mutashabihat_practice_screen.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:google_fonts/google_fonts.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/widgets/geist_button.dart';
-import 'package:quran_app/utils/app_logger.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/utils/verse_ref_formatter.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/widgets/geist_button.dart';
+import 'package:jawhar/utils/app_logger.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
 
 /// Browsable collection of mutashabihat (similar verse) groups.
 /// Filter by status (All/Needs Practice/Mastered/Not Studied).

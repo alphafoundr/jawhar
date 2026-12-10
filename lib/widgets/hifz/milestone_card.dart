@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/providers/social_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/services/sharing_service.dart';
-import 'package:quran_app/theme/semantic_colors.dart';
-import 'package:quran_app/theme/geist_typography.dart';
+import 'package:jawhar/providers/social_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/services/sharing_service.dart';
+import 'package:jawhar/theme/semantic_colors.dart';
+import 'package:jawhar/theme/geist_typography.dart';
 
 /// Widget for shareable milestone completion cards.
 /// Displays juz completion, khatm completion, or streak milestones

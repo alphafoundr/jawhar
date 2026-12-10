@@ -1,23 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/providers/analytics_provider.dart';
-import 'package:quran_app/providers/flashcard_provider.dart';
-import 'package:quran_app/providers/hifz_profile_provider.dart';
-import 'package:quran_app/providers/plan_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/providers/quran_reading_provider.dart';
-import 'package:quran_app/services/break_recovery_service.dart';
-import 'package:quran_app/theme/icon_resolver.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/widgets/geist_button.dart';
-import 'package:quran_app/widgets/dashboard/no_profile_dashboard.dart';
-import 'package:quran_app/widgets/dashboard/profile_dashboard.dart';
-import 'package:quran_app/widgets/dashboard/ayah_of_the_day_card.dart';
-import 'package:quran_app/screens/hifz/assessment_screen.dart';
-import 'package:quran_app/widgets/hifz/pre_session_sheet.dart';
-import 'package:quran_app/screens/hifz/progress_detail_screen.dart';
-import 'package:quran_app/widgets/sheets/profile_switcher_sheet.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/providers/analytics_provider.dart';
+import 'package:jawhar/providers/flashcard_provider.dart';
+import 'package:jawhar/providers/hifz_profile_provider.dart';
+import 'package:jawhar/providers/plan_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/providers/quran_reading_provider.dart';
+import 'package:jawhar/services/break_recovery_service.dart';
+import 'package:jawhar/theme/icon_resolver.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/widgets/geist_button.dart';
+import 'package:jawhar/widgets/dashboard/no_profile_dashboard.dart';
+import 'package:jawhar/widgets/dashboard/profile_dashboard.dart';
+import 'package:jawhar/widgets/dashboard/ayah_of_the_day_card.dart';
+import 'package:jawhar/screens/hifz/assessment_screen.dart';
+import 'package:jawhar/widgets/hifz/pre_session_sheet.dart';
+import 'package:jawhar/screens/hifz/progress_detail_screen.dart';
+import 'package:jawhar/widgets/sheets/profile_switcher_sheet.dart';
 
 /// Dashboard screen — the primary home of the app.
 class HomeScreen extends StatefulWidget {

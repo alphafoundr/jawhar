@@ -1,13 +1,13 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/screens/app_shell.dart';
-import 'package:quran_app/screens/showcase_screen.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/services/local_storage_service.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/utils/app_logger.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
+import 'package:jawhar/screens/app_shell.dart';
+import 'package:jawhar/screens/showcase_screen.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/services/local_storage_service.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/utils/app_logger.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 
 // ─── Sprite sheet config (must match the generated sheet) ───
 const _kCols = 10;

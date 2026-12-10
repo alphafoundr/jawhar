@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:quran_app/data/quran_topics.dart';
-import 'package:quran_app/data/surah_metadata.dart';
-import 'package:quran_app/data/topic_content.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/screens/reading_screen.dart';
-import 'package:quran_app/theme/geist_tokens.dart';
-import 'package:quran_app/widgets/understand/topic_section_card.dart';
-import 'package:quran_app/widgets/directional_icon.dart';
+import 'package:jawhar/data/quran_topics.dart';
+import 'package:jawhar/data/surah_metadata.dart';
+import 'package:jawhar/data/topic_content.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/screens/reading_screen.dart';
+import 'package:jawhar/theme/geist_tokens.dart';
+import 'package:jawhar/widgets/understand/topic_section_card.dart';
+import 'package:jawhar/widgets/directional_icon.dart';
 
 /// Full-screen topic detail page showing curated narrative content,
 /// per-surah perspectives, and key verses with translations.

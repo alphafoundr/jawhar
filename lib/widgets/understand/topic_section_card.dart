@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:quran/quran.dart' as quran;
-import 'package:quran_app/data/surah_metadata.dart';
-import 'package:quran_app/data/topic_content.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/utils/verse_ref_formatter.dart';
-import 'package:quran_app/providers/bookmark_provider.dart';
-import 'package:quran_app/providers/context_provider.dart';
-import 'package:quran_app/screens/reading_screen.dart';
-import 'package:quran_app/services/tafsir_service.dart';
-import 'package:quran_app/theme/geist_tokens.dart';
+import 'package:jawhar/data/surah_metadata.dart';
+import 'package:jawhar/data/topic_content.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
+import 'package:jawhar/providers/bookmark_provider.dart';
+import 'package:jawhar/providers/context_provider.dart';
+import 'package:jawhar/screens/reading_screen.dart';
+import 'package:jawhar/services/tafsir_service.dart';
+import 'package:jawhar/theme/geist_tokens.dart';
 import 'package:provider/provider.dart';
 
 /// A collapsible card showing one surah's contribution to a topic.

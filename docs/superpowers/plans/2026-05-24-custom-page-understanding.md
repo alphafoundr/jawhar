@@ -27,10 +27,10 @@
   // In lib/widgets/dashboard/progress_strip.dart
   import 'package:flutter/material.dart';
   import 'package:lucide_icons/lucide_icons.dart';
-  import 'package:quran_app/providers/theme_provider.dart';
+  import 'package:jawhar/providers/theme_provider.dart';
   import 'package:provider/provider.dart';
-  import 'package:quran_app/theme/geist_typography.dart';
-  import 'package:quran_app/l10n/app_localizations.dart';
+  import 'package:jawhar/theme/geist_typography.dart';
+  import 'package:jawhar/l10n/app_localizations.dart';
 
   class ProgressStrip extends StatelessWidget {
     final int memorizedPages;
@@ -190,8 +190,8 @@
   Update design with 4dp left Pink border and single "Explore" action.
   ```dart
   // In lib/widgets/dashboard/understanding_spotlight.dart
-  import 'package:quran_app/theme/semantic_colors.dart';
-  import 'package:quran_app/screens/hifz/page_understanding_screen.dart';
+  import 'package:jawhar/theme/semantic_colors.dart';
+  import 'package:jawhar/screens/hifz/page_understanding_screen.dart';
   // ...
   final accentColor = SemanticColors.pillarUnderstand.fg(theme.isDark);
   // Add left-border and button to navigate to PageUnderstandingScreen(sabaqPage: sabaqPage)

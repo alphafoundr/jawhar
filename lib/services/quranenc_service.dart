@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:quran_app/services/tafsir_service.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/services/tafsir_service.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Service for fetching tafsir from the QuranEnc API (quranenc.com).
 ///
