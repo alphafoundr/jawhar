@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:quran_app/providers/theme_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/providers/flashcard_provider.dart';
+import 'package:jawhar/providers/flashcard_provider.dart';
 
 class QuickActionsRow extends StatelessWidget {
   final VoidCallback onContinueReading;

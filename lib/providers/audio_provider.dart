@@ -5,14 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:just_audio/just_audio.dart' as ja;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:quran_app/models/quran_models.dart';
-import 'package:quran_app/services/api_client.dart';
-import 'package:quran_app/services/quran_audio_handler.dart';
-import 'package:quran_app/services/mp3quran_service.dart';
-import 'package:quran_app/services/audio_proxy_server.dart';
+import 'package:jawhar/models/quran_models.dart';
+import 'package:jawhar/services/api_client.dart';
+import 'package:jawhar/services/quran_audio_handler.dart';
+import 'package:jawhar/services/mp3quran_service.dart';
+import 'package:jawhar/services/audio_proxy_server.dart';
 import 'package:path_provider/path_provider.dart' as path_provider;
-import 'package:quran_app/utils/app_logger.dart';
-import 'package:quran_app/utils/verse_ref_formatter.dart';
+import 'package:jawhar/utils/app_logger.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
 
 /// Repeat mode for audio playback
 enum AudioRepeatMode { none, repeatVerse, repeatRange }

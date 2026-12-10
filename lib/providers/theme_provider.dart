@@ -2,9 +2,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:quran_app/theme/geist_tokens.dart';
-import 'package:quran_app/theme/geist_shadows.dart';
-import 'package:quran_app/theme/geist_typography.dart';
+import 'package:jawhar/theme/geist_tokens.dart';
+import 'package:jawhar/theme/geist_shadows.dart';
+import 'package:jawhar/theme/geist_typography.dart';
 
 /// Page indicator effect
 enum PageIndicatorEffect { center, edge }

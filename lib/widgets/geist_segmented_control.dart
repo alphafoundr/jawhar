@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:quran_app/theme/geist_tokens.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/providers/theme_provider.dart';
+import 'package:jawhar/theme/geist_tokens.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/providers/theme_provider.dart';
 
 /// A Vercel/Geist inspired segmented control (pill tabs).
 /// Uses a fluid sliding animation for the active selection.

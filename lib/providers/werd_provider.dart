@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:quran_app/models/werd_models.dart';
-import 'package:quran_app/services/local_storage_service.dart';
+import 'package:jawhar/models/werd_models.dart';
+import 'package:jawhar/services/local_storage_service.dart';
 
 /// Manages the daily recitation (werd) state and persistence.
 /// Per-device counter only — the QF user-sync mirror was deleted in the

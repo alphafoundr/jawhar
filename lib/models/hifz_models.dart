@@ -1,6 +1,6 @@
 // ── Hifz Program Data Models ──
 // Moved to packages/hifz_core (shared with the jawhar-api server).
-// This shim keeps every existing `package:quran_app/models/hifz_models.dart`
+// This shim keeps every existing `package:jawhar/models/hifz_models.dart`
 // import working unchanged (Phase 1 of the cloud-first migration).
 
 export 'package:hifz_core/hifz_core.dart'

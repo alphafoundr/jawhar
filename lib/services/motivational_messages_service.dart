@@ -1,4 +1,4 @@
-import 'package:quran_app/models/hifz_models.dart';
+import 'package:jawhar/models/hifz_models.dart';
 
 /// Generates personalized motivational messages based on the user's
 /// progress, streak, milestones, and session history.

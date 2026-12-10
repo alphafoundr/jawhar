@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hifz_core/hifz_core.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
-import 'package:quran_app/services/outbox_service.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/services/outbox_service.dart';
 
 ReviewFact _reviewFact({String? id, String cardId = 'card-1'}) => ReviewFact(
   id: id ?? IdGenerator.uuidV4(),

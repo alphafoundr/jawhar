@@ -2,19 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/providers/context_provider.dart';
-import 'package:quran_app/providers/quran_reading_provider.dart';
-import 'package:quran_app/models/quran_models.dart';
-import 'package:quran_app/utils/verse_ref_formatter.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/data/quran_topics.dart';
-import 'package:quran_app/screens/topic_detail_screen.dart';
-import 'package:quran_app/widgets/geist_button.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/widgets/directional_icon.dart';
-import 'package:quran_app/providers/audio_provider.dart';
-import 'package:quran_app/widgets/sheets/reciter_menu_sheet.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/providers/context_provider.dart';
+import 'package:jawhar/providers/quran_reading_provider.dart';
+import 'package:jawhar/models/quran_models.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/data/quran_topics.dart';
+import 'package:jawhar/screens/topic_detail_screen.dart';
+import 'package:jawhar/widgets/geist_button.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/widgets/directional_icon.dart';
+import 'package:jawhar/providers/audio_provider.dart';
+import 'package:jawhar/widgets/sheets/reciter_menu_sheet.dart';
 
 /// Immersive, verse-by-verse exploration screen for a page's context.
 class PageUnderstandingScreen extends StatefulWidget {

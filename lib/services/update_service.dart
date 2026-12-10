@@ -22,7 +22,7 @@ class UpdateInfo {
 /// Service that checks GitHub Releases for app updates and handles APK
 /// download + install on Android.
 class UpdateService {
-  static const _owner = 'khalidouhdane';
+  static const _owner = 'alphafoundr';
   static const _repo = 'jawhar';
   static const _apiUrl =
       'https://api.github.com/repos/$_owner/$_repo/releases/latest';

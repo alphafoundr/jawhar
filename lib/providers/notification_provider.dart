@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:quran_app/services/push_notification_service.dart';
+import 'package:jawhar/services/push_notification_service.dart';
 
 /// Provider managing notification preferences and scheduling.
 /// Stores settings in SharedPreferences (user setting, not profile data).

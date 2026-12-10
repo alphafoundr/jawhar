@@ -22,8 +22,8 @@
 | `website/scripts/check-landing-content.mjs` | Modify (if needed) | Add an assertion that the download page references the installer asset name, so the content-check gate stays meaningful. |
 
 **Facts the implementer must know:**
-- The built Windows executable is named `quran_app.exe` (set via `BINARY_NAME` in `windows/CMakeLists.txt:7`). Renaming it is out of scope — the Inno script references `quran_app.exe`.
-- Flutter Windows release output lands at `build\windows\x64\runner\Release\` and contains `quran_app.exe`, `flutter_windows.dll`, other DLLs, and a `data/` folder.
+- The built Windows executable is named `jawhar.exe` (set via `BINARY_NAME` in `windows/CMakeLists.txt:7`). The Inno script uses the same executable name for shortcuts and the launch action.
+- Flutter Windows release output lands at `build\windows\x64\runner\Release\` and contains `jawhar.exe`, `flutter_windows.dll`, other DLLs, and a `data/` folder.
 - The repo is on Windows; paths in commands use backslashes for PowerShell and forward slashes for bash steps in the workflow (the existing workflow uses `shell: bash` for some steps and PowerShell for others — match each step's shell).
 - `pubspec.yaml` line: `version: 1.9.0+25`. The display version is the part before `+`.
 - Icon file: `windows/runner/resources/app_icon.ico`.
@@ -51,7 +51,7 @@ Create `windows/installer/jawhar.iss` with this exact content:
 ```innosetup
 ; Jawhar Windows installer
 ; Compiled by iscc in CI (windows.yml) and locally.
-; Source: build\windows\x64\runner\Release\* (quran_app.exe + DLLs + data/)
+; Source: build\windows\x64\runner\Release\* (jawhar.exe + DLLs + data/)
 ; Output: jawhar-setup.exe
 
 #ifndef AppVersion
@@ -64,7 +64,7 @@ AppVersion={#AppVersion}
 AppPublisher=Alphafoundr
 AppPublisherURL=https://jawhar.alphafoundr.com
 AppSupportURL=https://jawhar.alphafoundr.com
-AppUpdatesURL=https://github.com/khalidouhdane/jawhar/releases
+AppUpdatesURL=https://github.com/alphafoundr/jawhar/releases
 DefaultDirName={autopf}\Jawhar
 DefaultGroupName=Jawhar
 DisableProgramGroupPage=yes
@@ -75,7 +75,7 @@ SolidCompression=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
-UninstallDisplayIcon={app}\quran_app.exe
+UninstallDisplayIcon={app}\jawhar.exe
 UninstallDisplayName=Jawhar
 WizardStyle=modern
 ; Icon reused from the Flutter Windows project
@@ -97,12 +97,12 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "..\..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Jawhar"; Filename: "{app}\quran_app.exe"; IconFilename: "{app}\quran_app.exe"
+Name: "{group}\Jawhar"; Filename: "{app}\jawhar.exe"; IconFilename: "{app}\jawhar.exe"
 Name: "{group}\{cm:UninstallProgram,Jawhar}"; Filename: "{uninstallexe}"
-Name: "{commondesktop}\Jawhar"; Filename: "{app}\quran_app.exe"; IconFilename: "{app}\quran_app.exe"; Tasks: desktopicon
+Name: "{commondesktop}\Jawhar"; Filename: "{app}\jawhar.exe"; IconFilename: "{app}\jawhar.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\quran_app.exe"; Description: "{cm:LaunchProgram,Jawhar}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\jawhar.exe"; Description: "{cm:LaunchProgram,Jawhar}"; Flags: nowait postinstall skipifsilent
 ```
 
 Notes for the implementer:
@@ -209,7 +209,7 @@ In `website/app/download/page.js`, replace:
     icon: Monitor,
     name: "Windows",
     action: "Download ZIP",
-    href: "https://github.com/khalidouhdane/jawhar/releases/latest/download/jawhar-windows.zip",
+    href: "https://github.com/alphafoundr/jawhar/releases/latest/download/jawhar-windows.zip",
     available: true,
   },
 ```
@@ -221,7 +221,7 @@ with:
     icon: Monitor,
     name: "Windows",
     action: "Install for Windows",
-    href: "https://github.com/khalidouhdane/jawhar/releases/latest/download/jawhar-setup.exe",
+    href: "https://github.com/alphafoundr/jawhar/releases/latest/download/jawhar-setup.exe",
     available: true,
   },
 ```
@@ -278,7 +278,7 @@ flutter config --enable-windows-desktop
 $env:CMAKE_POLICY_VERSION_MINIMUM="3.5"
 flutter build windows --release --dart-define-from-file=.env
 ```
-Expected: completes, `build\windows\x64\runner\Release\quran_app.exe` exists.
+Expected: completes, `build\windows\x64\runner\Release\jawhar.exe` exists.
 
 - [ ] **Step 2: Install Inno Setup locally (if not present)**
 
@@ -328,7 +328,7 @@ Expected: Next.js dev server starts on http://localhost:3001.
 
 Open http://localhost:3001/download in a browser. Verify:
 - The Windows card's button reads "Install for Windows" (not "Download ZIP").
-- The link href is `https://github.com/khalidouhdane/jawhar/releases/latest/download/jawhar-setup.exe` (right-click → copy link to verify). It will 404 until the first release with the new artifact ships — that's expected.
+- The link href is `https://github.com/alphafoundr/jawhar/releases/latest/download/jawhar-setup.exe` (right-click → copy link to verify). It will 404 until the first release with the new artifact ships — that's expected.
 
 - [ ] **Step 3: Stop the dev server when done**
 
@@ -349,6 +349,6 @@ Stop the `npm run dev` process (Ctrl+C in its window, or the PID started earlier
 
 **Placeholder scan:** No TBD/TODO. Every step has concrete code or commands. The code-sign block is intentionally commented out (it's the documented placeholder, per spec) — not a placeholder in the plan sense.
 
-**Type/name consistency:** The binary is consistently `quran_app.exe` across the `.iss`, workflow, and validation steps. The installer output is consistently `jawhar-setup.exe`. The website href matches. The content-check assertion matches the href string.
+**Type/name consistency:** The binary is consistently `jawhar.exe` across the `.iss`, workflow, and validation steps. The installer output is consistently `jawhar-setup.exe`. The website href matches. The content-check assertion matches the href string.
 
 One correction applied during review: the workflow's `Build Installer` step uses `iscc //D` and `//O` (double-slash) because it runs in `shell: bash` — single slashes would be parsed as paths by Git Bash. This matches Inno Setup's documented Git Bash workaround. ✓

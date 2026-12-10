@@ -3,7 +3,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:quran_app/models/hifz_models.dart';
+import 'package:jawhar/models/hifz_models.dart';
 
 /// Service for generating and sharing progress reports and milestone cards.
 /// Uses `pdf` package for PDF generation and `share_plus` for sharing.

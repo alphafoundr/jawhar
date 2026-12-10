@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Service that fetches and caches Warsh Quran text from the
 /// fawazahmed0/quran-api CDN (King Fahd Complex, Version 8).

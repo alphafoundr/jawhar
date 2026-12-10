@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:quran_app/services/quran_auth_service.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/services/quran_auth_service.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 import 'api_client_native.dart' if (dart.library.html) 'api_client_web.dart';
 

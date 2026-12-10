@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/theme/geist_typography.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/theme/geist_typography.dart';
 
 /// CTA card shown to users without a Hifz profile.
 /// Invites them to start their memorization journey.

@@ -8,10 +8,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
-import 'package:quran_app/services/outbox_service.dart';
-import 'package:quran_app/services/sync_worker.dart';
-import 'package:quran_app/services/write_path_store.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/services/outbox_service.dart';
+import 'package:jawhar/services/sync_worker.dart';
+import 'package:jawhar/services/write_path_store.dart';
 
 /// Minimal auth double: a [Listenable] + mutable uid.
 class FakeAuth extends ChangeNotifier {

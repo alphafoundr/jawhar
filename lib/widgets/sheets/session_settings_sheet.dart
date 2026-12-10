@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/providers/session_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/services/local_storage_service.dart';
-import 'package:quran_app/theme/geist_typography.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/providers/session_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/services/local_storage_service.dart';
+import 'package:jawhar/theme/geist_typography.dart';
 
 /// Bottom sheet for session configuration settings (Guided vs Free Mode).
 class SessionSettingsSheet extends StatelessWidget {

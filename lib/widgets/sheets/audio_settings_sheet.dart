@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/providers/audio_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
+import 'package:jawhar/providers/audio_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 
 // ─── Audio Settings Sheet (Functional) ───
 

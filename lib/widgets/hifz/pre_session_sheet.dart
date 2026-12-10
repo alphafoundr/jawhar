@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/providers/plan_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/screens/hifz/session_screen.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/theme/semantic_colors.dart';
-import 'package:quran_app/theme/geist_typography.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/providers/plan_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/screens/hifz/session_screen.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/theme/semantic_colors.dart';
+import 'package:jawhar/theme/geist_typography.dart';
 
 /// Lightweight bottom sheet that replaces the old full-page pre-session screen.
 /// Shows active phases with offline-skip toggles and a prominent Start button.

@@ -5,10 +5,10 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:hifz_core/hifz_core.dart';
-import 'package:quran_app/config/api_config.dart';
-import 'package:quran_app/services/outbox_service.dart';
-import 'package:quran_app/services/write_path_store.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/config/api_config.dart';
+import 'package:jawhar/services/outbox_service.dart';
+import 'package:jawhar/services/write_path_store.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Outcome of the most recent drain attempt — surfaced on the debug screen.
 class SyncDrainResult {

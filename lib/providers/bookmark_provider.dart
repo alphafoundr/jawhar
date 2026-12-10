@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:quran_app/models/bookmark_model.dart';
-import 'package:quran_app/models/bookmark_collection.dart';
-import 'package:quran_app/services/auth_service.dart';
-import 'package:quran_app/services/cloud_sync_service.dart';
-import 'package:quran_app/services/local_storage_service.dart';
-import 'package:quran_app/utils/verse_ref_formatter.dart';
+import 'package:jawhar/models/bookmark_model.dart';
+import 'package:jawhar/models/bookmark_collection.dart';
+import 'package:jawhar/services/auth_service.dart';
+import 'package:jawhar/services/cloud_sync_service.dart';
+import 'package:jawhar/services/local_storage_service.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
 
 /// Predefined bookmark color palette (12 colors).
 class BookmarkColors {

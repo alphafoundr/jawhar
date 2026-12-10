@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/providers/plan_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/services/break_recovery_service.dart';
-import 'package:quran_app/providers/hifz_profile_provider.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/providers/plan_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/services/break_recovery_service.dart';
+import 'package:jawhar/providers/hifz_profile_provider.dart';
 
 class ContextualStatus extends StatelessWidget {
   const ContextualStatus({super.key});

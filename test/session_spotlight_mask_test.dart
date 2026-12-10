@@ -2,8 +2,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/widgets/hifz/session_spotlight_mask.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/widgets/hifz/session_spotlight_mask.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MockThemeProvider extends ThemeProvider {

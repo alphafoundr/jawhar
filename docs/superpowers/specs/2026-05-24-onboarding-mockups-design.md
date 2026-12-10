@@ -1,6 +1,6 @@
 # Onboarding Screenshots Design
 
-We will replace the current programmatic/generic drawn phone mock-ups in the onboarding showcase slides with real high-fidelity app screenshots. These screenshots are already used on the landing page of the Quran App. To fit two mock-ups per onboarding section on limited mobile screen real estate, we will implement an interactive depth-swapping card layout.
+We will replace the current programmatic/generic drawn phone mock-ups in the onboarding showcase slides with real high-fidelity app screenshots. These screenshots are already used on the landing page for Jawhar. To fit two mock-ups per onboarding section on limited mobile screen real estate, we will implement an interactive depth-swapping card layout.
 
 ## Proposed Changes
 

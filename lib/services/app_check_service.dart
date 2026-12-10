@@ -1,6 +1,6 @@
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:flutter/foundation.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Firebase App Check, LOG-ONLY wave (roadmap §8 Phase 8 task 3 / §9).
 ///

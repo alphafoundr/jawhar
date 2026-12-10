@@ -42,6 +42,32 @@ The detailed migration roadmap (`docs/CLOUD_FIRST_MIGRATION_ROADMAP.md`) is
 **deliberately gitignored** (contains operator/billing identifiers); ask the
 repo owner for it when working on this machine.
 
+### Names kept on purpose
+
+- Windows `CompanyName` (`com.example`) and `ProductName` (`Jawhar`) in
+  `windows/runner/Runner.rc` determine the path used by
+  `path_provider_windows`. Keep `%APPDATA%\com.example\Jawhar` reachable so
+  upgrades can open `hifz_data.db` and drain the unsynced outbox.
+- Inno Setup's effective `AppId` is `Jawhar`, inherited from `AppName` in
+  `windows/installer/jawhar.iss`. Setup uses it to find the previous
+  installation and its uninstall record.
+- Android's `applicationId` and namespace are `com.alphafoundr.jawhar`.
+  The application ID identifies the installed app and its private data,
+  and the namespace keeps generated Android classes in their existing
+  package.
+- The iOS bundle ID is `com.alphafoundr.jawhar`. It identifies the app to
+  iOS and the App Store and ties it to its provisioning and entitlements.
+- macOS `PRODUCT_BUNDLE_IDENTIFIER` is `com.example.quranApp`. It keeps
+  the app's bundle identity and preferences stable.
+- Linux `APPLICATION_ID` is `com.example.quran_app`. GTK uses it to
+  register the app and match it to desktop entries.
+- Firebase project ID `quran-app-e5e86` identifies the existing Auth and
+  Firestore project. Keep its Firebase app registrations, including the
+  legacy Android client in `google-services.json`.
+- Database filenames and SharedPreferences keys let upgrades find stored
+  data and settings. Android Keystore aliases select the existing signing
+  keys needed for install upgrades.
+
 ## 2. Current state & hard gates (as of 2026-12-10)
 
 Read live state before acting; the ledger `docs/ledger.md` records the latest census.

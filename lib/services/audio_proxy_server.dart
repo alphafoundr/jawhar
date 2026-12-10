@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// A lightweight HTTP loopback proxy server running inside the Flutter app.
 ///

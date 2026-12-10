@@ -1,5 +1,5 @@
-import 'package:quran_app/providers/audio_provider.dart';
-import 'package:quran_app/services/push_notification_service.dart';
+import 'package:jawhar/providers/audio_provider.dart';
+import 'package:jawhar/services/push_notification_service.dart';
 
 /// Web stub — native services (AudioSession, AudioService, sqflite_ffi,
 /// PushNotifications) are not available on the web platform.

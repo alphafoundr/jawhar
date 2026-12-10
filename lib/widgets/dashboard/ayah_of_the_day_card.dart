@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/providers/context_provider.dart';
-import 'package:quran_app/services/tafsir_service.dart' show TafsirService;
-import 'package:quran_app/utils/verse_ref_formatter.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/data/quran_topics.dart';
-import 'package:quran_app/data/topic_content.dart';
-import 'package:quran_app/screens/topic_detail_screen.dart';
-import 'package:quran_app/widgets/context/tafsir_sheet.dart'
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/providers/context_provider.dart';
+import 'package:jawhar/services/tafsir_service.dart' show TafsirService;
+import 'package:jawhar/utils/verse_ref_formatter.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/data/quran_topics.dart';
+import 'package:jawhar/data/topic_content.dart';
+import 'package:jawhar/screens/topic_detail_screen.dart';
+import 'package:jawhar/widgets/context/tafsir_sheet.dart'
     show showTafsirSheet;
 
 /// An expanded and rich card showing the Ayah of the Day.

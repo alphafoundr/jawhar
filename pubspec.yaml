@@ -1,4 +1,4 @@
-name: quran_app
+name: jawhar
 description: "Jawhar — Memorize with Meaning. A Quran memorization companion built on understanding."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.

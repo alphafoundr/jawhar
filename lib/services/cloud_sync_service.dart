@@ -4,16 +4,16 @@ import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:sqflite/sqflite.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/models/flashcard_models.dart';
-import 'package:quran_app/services/account_api.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
-import 'package:quran_app/services/local_storage_service.dart';
-import 'package:quran_app/services/outbox_service.dart';
-import 'package:quran_app/services/sync_worker.dart';
-import 'package:quran_app/services/write_path_store.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/models/flashcard_models.dart';
+import 'package:jawhar/services/account_api.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/services/local_storage_service.dart';
+import 'package:jawhar/services/outbox_service.dart';
+import 'package:jawhar/services/sync_worker.dart';
+import 'package:jawhar/services/write_path_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Sync status for UI display.
 enum SyncStatus { idle, syncing, synced, error }

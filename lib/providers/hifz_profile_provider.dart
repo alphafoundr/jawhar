@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/services/auth_service.dart';
-import 'package:quran_app/services/cloud_sync_service.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
-import 'package:quran_app/services/write_path_store.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/services/auth_service.dart';
+import 'package:jawhar/services/cloud_sync_service.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/services/write_path_store.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Manages the active Hifz profile and profile CRUD operations.
 /// Replaces the old HifzProvider (which tracked surah-level progress).

@@ -3,16 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/providers/locale_provider.dart';
-import 'package:quran_app/providers/quran_reading_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/screens/app_shell.dart';
-import 'package:quran_app/services/auth_service.dart';
-import 'package:quran_app/services/local_storage_service.dart';
-import 'package:quran_app/theme/geist_tokens.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/widgets/geist_button.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
+import 'package:jawhar/providers/locale_provider.dart';
+import 'package:jawhar/providers/quran_reading_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/screens/app_shell.dart';
+import 'package:jawhar/services/auth_service.dart';
+import 'package:jawhar/services/local_storage_service.dart';
+import 'package:jawhar/theme/geist_tokens.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/widgets/geist_button.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 
 /// Unified setup screen — Language + Rewaya + Theme in one screen.
 ///

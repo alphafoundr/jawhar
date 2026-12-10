@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/data/surah_metadata.dart';
-import 'package:quran_app/services/local_storage_service.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/providers/navigation_provider.dart';
-import 'package:quran_app/screens/reading_screen.dart';
-import 'package:quran_app/theme/geist_typography.dart';
+import 'package:jawhar/data/surah_metadata.dart';
+import 'package:jawhar/services/local_storage_service.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/providers/navigation_provider.dart';
+import 'package:jawhar/screens/reading_screen.dart';
+import 'package:jawhar/theme/geist_typography.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/utils/verse_ref_formatter.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
 
 class ContinueReadingCard extends StatelessWidget {
   const ContinueReadingCard({super.key});

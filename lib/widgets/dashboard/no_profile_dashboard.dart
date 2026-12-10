@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/widgets/app_header.dart';
-import 'package:quran_app/widgets/hifz/hifz_cta_card.dart';
-import 'package:quran_app/widgets/werd_card.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/widgets/hifz/plan_card.dart';
-import 'package:quran_app/widgets/dashboard/progress_strip.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
+import 'package:jawhar/widgets/app_header.dart';
+import 'package:jawhar/widgets/hifz/hifz_cta_card.dart';
+import 'package:jawhar/widgets/werd_card.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/widgets/hifz/plan_card.dart';
+import 'package:jawhar/widgets/dashboard/progress_strip.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 
 class NoProfileDashboard extends StatelessWidget {
   final VoidCallback onAvatarTap;

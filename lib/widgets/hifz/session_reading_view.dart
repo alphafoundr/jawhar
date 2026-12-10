@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/models/quran_models.dart';
-import 'package:quran_app/providers/quran_reading_provider.dart';
-import 'package:quran_app/providers/session_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/widgets/reading_canvas.dart';
-import 'package:quran_app/widgets/hifz/session_overlay.dart';
-import 'package:quran_app/widgets/hifz/session_spotlight_mask.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/utils/tablet_layout_math.dart';
+import 'package:jawhar/models/quran_models.dart';
+import 'package:jawhar/providers/quran_reading_provider.dart';
+import 'package:jawhar/providers/session_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/widgets/reading_canvas.dart';
+import 'package:jawhar/widgets/hifz/session_overlay.dart';
+import 'package:jawhar/widgets/hifz/session_spotlight_mask.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/utils/tablet_layout_math.dart';
 
 /// Scoped reading canvas for Hifz sessions (Phase 4 — Digital Session Mode).
 ///

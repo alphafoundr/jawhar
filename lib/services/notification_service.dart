@@ -1,5 +1,5 @@
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/services/analytics_service.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/services/analytics_service.dart';
 
 /// Smart notification logic for the Hifz program.
 /// Generates in-app notification-style suggestions based on

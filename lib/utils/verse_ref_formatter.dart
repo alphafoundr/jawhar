@@ -1,5 +1,5 @@
 import 'package:quran/quran.dart' as quran;
-import 'package:quran_app/data/surah_metadata.dart';
+import 'package:jawhar/data/surah_metadata.dart';
 
 enum VerseRefFormat { full, standard, compact }
 

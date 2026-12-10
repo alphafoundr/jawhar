@@ -8,7 +8,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:quran_app/services/account_api.dart';
+import 'package:jawhar/services/account_api.dart';
 
 void main() {
   late List<http.Request> requests;

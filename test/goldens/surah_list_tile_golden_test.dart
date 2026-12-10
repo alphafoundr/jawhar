@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/widgets/surah_list_tile.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/widgets/surah_list_tile.dart';
 
 /// Renders a widget at a fixed size so the golden is stable across machines.
 Widget _harness({required Widget child, required Locale locale}) {

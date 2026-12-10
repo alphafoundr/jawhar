@@ -2,21 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:quran_app/data/quran_topics.dart';
-import 'package:quran_app/data/surah_metadata.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/providers/hifz_profile_provider.dart';
-import 'package:quran_app/providers/plan_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/providers/context_provider.dart';
-import 'package:quran_app/providers/quran_reading_provider.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/widgets/understand/today_context_card.dart';
-import 'package:quran_app/widgets/understand/topic_carousel.dart';
-import 'package:quran_app/widgets/understand/surah_detail_sheet.dart';
-import 'package:quran_app/widgets/app_header.dart';
-import 'package:quran_app/widgets/directional_icon.dart';
-import 'package:quran_app/utils/verse_ref_formatter.dart';
+import 'package:jawhar/data/quran_topics.dart';
+import 'package:jawhar/data/surah_metadata.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/providers/hifz_profile_provider.dart';
+import 'package:jawhar/providers/plan_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/providers/context_provider.dart';
+import 'package:jawhar/providers/quran_reading_provider.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/widgets/understand/today_context_card.dart';
+import 'package:jawhar/widgets/understand/topic_carousel.dart';
+import 'package:jawhar/widgets/understand/surah_detail_sheet.dart';
+import 'package:jawhar/widgets/app_header.dart';
+import 'package:jawhar/widgets/directional_icon.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
 
 /// Understand tab — Study Hub for exploring Quran context.
 ///

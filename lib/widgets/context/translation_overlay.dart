@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/providers/context_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/providers/context_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:quran_app/utils/verse_ref_formatter.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
 
 /// Compact overlay widget that shows the translation of a verse.
 ///

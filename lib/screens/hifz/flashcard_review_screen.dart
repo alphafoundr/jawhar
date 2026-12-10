@@ -1,16 +1,16 @@
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/utils/verse_ref_formatter.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/models/flashcard_models.dart';
-import 'package:quran_app/providers/flashcard_provider.dart';
-import 'package:quran_app/providers/hifz_profile_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/theme/semantic_colors.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/widgets/geist_button.dart';
+import 'package:jawhar/models/flashcard_models.dart';
+import 'package:jawhar/providers/flashcard_provider.dart';
+import 'package:jawhar/providers/hifz_profile_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/theme/semantic_colors.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/widgets/geist_button.dart';
 
 /// Full-screen flashcard review with actual Arabic verse text.
 class FlashcardReviewScreen extends StatefulWidget {

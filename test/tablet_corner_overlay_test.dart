@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/widgets/floating_corner_card.dart';
-import 'package:quran_app/widgets/top_nav_bar.dart';
-import 'package:quran_app/providers/theme_provider.dart';
+import 'package:jawhar/widgets/floating_corner_card.dart';
+import 'package:jawhar/widgets/top_nav_bar.dart';
+import 'package:jawhar/providers/theme_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MockThemeProvider extends ThemeProvider {

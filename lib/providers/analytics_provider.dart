@@ -1,12 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/services/ai_calibration_service.dart';
-import 'package:quran_app/services/analytics_service.dart';
-import 'package:quran_app/services/analytics_snapshot_client.dart';
-import 'package:quran_app/services/notification_service.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/services/ai_calibration_service.dart';
+import 'package:jawhar/services/analytics_service.dart';
+import 'package:jawhar/services/analytics_snapshot_client.dart';
+import 'package:jawhar/services/notification_service.dart';
+import 'package:jawhar/utils/app_logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Weekly snapshots resolved by [AnalyticsProvider._resolveSnapshots],

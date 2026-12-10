@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quran_app/utils/verse_ref_formatter.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
 
 void main() {
   group('VerseRefFormatter Latin Numbers Tests', () {

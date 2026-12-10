@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// A single asbab al-nuzul entry: the occasion(s) of revelation for specific
 /// ayahs within a surah.

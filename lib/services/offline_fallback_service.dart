@@ -1,6 +1,6 @@
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/services/plan_generation_service.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/services/plan_generation_service.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
 
 /// Provides offline/fallback plan generation when AI is unavailable.
 ///

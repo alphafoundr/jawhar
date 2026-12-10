@@ -3,9 +3,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/widgets/surah_list_tile.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/widgets/surah_list_tile.dart';
 
 /// Integration tests run against a real engine (a browser here, a device in
 /// CI), so they catch what the widget-test harness cannot: real layout, real

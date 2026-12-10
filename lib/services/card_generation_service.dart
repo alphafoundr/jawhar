@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'package:quran/quran.dart' as quran;
-import 'package:quran_app/models/flashcard_models.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/models/flashcard_models.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Generates flashcards from memorized content.
 /// Creates verse-specific cards using the quran package for offline text.

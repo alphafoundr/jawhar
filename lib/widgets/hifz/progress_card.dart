@@ -1,9 +1,9 @@
-import 'package:quran_app/l10n/app_localizations.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/theme/semantic_colors.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/theme/semantic_colors.dart';
 
 /// Dashboard card showing rich memorization progress summary.
 /// CE-10: Shows active juz progress bar, pace, streak, last session.

@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/models/werd_models.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/providers/werd_provider.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/widgets/geist_button.dart';
+import 'package:jawhar/models/werd_models.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/providers/werd_provider.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/widgets/geist_button.dart';
 
 /// Bottom sheet for creating or editing a daily werd configuration.
 class WerdSetupSheet extends StatefulWidget {

@@ -4,9 +4,9 @@ import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:hifz_core/hifz_core.dart' show hifzCoreVersion;
 import 'package:http/http.dart' as http;
-import 'package:quran_app/config/api_config.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/config/api_config.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Compile-time switch for the server-side analytics snapshot source
 /// (roadmap §8 Phase 6 task 2). The local computation stays compiled-in

@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Handles Google OAuth on desktop platforms (Windows/macOS/Linux) where
 /// the `google_sign_in` plugin isn't available.

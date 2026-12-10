@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/providers/hifz_profile_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
-import 'package:quran_app/screens/hifz/session_history_screen.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/l10n/app_localizations.dart';
-import 'package:quran_app/data/surah_metadata.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/providers/hifz_profile_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/screens/hifz/session_history_screen.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/data/surah_metadata.dart';
 
 /// Juz page ranges — Madani Mushaf layout (pages 1-604, 30 juz).
 const List<List<int>> _juzPageRanges = [

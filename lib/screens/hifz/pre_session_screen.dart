@@ -1,16 +1,16 @@
-import 'package:quran_app/l10n/app_localizations.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/models/hifz_models.dart';
-import 'package:quran_app/providers/hifz_profile_provider.dart';
-import 'package:quran_app/providers/plan_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/screens/hifz/session_screen.dart';
-import 'package:quran_app/services/local_storage_service.dart';
-import 'package:quran_app/providers/session_provider.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/widgets/geist_button.dart';
+import 'package:jawhar/models/hifz_models.dart';
+import 'package:jawhar/providers/hifz_profile_provider.dart';
+import 'package:jawhar/providers/plan_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/screens/hifz/session_screen.dart';
+import 'package:jawhar/services/local_storage_service.dart';
+import 'package:jawhar/providers/session_provider.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/widgets/geist_button.dart';
 
 /// Pre-session screen — plan review, offline checkboxes, estimated time.
 /// Entry point between dashboard and active session.

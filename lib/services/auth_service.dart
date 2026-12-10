@@ -7,8 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
-import 'package:quran_app/services/desktop_google_auth.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/services/desktop_google_auth.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Authentication service — Google and Apple Sign-In via Firebase Auth.
 ///

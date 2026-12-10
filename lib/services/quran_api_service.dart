@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'package:quran_app/models/quran_models.dart';
-import 'package:quran_app/services/api_client.dart';
+import 'package:jawhar/models/quran_models.dart';
+import 'package:jawhar/services/api_client.dart';
 
 class QuranApiService {
   static const String baseUrl = 'https://apis.quran.foundation/content/api/v4';

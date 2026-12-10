@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:hifz_core/hifz_core.dart';
-import 'package:quran_app/services/hifz_database_service.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// One pending (or poisoned) row of the `sync_outbox` table.
 class OutboxRow {

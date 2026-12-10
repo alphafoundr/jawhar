@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:quran_app/models/quran_models.dart';
-import 'package:quran_app/services/local_storage_service.dart';
-import 'package:quran_app/services/local_verse_service.dart';
-import 'package:quran_app/services/quran_api_service.dart';
-import 'package:quran_app/services/mp3quran_service.dart';
-import 'package:quran_app/services/warsh_text_service.dart';
-import 'package:quran_app/utils/app_logger.dart';
+import 'package:jawhar/models/quran_models.dart';
+import 'package:jawhar/services/local_storage_service.dart';
+import 'package:jawhar/services/local_verse_service.dart';
+import 'package:jawhar/services/quran_api_service.dart';
+import 'package:jawhar/services/mp3quran_service.dart';
+import 'package:jawhar/services/warsh_text_service.dart';
+import 'package:jawhar/utils/app_logger.dart';
 
 /// Provides Quran page data to the reading UI.
 ///

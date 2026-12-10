@@ -1,19 +1,19 @@
-import 'package:quran_app/l10n/app_localizations.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:quran_app/models/flashcard_models.dart';
-import 'package:quran_app/providers/flashcard_provider.dart';
-import 'package:quran_app/providers/hifz_profile_provider.dart';
-import 'package:quran_app/providers/theme_provider.dart';
-import 'package:quran_app/screens/hifz/flashcard_review_screen.dart';
-import 'package:quran_app/screens/hifz/mutashabihat_screen.dart';
-import 'package:quran_app/screens/hifz/mutashabihat_practice_screen.dart';
-import 'package:quran_app/theme/geist_typography.dart';
-import 'package:quran_app/theme/semantic_colors.dart';
-import 'package:quran_app/widgets/app_header.dart';
-import 'package:quran_app/widgets/directional_icon.dart';
+import 'package:jawhar/models/flashcard_models.dart';
+import 'package:jawhar/providers/flashcard_provider.dart';
+import 'package:jawhar/providers/hifz_profile_provider.dart';
+import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/screens/hifz/flashcard_review_screen.dart';
+import 'package:jawhar/screens/hifz/mutashabihat_screen.dart';
+import 'package:jawhar/screens/hifz/mutashabihat_practice_screen.dart';
+import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/theme/semantic_colors.dart';
+import 'package:jawhar/widgets/app_header.dart';
+import 'package:jawhar/widgets/directional_icon.dart';
 
 /// Practice tab — flashcard category hub + mutashabihat practice.
 class PracticeScreen extends StatefulWidget {

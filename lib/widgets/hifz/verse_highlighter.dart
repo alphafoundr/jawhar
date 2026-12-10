@@ -1,5 +1,5 @@
-import 'package:quran_app/models/quran_models.dart';
-import 'package:quran_app/providers/audio_provider.dart';
+import 'package:jawhar/models/quran_models.dart';
+import 'package:jawhar/providers/audio_provider.dart';
 
 /// Audio helper utilities for Hifz session reading mode (Phase 4).
 ///

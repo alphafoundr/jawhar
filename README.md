@@ -52,7 +52,7 @@ Ensure you have the Flutter SDK installed and configured on your system.
 ### Build and Run
 1. Clone the repository and navigate to the project directory:
    ```bash
-   git clone https://github.com/khalidouhdane/jawhar.git
+   git clone https://github.com/alphafoundr/jawhar.git
    cd jawhar
    ```
 2. Retrieve dependencies:
