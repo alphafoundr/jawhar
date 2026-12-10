@@ -112,9 +112,23 @@ jobs:
         working-directory: packages/hifz_core
         run: dart analyze
 
+      # Boat's lazily loaded snapshot disk can move a just-written file under
+      # /var/lib/ascii-lazy/retired while Dart reads it (run 48463575452: the
+      # precompiled test runner vanished). Retry once on that signature only;
+      # a real test failure still fails at once.
       - name: Test hifz_core with Coverage
         working-directory: packages/hifz_core
-        run: dart run coverage:test_with_coverage
+        run: |
+          for attempt in 1 2; do
+            set +e
+            dart run coverage:test_with_coverage 2>&1 | tee "$RUNNER_TEMP/coverage.log"
+            status=${PIPESTATUS[0]}
+            set -e
+            [ "$status" -eq 0 ] && exit 0
+            grep -q 'ascii-lazy/retired' "$RUNNER_TEMP/coverage.log" || exit "$status"
+            echo "::warning::Boat lazy disk moved a file mid-run; retrying once"
+          done
+          exit 1
 
       - name: Enforce hifz_core Coverage Threshold (80%)
         run: >-

@@ -8,8 +8,6 @@ on:
   push:
     branches:
       - main
-      # Bootstrap: builds ci-jawhar from this branch before it merges. Removed before merge.
-      - ci/boat-runners
     paths:
       - 'pubspec.lock'
       - '**/package-lock.json'
