@@ -80,8 +80,11 @@ hackathon_data.md
 .codex/
 .gemini/
 .qwen/
-GEMINI.md
-docs/superpowers/
+# Older superpowers specs and plans stay local; the relaunch documents from
+# 2026-12 on are committed (the repo is public: no private figures in them).
+docs/superpowers/*/*
+!docs/superpowers/*/2026-12-*
+!docs/superpowers/*/2027-*
 skills-lock.json
 
 # Internal security review reports (public repo — keep local)
