@@ -40,6 +40,10 @@ Agents cannot delete remote branches (the command guard blocks it by design). Kh
 | Branch | Merged into `main` | Note |
 |---|---|---|
 | `feat/windows-installer` | 2026-06-28 | Projects Pilot sent Khalid the command on 2026-12-10 |
+| `ci/boat-runners` | 2026-12-10 (PR #2) | Delete-on-merge setting may already have removed it |
+| `chore/rename-to-jawhar` | 2026-12-10 (PR #1) | Same |
+| `design/identity-directions` | 2026-12-10 (merged by hand, 4da770b) | Delete |
+| `claude/jawhar-cloud-setup-98ne5b` | Content taken into PR #2; tip kept as tag `archive/claude-jawhar-cloud-setup` | Delete |
 
 ## Work log
 
@@ -76,4 +80,4 @@ Agents cannot delete remote branches (the command guard blocks it by design). Kh
   Route opus-medium on claudeAccount2, about 95 minutes, accepted with no repair round.
 - 2026-12-10. Main merged into PR #1 (2b1d7b9), with the two merged test files renamed to
   `package:jawhar`; its Quality Gates run on Boat decides the merge.
-
+- 2026-12-10. Rename merged (PR #1, 498c4f2) after a green Boat run on 2b1d7b9. No `package:quran_app` left. Stage A done: census, rename, library standard, Boat CI, GitHub census. Stage B documents on `main`; the grilling round is open.
