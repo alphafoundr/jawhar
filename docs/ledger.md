@@ -38,4 +38,4 @@ Read live on 2026-12-10 from the cloud agents machine.
 - 2026-12-10. Control Plane started. Census above. Routing kit installed, `CLAUDE.md` and
   `GEMINI.md` added, `AGENTS.md` section 2 brought to today's state and section 8 added.
   Two lanes running: Boat CI with the Flutter snapshot (`ci/boat-runners`) and the rename
-  from `quran_app` to `jawhar` (`chore/rename-to-jawhar`).
+  to `jawhar` (`chore/rename-to-jawhar`).
