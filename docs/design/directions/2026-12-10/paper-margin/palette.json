@@ -1,0 +1,42 @@
+{
+  "name": "Paper Margin",
+  "roles": {
+    "page": "The screen background: uncoated paper",
+    "surface": "A lighter leaf laid on the page: the mushaf page, sheets, the audio player",
+    "highlight": "A wash behind the verse being played or memorised",
+    "text": "Ink: Quran text and primary interface text",
+    "muted": "Secondary text: captions, labels, inactive tabs",
+    "accent": "Lapis: the one accent, for the primary action, the current step and links",
+    "on-accent": "Text on an accent fill",
+    "success": "A finished step or session",
+    "warning": "Something due or slipping",
+    "error": "A failed sync or an invalid field",
+    "rule": "Hairlines and the frame around the page"
+  },
+  "light": {
+    "page": "#F5EEDF",
+    "surface": "#FCF8EE",
+    "highlight": "#ECE2C8",
+    "text": "#2B2219",
+    "muted": "#63564A",
+    "accent": "#27457F",
+    "on-accent": "#FCF8EE",
+    "success": "#2F5F33",
+    "warning": "#7A4E00",
+    "error": "#9C2A1C",
+    "rule": "#D6C9B0"
+  },
+  "dark": {
+    "page": "#1C1814",
+    "surface": "#25201A",
+    "highlight": "#383023",
+    "text": "#EDE3D0",
+    "muted": "#B3A690",
+    "accent": "#A9BEEE",
+    "on-accent": "#16203A",
+    "success": "#9CC79A",
+    "warning": "#E2B566",
+    "error": "#F2998A",
+    "rule": "#40382D"
+  }
+}

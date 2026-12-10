@@ -8,29 +8,34 @@ on:
       - '!v*-windows'
   workflow_dispatch:
 
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: true
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # boat: a Gradle release build (production build). The snapshot ci-jawhar holds Flutter 3.44.6,
+    # JDK 21, the Android SDK and a warm ~/.gradle; boat-restore.mjs puts them on PATH.
+    runs-on: boat/from=ci-jawhar
+    timeout-minutes: 45
     permissions:
       contents: write
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
         with:
-          distribution: 'zulu'
-          java-version: '17'
+          persist-credentials: false
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-          cache: true
+      - name: Restore snapshot dependencies
+        run: node scripts/ci/boat-restore.mjs
 
-      - name: Install Dependencies
-        run: flutter pub get
+      - name: Toolchain versions
+        run: |
+          flutter --version
+          java -version
 
       - name: Create .env file
         env:
@@ -64,7 +69,22 @@ jobs:
           flutter build apk --release --dart-define-from-file=.env
           flutter build appbundle --release --dart-define-from-file=.env
 
+      # Keeps the APK retrievable on manual runs. Without this the only output
+      # is the release upload below, which needs a tag context, so a
+      # workflow_dispatch build had nothing to install from — it built the APK
+      # and discarded it. Device testing from a branch depends on this step.
+      - name: Upload APK as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jawhar-apk-${{ github.run_number }}-${{ github.job }}
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      # Tag pushes only: action-gh-release resolves the release from the tag in
+      # GITHUB_REF and errors on a branch ref.
       - name: Upload to Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: |

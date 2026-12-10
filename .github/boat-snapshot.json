@@ -1,0 +1,28 @@
+{
+  "snapshot": "ci-jawhar",
+  "type": "default",
+  "node": "22.23.5",
+  "npm": "10.9.9",
+  "apt": ["openjdk-21-jdk-headless", "unzip", "xz-utils", "zip", "jq"],
+  "env": {
+    "JAVA_HOME": "/usr/lib/jvm/java-21-openjdk-amd64",
+    "ANDROID_HOME": "$HOME/android-sdk",
+    "ANDROID_SDK_ROOT": "$HOME/android-sdk",
+    "PUB_CACHE": "$HOME/.pub-cache",
+    "FIREBASE_EMULATORS_PATH": "$HOME/.local/share/firebase-emulators",
+    "FLUTTER_SUPPRESS_ANALYTICS": "true"
+  },
+  "path": ["$HOME/flutter/bin", "$HOME/.pub-cache/bin", "$HOME/android-sdk/platform-tools"],
+  "setup": [
+    { "dir": ".", "run": "bash scripts/ci/install-toolchain.sh" }
+  ],
+  "projects": [
+    { "dir": ".", "lockfile": "pubspec.lock", "install": "flutter pub get", "cache": "home" },
+    { "dir": "functions", "lockfile": "package-lock.json", "install": "npm ci" },
+    { "dir": "website", "lockfile": "package-lock.json", "install": "npm ci" }
+  ],
+  "warm": [
+    { "dir": "functions", "run": "./node_modules/.bin/firebase setup:emulators:firestore" },
+    { "dir": ".", "run": "bash scripts/ci/warm-android.sh" }
+  ]
+}

@@ -7,31 +7,38 @@ on:
       - main
   workflow_dispatch:
 
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CI: true
+
+# Both jobs start from the Boat snapshot ci-jawhar (.github/boat-snapshot.json): Flutter 3.44.6,
+# Node 22, JDK 21, the pub cache and the functions/website node_modules. boat-restore.mjs puts them
+# on PATH and links the dependencies; there is no setup-* step.
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    # boat: runs the Firestore emulator (a database) beside the Flutter suite.
+    runs-on: boat/from=ci-jawhar
+    timeout-minutes: 30
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
         with:
-          channel: stable
-          cache: true
+          persist-credentials: false
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: functions/package.json
-          cache: npm
-          cache-dependency-path: functions/package-lock.json
+      - name: Restore snapshot dependencies
+        run: node scripts/ci/boat-restore.mjs
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
+      - name: Toolchain versions
+        run: |
+          flutter --version
+          java -version
+          node --version
 
       - name: Create .env file
         env:
@@ -40,21 +47,23 @@ jobs:
           test -n "$ENV_FILE" || { echo "ERROR: ENV_FILE secret is missing"; exit 1; }
           printf '%s' "$ENV_FILE" > .env
 
-      - name: Install Flutter Dependencies
-        run: flutter pub get
-
       - name: Analyze
         run: flutter analyze lib test
 
       - name: Test with Coverage
         run: flutter test --dart-define-from-file=.env --coverage
 
+      - name: Upload golden failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-failures
+          path: test/goldens/failures/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Enforce Coverage Threshold
         run: dart run tool/check_coverage.dart coverage/lcov.info 5
-
-      - name: Install Functions Dependencies
-        working-directory: functions
-        run: npm ci
 
       - name: Build Functions
         working-directory: functions
@@ -75,22 +84,21 @@ jobs:
   # Pure-Dart workspace package gates (roadmap §10): hifz_core carries the
   # corruption-class domain logic, so it gets its own 80% line-coverage
   # floor while the app-wide floor stays 5%. No .env / dart-defines needed.
+  # Also the cheapest job, so it runs the Boat runner policy and the dependency census.
   hifz-core:
-    runs-on: ubuntu-latest
+    runs-on: boat-small/from=ci-jawhar
+    timeout-minutes: 20
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
         with:
-          channel: stable
-          cache: true
+          persist-credentials: false
 
-      # The pub workspace root is the Flutter app, so resolving any member
-      # requires the Flutter SDK — hifz_core itself stays pure Dart.
-      - name: Install Workspace Dependencies
-        run: flutter pub get
+      - name: Restore snapshot dependencies
+        run: node scripts/ci/boat-restore.mjs
+
+      - name: Boat runner policy
+        run: node scripts/ci/check-runner-sizes.mjs
 
       - name: Enforce Flutter-free hifz_core
         run: |
@@ -104,11 +112,36 @@ jobs:
         working-directory: packages/hifz_core
         run: dart analyze
 
+      # Boat's lazily loaded snapshot disk can move a just-written file under
+      # /var/lib/ascii-lazy/retired while Dart reads it (run 48463575452: the
+      # precompiled test runner vanished). Retry once on that signature only;
+      # a real test failure still fails at once.
       - name: Test hifz_core with Coverage
         working-directory: packages/hifz_core
-        run: dart run coverage:test_with_coverage
+        run: |
+          for attempt in 1 2; do
+            set +e
+            dart run coverage:test_with_coverage 2>&1 | tee "$RUNNER_TEMP/coverage.log"
+            status=${PIPESTATUS[0]}
+            set -e
+            [ "$status" -eq 0 ] && exit 0
+            grep -q 'ascii-lazy/retired' "$RUNNER_TEMP/coverage.log" || exit "$status"
+            echo "::warning::Boat lazy disk moved a file mid-run; retrying once"
+          done
+          exit 1
 
       - name: Enforce hifz_core Coverage Threshold (80%)
         run: >-
           dart run tool/check_coverage.dart
           packages/hifz_core/coverage/lcov.info 80 packages/hifz_core/lib
+
+      # Read by the Control Plane for the dependency census. Prints only; never fails the job.
+      - name: Dependency census (informational)
+        continue-on-error: true
+        run: |
+          echo "=== flutter pub outdated (root workspace)"
+          flutter pub outdated || true
+          for dir in website functions; do
+            echo "=== npm outdated ($dir)"
+            (cd "$dir" && npm outdated) || true
+          done

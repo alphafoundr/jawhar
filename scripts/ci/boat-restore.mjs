@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+// Run right after checkout (no setup-node: the snapshot pins Node). Config schema is documented in boat-snapshot.mjs.
+import { readFileSync, existsSync, renameSync, mkdirSync, utimesSync, openSync, appendFileSync } from 'node:fs';
+import { resolve, join, dirname, relative, isAbsolute } from 'node:path';
+import { homedir } from 'node:os';
+import { createHash } from 'node:crypto';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+const root = process.cwd();
+const args = process.argv.slice(2);
+const configAt = args.indexOf('--config');
+const config = JSON.parse(readFileSync(configAt >= 0 ? args[configAt + 1] : '.github/boat-snapshot.json', 'utf8'));
+const repo = process.env.GITHUB_REPOSITORY?.split('/').pop() || execFileSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8', env: { ...process.env, CI: 'true' } }).trim().split(/[/:]/).pop().replace(/\.git$/, '');
+if (!/^[a-z0-9-]+$/.test(repo)) throw Error('invalid repo');
+const cache = join(homedir(), 'ci-cache', repo, 'work');
+function inside(base, path) {
+  const result = resolve(base, path), rel = relative(base, result);
+  if (rel.startsWith('..') || isAbsolute(rel)) throw Error(`path escapes root: ${path}`);
+  return result;
+}
+const warn = msg => console.log(`::warning::${String(msg).replace(/[\r\n]/g, ' ')}`);
+let record;
+try { record = JSON.parse(readFileSync(join(dirname(cache), 'snapshot.json'), 'utf8')); } catch (e) { warn(`snapshot unavailable: ${e.code || e.message}`); }
+const env = { ...process.env, CI: 'true', PLAYWRIGHT_BROWSERS_PATH: join(homedir(), '.local/share/ms-playwright') };
+// Toolchains outside Node (config env/path, e.g. Flutter, JDK, Android SDK in $HOME): this step and
+// every later step of the job get them.
+const home = v => String(v).replace(/\$HOME\b/g, homedir());
+const toolPath = (config.path ?? []).map(home);
+if (toolPath.length) {
+  env.PATH = `${toolPath.join(':')}:${env.PATH}`;
+  if (process.env.GITHUB_PATH) appendFileSync(process.env.GITHUB_PATH, [...toolPath].reverse().map(p => `${p}\n`).join(''));
+}
+for (const [k, v] of Object.entries(config.env ?? {})) {
+  if (!/^[A-Z_][A-Z0-9_]*$/.test(k) || /[\r\n]/.test(v)) throw Error(`invalid env entry ${k}`);
+  env[k] = home(v);
+  if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, `${k}=${env[k]}\n`);
+}
+const run = (command, cwd) => execFileSync(process.platform === 'win32' ? 'cmd.exe' : 'sh', process.platform === 'win32' ? ['/d', '/s', '/c', command] : ['-c', command], { cwd, env, stdio: 'inherit' });
+// The snapshot installs the pinned Node into /usr/local, so jobs need no setup-node step.
+if (config.node && process.version !== `v${config.node}`) {
+  // nvm or a runner tool cache can sit earlier on PATH than the snapshot's /usr/local/bin. Re-run
+  // under the pinned Node and put /usr/local/bin first for the job's later steps.
+  const pinned = '/usr/local/bin/node';
+  let version = '';
+  try { version = execFileSync(pinned, ['-v'], { encoding: 'utf8' }).trim(); } catch {}
+  if (version === `v${config.node}` && !process.env.BOAT_RESTORE_REEXEC) {
+    if (process.env.GITHUB_PATH) appendFileSync(process.env.GITHUB_PATH, '/usr/local/bin\n');
+    console.log(`::notice::Boat restore: ${process.version} was first on PATH; using the pinned ${version} from /usr/local/bin`);
+    const again = spawnSync(pinned, [process.argv[1], ...args], { stdio: 'inherit', env: { ...process.env, BOAT_RESTORE_REEXEC: '1', PATH: `/usr/local/bin:${process.env.PATH}` } });
+    process.exit(again.status ?? 1);
+  }
+  throw Error(`Node ${process.version} is not the pinned v${config.node}; is the job running from its snapshot?`);
+}
+// --wait-images: a later step that starts containers itself (docker run with its own timeout, not
+// compose) first waits here: a foreground pull joins any background pull still in flight. Nothing
+// else is restored. (alphafoundr-messaging run 41618453790: docker run timed out at 90 s mid-pull.)
+if (args.includes('--wait-images')) {
+  const images = [...new Set([...(record?.images ?? []), ...(config.images ?? [])])];
+  const started = Date.now();
+  const results = await Promise.all(images.map(image => new Promise(done => {
+    const child = spawn('docker', ['pull', '-q', image], { stdio: ['ignore', 'ignore', 'inherit'] });
+    child.on('error', e => done(`${image}: ${e.message}`));
+    child.on('close', code => done(code === 0 ? null : `${image}: exit ${code}`));
+  })));
+  const failed = results.filter(Boolean);
+  if (failed.length) { console.log(`::error::Boat images: ${failed.join('; ')}`); process.exit(1); }
+  console.log(`::notice::Boat images: ${images.length} ready after ${Math.round((Date.now() - started) / 1000)} s`);
+  process.exit(0);
+}
+// --images: start pulling the recorded Docker images in the background (Boat keeps no Docker
+// state, and a parallel pull beat docker load). Later steps run while they download; compose
+// joins any pull still in flight. Output goes to ~/ci-cache/<repo>/pull.log.
+if (args.includes('--images')) {
+  const images = [...new Set([...(record?.images ?? []), ...(config.images ?? [])])];
+  if (!images.length) warn('no Docker images recorded; compose will pull them');
+  else {
+    const log = openSync(join(dirname(cache), 'pull.log'), 'a');
+    for (const image of images) {
+      const child = spawn('docker', ['pull', '-q', image], { detached: true, stdio: ['ignore', log, log] });
+      child.on('error', e => warn(`docker pull ${image}: ${e.message}`));
+      child.unref();
+    }
+    console.log(`::notice::Boat images: pulling ${images.length} in the background`);
+  }
+}
+let restored = 0, installed = 0, derived = 0;
+for (const project of config.projects) {
+  const cwd = inside(root, project.dir);
+  try {
+    const entry = record?.repo === repo && record.projects?.find(p => p.dir === project.dir && p.lockfile === project.lockfile);
+    const hash = createHash('sha256').update(readFileSync(inside(cwd, project.lockfile))).digest('hex');
+    // cache:"home": the snapshot keeps the package cache under $HOME (pub), so install links it offline.
+    if (project.cache === 'home') {
+      if (!entry || entry.lockSha256 !== hash) warn(`${project.dir}: ${project.lockfile} changed since the snapshot; install may download`);
+      run(project.install, cwd); installed++; continue;
+    }
+    if (!entry || entry.lockSha256 !== hash || !Array.isArray(entry.nodeModules) || !entry.nodeModules.length) throw Error('missing dependency trees or stale lockfile');
+    for (const tree of entry.nodeModules) {
+      if (tree.split(/[\\/]/).pop() !== 'node_modules') throw Error('invalid dependency tree');
+      const dest = inside(root, tree), source = inside(cache, tree);
+      inside(cwd, relative(cwd, dest));
+      if (existsSync(dest)) continue;
+      mkdirSync(dirname(dest), { recursive: true }); renameSync(source, dest); restored++;
+      // The tree matches this lockfile, but its files predate the checkout. Tools that compare
+      // mtimes (npm's hidden lockfile, HealsFit lane-init) would reinstall; mark it current.
+      const hidden = join(dest, '.package-lock.json'), now = new Date();
+      if (existsSync(hidden)) utimesSync(hidden, now, now);
+    }
+  } catch (e) { warn(`${project.dir}: ${e.message}; installing`); run(project.install, cwd); installed++; }
+}
+for (const item of config.derived ?? []) { run(item.run, inside(root, item.dir)); derived++; }
+console.log(`::notice::Boat dependencies: restored ${restored} trees / installed ${installed} projects / derived ${derived} commands`);

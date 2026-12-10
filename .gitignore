@@ -72,8 +72,10 @@ hackathon_data.md
 
 # AI agent configuration. The routing kit (.claude/agents, .claude/routing,
 # .claude/settings.json) and the instruction files are committed; the rest stays local.
-.agents/
+.agents/*
+!.agents/skills/
 .claude/*
+!.claude/skills
 !.claude/agents/
 !.claude/routing/
 !.claude/settings.json

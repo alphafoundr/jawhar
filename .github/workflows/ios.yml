@@ -10,6 +10,7 @@ on:
 
 jobs:
   build:
+    # runner-exception: Boat has no macOS runners; Xcode and the iOS signing need macOS
     runs-on: macos-26
     steps:
       - name: Checkout Code
@@ -19,6 +20,9 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+          # Flutter of the last green Quality Gates run (29620654902, 2026-07-17). Floating stable
+          # (3.50.x) needs analyzer >=13 and breaks pub get; upgrading Flutter is its own change.
+          flutter-version: 3.44.6
           cache: true
 
       - name: Install Dependencies
