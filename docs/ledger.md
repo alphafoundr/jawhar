@@ -33,6 +33,14 @@ Read live on 2026-12-10 from the cloud agents machine.
 | Releases | Latest `v1.9.0.2-windows`; drafts `v1.9.0.1-windows` and a duplicate `v1.8.0` | Drafts are invisible to users; kept |
 | Tags | `v1.1.0` to `v1.9.0.2-windows`; no `v1.9.0` tag (it is the runbook's last step) | Kept |
 
+## Merged branches waiting for deletion
+
+Agents cannot delete remote branches (the command guard blocks it by design). Khalid deletes these.
+
+| Branch | Merged into `main` | Note |
+|---|---|---|
+| `feat/windows-installer` | 2026-06-28 | Projects Pilot sent Khalid the command on 2026-12-10 |
+
 ## Work log
 
 - 2026-12-10. Control Plane started. Census above. Routing kit installed, `CLAUDE.md` and
@@ -48,3 +56,8 @@ Read live on 2026-12-10 from the cloud agents machine.
   `docs/briefs/2026-12-10-jawhar-visual-direction.md`, relaunch design
   `docs/superpowers/specs/2026-12-10-jawhar-relaunch-design.md`. Fable is exploring two identity
   directions on `design/identity-directions`. Grilling round sent to Khalid.
+
+- 2026-12-10. Projects Pilot added the `jawhar` row to the skills library (library PR 96,
+  `4a11afd`); its 20 skills are committed under `.agents/skills` with `.claude/skills` linked to it.
+  The app's `.env` is in the agent vault as `jawhar-env`. The runner exception for `ios.yml` and
+  `windows.yml` is Khalid's to grant; it is in the Control Plane's round to him.

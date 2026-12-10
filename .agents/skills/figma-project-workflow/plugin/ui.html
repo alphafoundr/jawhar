@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      background: #1e1e1e;
+      color: #ededed;
+      font: 12px/1.45 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    h1 {
+      margin: 0 0 2px 0;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      color: #9b9b9b;
+      font-size: 11px;
+      margin-bottom: 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    button {
+      background: #2b2b2b;
+      color: #f3f3f3;
+      border: 1px solid #3a3a3a;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font: 500 11.5px/1.2 Inter, sans-serif;
+      cursor: pointer;
+      text-align: left;
+    }
+    button:hover { background: #343434; border-color: #4c4c4c; }
+    button.primary { background: #ededed; color: #111111; border-color: #ededed; }
+    button.primary:hover { background: #ffffff; }
+    label {
+      display: block;
+      font-size: 11px;
+      color: #b0b0b0;
+      margin-bottom: 4px;
+    }
+    textarea {
+      width: 100%;
+      height: 84px;
+      background: #141414;
+      color: #dcdcdc;
+      border: 1px solid #333333;
+      border-radius: 6px;
+      padding: 7px 8px;
+      font: 11px/1.35 ui-monospace, SFMono-Regular, Consolas, monospace;
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+    .status {
+      font-size: 11.5px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #141414;
+      border: 1px solid #2e2e2e;
+      margin-bottom: 10px;
+      white-space: pre-wrap;
+    }
+    .status.pass { border-color: #2f6f44; color: #9be4b3; }
+    .status.fail { border-color: #7c3030; color: #f4a4a4; }
+    .list {
+      max-height: 220px;
+      overflow: auto;
+      border: 1px solid #2e2e2e;
+      border-radius: 6px;
+      background: #141414;
+    }
+    .row {
+      padding: 6px 8px;
+      border-bottom: 1px solid #242424;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .row:hover { background: #222222; }
+    .row:last-child { border-bottom: none; }
+    .muted { color: #8c8c8c; font-size: 10.5px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10.5px; }
+  </style>
+</head>
+<body>
+  <h1>Alphafoundr Figma Ops</h1>
+  <div class="sub">Canvas standard #1E1E1E, bloat audit, library binding check, manifest export.</div>
+
+  <div class="grid">
+    <button class="primary" id="btn-normalize">Normalize pages (#1E1E1E)</button>
+    <button id="btn-bloat">Audit file bloat</button>
+    <button id="btn-audit">Audit bindings</button>
+    <button id="btn-export">Export library manifest</button>
+  </div>
+
+  <label for="manifest">Approved library manifest JSON (saved per file)</label>
+  <textarea id="manifest" placeholder='Paste platform/design/figma-manifest.json here for Audit bindings...'></textarea>
+
+  <div id="status" class="status">Ready. Select a frame or run a file-wide check.</div>
+  <div id="list" class="list" hidden></div>
+
+  <script>
+    const statusEl = document.getElementById('status');
+    const listEl = document.getElementById('list');
+    const manifestEl = document.getElementById('manifest');
+
+    const post = msg => parent.postMessage({ pluginMessage: msg }, '*');
+
+    document.getElementById('btn-normalize').onclick = () => {
+      statusEl.className = 'status';
+      statusEl.textContent = 'Applying #1E1E1E background across all pages...';
+      listEl.hidden = true;
+      post({ type: 'normalize-pages', currentPageOnly: false });
+    };
+
+    document.getElementById('btn-bloat').onclick = () => {
+      statusEl.className = 'status';
+      statusEl.textContent = 'Counting layers across all pages...';
+      listEl.hidden = true;
+      post({ type: 'audit-bloat' });
+    };
+
+    document.getElementById('btn-audit').onclick = () => {
+      statusEl.className = 'status';
+      statusEl.textContent = 'Auditing bindings against manifest...';
+      listEl.hidden = true;
+      post({ type: 'audit-bindings', manifest: manifestEl.value });
+    };
+
+    document.getElementById('btn-export').onclick = () => {
+      statusEl.className = 'status';
+      statusEl.textContent = 'Exporting library keys...';
+      listEl.hidden = true;
+      post({ type: 'export-manifest' });
+    };
+
+    function renderRows(rows) {
+      listEl.innerHTML = '';
+      if (!rows.length) {
+        listEl.hidden = true;
+        return;
+      }
+      for (const r of rows) {
+        const div = document.createElement('div');
+        div.className = 'row';
+        const left = document.createElement('div');
+        const title = document.createElement('div');
+        title.textContent = r.title;
+        const sub = document.createElement('div');
+        sub.className = 'muted';
+        sub.textContent = r.sub || '';
+        left.appendChild(title);
+        left.appendChild(sub);
+        const right = document.createElement('div');
+        right.className = 'mono muted';
+        right.textContent = r.right || '';
+        div.appendChild(left);
+        div.appendChild(right);
+        if (r.id) div.onclick = () => post({ type: 'select-node', id: r.id });
+        listEl.appendChild(div);
+      }
+      listEl.hidden = false;
+    }
+
+    window.onmessage = event => {
+      const msg = event.data.pluginMessage;
+      if (!msg) return;
+      if (msg.type === 'loaded-manifest') {
+        manifestEl.value = msg.manifest;
+        return;
+      }
+      if (msg.type === 'error') {
+        statusEl.className = 'status fail';
+        statusEl.textContent = 'Error: ' + msg.message;
+        return;
+      }
+      if (msg.type === 'result') {
+        const { action, result } = msg;
+        if (action === 'normalize-pages') {
+          statusEl.className = 'status pass';
+          statusEl.textContent = `Updated ${result.updated.length} page(s) to #1E1E1E (${result.unchanged.length} already standard). Warnings: ${result.warnings.length}.`;
+          renderRows(result.warnings.map(w => ({ id: w.id, title: w.name, sub: w.reason, right: 'Jump' })));
+        } else if (action === 'audit-bloat') {
+          statusEl.className = result.overBudget ? 'status fail' : 'status pass';
+          statusEl.textContent = `${result.totalPages} pages, ${result.totalLayers.toLocaleString()} layers. Flags: ${result.flags.length}.`;
+          renderRows(result.pages.map(p => ({ id: p.id, title: p.name, sub: `${p.instances} instances, ${p.components} components`, right: p.layers.toLocaleString() })));
+        } else if (action === 'export-manifest') {
+          const json = JSON.stringify(result, null, 2);
+          manifestEl.value = json;
+          statusEl.className = 'status pass';
+          statusEl.textContent = `Exported ${result.counts.variables} vars, ${result.counts.components} components, ${result.counts.textStyles} text styles into the box above. Copy into platform/design/figma-manifest.json.`;
+          listEl.hidden = true;
+        } else if (action === 'audit-bindings') {
+          statusEl.className = result.passed ? 'status pass' : 'status fail';
+          statusEl.textContent = `${result.scope}: ${result.checked} checks across ${result.nodes} nodes. Findings: ${result.totalFindings}.`;
+          renderRows(result.findings.map(f => ({ id: f.id, title: `${f.name} (${f.field})`, sub: f.reason, right: 'Select' })));
+        }
+      }
+    };
+  </script>
+</body>
+</html>
