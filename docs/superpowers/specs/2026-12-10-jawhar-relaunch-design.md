@@ -242,6 +242,11 @@ Business questions only, each with a recommended answer. Asked in the Control Pl
     sent.
 13. Runners outside Boat. `ios.yml` keeps a GitHub macOS runner and `windows.yml` a GitHub Windows
     runner, because Boat has neither machine. Both run only on release tags or by hand.
+14. Identity pick. Two directions are in `docs/design/directions/2026-12-10/` (`comparison.png`).
+    Paper Margin: the printed mushaf's margin, a serif, lapis blue on paper. Cut Stone: the cut jewel,
+    a light sans, garnet on limestone. Recommended: Paper Margin, with Cut Stone's thin cut-corner
+    motif kept for the single "session done" moment. It is the calmer of the two, its blue cannot be
+    confused with the error red, and it matches the character "quiet, warm like paper and ink".
 
 ## 12. Answers
 

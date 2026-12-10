@@ -61,3 +61,10 @@ Agents cannot delete remote branches (the command guard blocks it by design). Kh
   `4a11afd`); its 20 skills are committed under `.agents/skills` with `.claude/skills` linked to it.
   The app's `.env` is in the agent vault as `jawhar-env`. The runner exception for `ios.yml` and
   `windows.yml` is Khalid's to grant; it is in the Control Plane's round to him.
+- 2026-12-10. Identity directions merged to `main` (4da770b): Paper Margin and Cut Stone, five
+  screens each, 38 text pairs per direction all at 4.5:1 or more, logos as SVG, OFL fonts. Route
+  fable-medium-trial on claudeAgent, about 60 minutes, accepted with no repair round (score 18/20:
+  right-to-left mirroring and dark Today and Session screens not drawn). The mock-ups label their
+  translation as Abdel Haleem's, which is under copyright: the app's real translation source and its
+  licence are checked in module 4 before any store art uses it.
+
