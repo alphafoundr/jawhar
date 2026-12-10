@@ -43,10 +43,16 @@ yes | "$sdkmanager" --licenses >/dev/null || true
 "$sdkmanager" --install "platform-tools" "platforms;$ANDROID_PLATFORM" "ndk;$ANDROID_NDK" >/dev/null
 flutter config --android-sdk "$ANDROID_HOME" >/dev/null
 
-# The project asks Gradle for an 8 GB heap (android/gradle.properties), which is the whole RAM of
-# the `boat` machine that builds the release. The user-level file wins over the project's.
+# The project asks Gradle for an 8 GB heap (android/gradle.properties), the whole RAM of the `boat`
+# machine that builds the release. With -Xmx4g plus a separate Kotlin daemon the release build was
+# OOM-killed on 8 GB (2026-12-10: Gradle 5.3 GB + Kotlin daemon 1.7 GB). These settings built the
+# release APK with 3.9 GB used at peak. The user-level file wins over the project's.
 mkdir -p "$HOME/.gradle"
-printf '%s\n' 'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError' > "$HOME/.gradle/gradle.properties"
+printf '%s\n' \
+  'org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -XX:+HeapDumpOnOutOfMemoryError' \
+  'org.gradle.workers.max=2' \
+  'kotlin.compiler.execution.strategy=in-process' \
+  'kotlin.daemon.enabled=false' > "$HOME/.gradle/gradle.properties"
 
 mkdir -p "$FIREBASE_EMULATORS_PATH"
 java -version
