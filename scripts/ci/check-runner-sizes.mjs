@@ -17,6 +17,7 @@ export function check(text, repo, maxParallel = MAX_PARALLEL) {
   const headers = lines.map((l, i) => ({ l, i })).filter(({ l, i }) => i > jobsAt && /^  [\w-]+:\s*(#.*)?$/.test(l));
   const jobs = jobsAt < 0 ? [] : headers.map(({ l, i }, n) => ({ id: l.trim().split(':')[0], i, end: headers[n + 1]?.i ?? lines.length }));
   let count = 0, exceptions = 0;
+  const runners = [];
   // With BOAT_API_KEY set, `boat login` stores no token and later commands fail "not logged in".
   lines.forEach((l, i) => { if (/\bboat(\.exe)?\s+login\b/.test(l.replace(/#.*$/, ''))) problem(i, 'never `boat login` in CI; pass BOAT_API_KEY as a step env variable'); });
   lines.forEach((l, i) => {
@@ -31,6 +32,7 @@ export function check(text, repo, maxParallel = MAX_PARALLEL) {
       const why = /blacksmith-/.test(label) ? 'Blacksmith is retired, 2026-11-03' : /\$\{\{/.test(label) ? 'runs-on expressions are forbidden' : !label || /^[\[{]/.test(label) ? 'runs-on arrays/maps are forbidden; use a scalar Boat label' : /ubuntu-|self-hosted|windows-|macos-/.test(label) ? 'non-Boat runner is forbidden' : 'invalid Boat runner label';
       problem(i, why); return;
     }
+    runners.push({ i, label, job });
     if (/^boat-(large|xlarge)(\/|$)/.test(label) && !above(i, /#\s*runner-size:\s*\S.*?, measured in run \d{6,}\b/)) problem(i, 'large runner needs # runner-size: <why>, measured in run <id> within 3 lines above');
     if (!label.split('/').includes(`from=ci-${repo}`) && !above(i, /#\s*boat-snapshot: none,\s*\S/)) problem(i, `runner needs /from=ci-${repo} or # boat-snapshot: none, <reason>`);
     // The snapshot pins Node; setup-node re-downloads it (~25 s a job).
@@ -62,6 +64,49 @@ export function check(text, repo, maxParallel = MAX_PARALLEL) {
         for (let k = at + 1; k < lines.length && !/^\S/.test(lines[k]); k++) body += `\n${lines[k]}`;
         if (!/cancel-in-progress:\s*(true\b|\$\{\{)/.test(body) && !above(at, /#\s*concurrency: keep,\s*\S/)) problem(at, 'concurrency needs cancel-in-progress: true/expression or # concurrency: keep, <reason>');
       }
+    }
+    // CI checkpoints (Khalid, 2026-12-11). On 2026-12-10 bng-os started 731 of its 1,000 runs
+    // from pushes to open pull requests, and The English Guide 225 from pushes to any branch.
+    // A push stores work; only a checkpoint tests it.
+    const trig = trigger.map(l => l.replace(/\s+#.*$/, ''));
+    const head = trig[0].replace(/^[^:]+:\s*/, '');
+    const inHead = name => new RegExp(`\\b${name}\\b`).test(head);
+    const section = name => {
+      const at = trig.findIndex(l => new RegExp(`^  ['"]?${name}['"]?\\s*:`).test(l));
+      if (at < 0) return null;
+      let body = trig[at].replace(/^[^:]+:/, '');
+      for (let k = at + 1; k < trig.length && !/^  \S/.test(trig[k]); k++) body += `\n${trig[k]}`;
+      return body;
+    };
+    const values = (body, key) => {
+      const m = body.match(new RegExp(`(?:^|[\\s{,])${key}\\s*:([^\\n]*(?:\\n(?!\\s*[\\w-]+\\s*:)[^\\n]*)*)`));
+      return m ? m[1].split(/[\s,\[\]{}'"]+/).filter(t => t && t !== '-') : null;
+    };
+    const push = section('push');
+    if ((inHead('push') || push !== null) && !above(onAt, /#\s*push: all branches,\s*\S/)) {
+      const branches = push === null ? null : values(push, 'branches');
+      const tags = push === null ? null : values(push, 'tags');
+      if (!branches && !tags) problem(onAt, 'push trigger must name its branches (default and release branches only): a push to a worker branch stores work and starts no Boat machine; or # push: all branches, <reason> above on:');
+      else if ((branches || []).some(b => /^\*+(\/\*+)*$/.test(b))) problem(onAt, 'push branches must not be a bare wildcard; name the default and release branches');
+    }
+    const pr = section('pull_request') ?? section('pull_request_target');
+    if (inHead('pull_request') || inHead('pull_request_target') || pr !== null) {
+      const jobIf = j => {
+        if (!j) return '';
+        const body = lines.slice(j.i + 1, j.end);
+        const at = body.findIndex(l => /^    if:/.test(l));
+        if (at < 0) return '';
+        let text = body[at];
+        for (let k = at + 1; k < body.length && /^\s{5,}\S|^\s*$/.test(body[k]); k++) text += `\n${body[k]}`;
+        return text;
+      };
+      let gated = false;
+      for (const { i, label, job } of runners) {
+        if (/^boat-small(\/|$)/.test(label)) continue;
+        if (/github\.event\.pull_request\.draft/.test(jobIf(job))) gated = true;
+        else if (!above(i, /#\s*draft: run,\s*\S/)) problem(i, "a pull_request job larger than boat-small must skip drafts: job-level `if: github.event_name != 'pull_request' || github.event.pull_request.draft == false`, or # draft: run, <reason> above runs-on");
+      }
+      if (gated && !(values(pr ?? '', 'types') || []).includes('ready_for_review')) problem(onAt, 'pull_request needs types: [opened, synchronize, reopened, ready_for_review]; without it, marking a draft ready starts nothing');
     }
   }
   // A flow mapping cannot hold an expression: `{ group: x-${{ github.ref }} }` is invalid YAML, and
