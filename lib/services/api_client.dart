@@ -67,7 +67,7 @@ class ApiClient {
   }) async {
     if (kIsWeb || Platform.isWindows) {
       uri = Uri.parse(
-        'https://website-lilac-phi-50.vercel.app/api/proxy?url=${uri.toString()}',
+        'https://jawhar.alphafoundr.com/api/proxy?url=${uri.toString()}',
       );
     }
 
@@ -195,7 +195,7 @@ class ApiClient {
   }) async {
     if (kIsWeb || Platform.isWindows) {
       uri = Uri.parse(
-        'https://website-lilac-phi-50.vercel.app/api/proxy?url=${uri.toString()}',
+        'https://jawhar.alphafoundr.com/api/proxy?url=${uri.toString()}',
       );
     }
 

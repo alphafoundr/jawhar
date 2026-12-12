@@ -34,7 +34,7 @@ Key directories:
 | `server/api/` | The jawhar-api Cloud Run service (shelf). All `/v1` handlers, FirestoreGateway, middleware (auth, rate limit, App Check log-only, CORS, body limit). |
 | `lib/services/outbox_service.dart`, `sync_worker.dart`, `write_path_store.dart` | Client outbox: facts queue, drains, backfill, per-user `writePath` gating. |
 | `functions/` | **Legacy TS callables — FROZEN.** Still deployed as the AI rollback path during the soak. Do not modify; demolition is runbook-gated. |
-| `website/` | Next.js marketing site, auto-deploys to Vercel on push to main. Download links use `releases/latest/download/*` (version-independent). |
+| `website/` | Next.js marketing site at jawhar.alphafoundr.com. It runs as a container on apex-temp (`/opt/jawhar-site`, port 3050) behind the `jawhar-site` Cloudflare Tunnel, and `website/deploy/deploy.sh` deploys it; a push deploys nothing (Vercel disabled the old deployment on 2026-12-12). Its `/api/proxy` serves Quran content to the Windows and web app. Download links use `releases/latest/download/*` (version-independent). |
 | `docs/PHASE8_LOCKDOWN_RUNBOOK.md` | The gated demolition-day checklist (deny-all rules, functions deletion, App Check enforcement, v1.9.0 tag). |
 | `docs/decisions/` | Committable architecture decision records. |
 
@@ -95,8 +95,9 @@ Read live state before acting; the ledger `docs/ledger.md` records the latest ce
   plan reaches Stage C, there is no store release and no change to a
   production system (Play, App Store, jawhar-api, Firestore, the live site).
   A push to `main` under `server/**` or `packages/hifz_core/**` deploys
-  jawhar-api, and one under `website/**` deploys the site, so those paths
-  wait for Stage C too.
+  jawhar-api, so those paths wait for Stage C too. Khalid moved the site
+  off Vercel to apex-temp on 2026-12-12; it deploys only through
+  `website/deploy/deploy.sh`.
 - Real users' data is never deleted or overwritten (Khalid, 2026-12-10).
 
 ## 3. Invariants — violate these and things break in production
