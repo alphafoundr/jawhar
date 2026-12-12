@@ -1,0 +1,31 @@
+# /opt/jawhar-site/compose.yml on apex-temp. Published only on 127.0.0.1;
+# the jawhar-site Cloudflare Tunnel serves it as jawhar.alphafoundr.com.
+services:
+  website:
+    image: ${JAWHAR_SITE_IMAGE:-jawhar-site:current}
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,mode=1777
+      - /app/.next/cache:rw,nosuid,nodev,noexec,uid=10001,gid=10001,mode=0700
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    user: "10001:10001"
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+    ports:
+      - target: 3000
+        published: "3050"
+        host_ip: 127.0.0.1
+    dns: [1.1.1.1, 1.0.0.1]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

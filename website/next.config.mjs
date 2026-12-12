@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  /* config options here */
+  // Standalone output: the site runs as a small Node container on apex-temp.
+  output: 'standalone',
 };
 
 export default nextConfig;
