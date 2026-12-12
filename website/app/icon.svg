@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<style>.rim{fill:none;stroke:none}@media (prefers-color-scheme:dark){.rim{stroke:#e4e4e7;stroke-width:2.2;stroke-linejoin:round}}</style>
+<polygon class="rim" points="1.6,11.6 9.6,4.2 22.4,4.2 30.4,11.6 16,28.4"/>
+<polygon points="1.6,11.6 9.6,4.2 10,11.6" fill="#4a4a4a" stroke="#4a4a4a" stroke-width="0.15" stroke-linejoin="round"/>
+<polygon points="9.6,4.2 16,4.2 10,11.6" fill="#2c2c2c" stroke="#2c2c2c" stroke-width="0.15" stroke-linejoin="round"/>
+<polygon points="10,11.6 16,4.2 22,11.6" fill="#5e5e5e" stroke="#5e5e5e" stroke-width="0.15" stroke-linejoin="round"/>
+<polygon points="16,4.2 22.4,4.2 22,11.6" fill="#b4b4b4" stroke="#b4b4b4" stroke-width="0.15" stroke-linejoin="round"/>
+<polygon points="22.4,4.2 30.4,11.6 22,11.6" fill="#262626" stroke="#262626" stroke-width="0.15" stroke-linejoin="round"/>
+<polygon points="1.6,11.6 10,11.6 16,28.4" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="0.15" stroke-linejoin="round"/>
+<polygon points="10,11.6 16,11.6 16,28.4" fill="#303030" stroke="#303030" stroke-width="0.15" stroke-linejoin="round"/>
+<polygon points="16,11.6 22,11.6 16,28.4" fill="#0c0c0c" stroke="#0c0c0c" stroke-width="0.15" stroke-linejoin="round"/>
+<polygon points="22,11.6 30.4,11.6 16,28.4" fill="#3a3a3a" stroke="#3a3a3a" stroke-width="0.15" stroke-linejoin="round"/>
+</svg>
