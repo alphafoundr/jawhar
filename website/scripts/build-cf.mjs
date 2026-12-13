@@ -50,8 +50,8 @@ try {
     rmSync(nextTypesDir, { recursive: true, force: true });
   }
 
-  const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-  const result = spawnSync(npmCmd, ['run', 'build'], {
+  const nextBin = path.join(websiteDir, 'node_modules', 'next', 'dist', 'bin', 'next');
+  const result = spawnSync(process.execPath, [nextBin, 'build'], {
     cwd: websiteDir,
     stdio: 'inherit',
     env: {
