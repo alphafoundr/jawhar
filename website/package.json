@@ -5,9 +5,12 @@
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "next build",
+    "build:cf": "node scripts/build-cf.mjs",
+    "deploy:cf": "npm run build:cf && npx wrangler deploy",
     "start": "next start",
     "lint": "eslint",
-    "check:content": "node scripts/check-landing-content.mjs"
+    "check:content": "node scripts/check-landing-content.mjs",
+    "test:proxy": "node --test scripts/test-worker-proxy.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
