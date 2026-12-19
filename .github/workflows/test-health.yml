@@ -1,0 +1,72 @@
+name: Test and CI health
+
+# Scheduled weekly check + monthly prune reminder (Khalid, 2026-12-19).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 7 * * 1'
+
+# concurrency: keep, scheduled health audit must finish cleanly
+concurrency:
+  group: test-health
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+jobs:
+  health:
+    # boat-snapshot: none, zero-dependency Node test-health scanner
+    runs-on: boat-small
+    timeout-minutes: 10
+    env:
+      CI: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run test and CI health check
+        id: health
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          node scripts/ci/check-test-health.mjs . \
+            --config .github/test-standards.json \
+            --allowlist .github/test-hygiene-allowlist.json \
+            --check-snapshot-gh "${{ github.repository }}" \
+            --markdown > /tmp/test-health.md
+          code=$?
+          set -e
+          cat /tmp/test-health.md
+          day_of_month="$(date -u +%d)"
+          monthly="false"
+          if [ "$((10#$day_of_month))" -le 7 ]; then
+            monthly="true"
+          fi
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          echo "monthly_prune=$monthly" >> "$GITHUB_OUTPUT"
+          if [ "$code" -eq 1 ]; then exit 1; fi
+
+      - name: Open or update Test & CI Purge Audit issue
+        if: ${{ steps.health.outputs.exit_code == '2' || steps.health.outputs.monthly_prune == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BREACHED: ${{ steps.health.outputs.exit_code == '2' }}
+        run: |
+          title="Test & CI Purge Audit"
+          existing="$(gh issue list -R "$REPO" --state open --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)"
+          if [ "$BREACHED" = "true" ]; then
+            prefix="One or more CI/test hygiene standards were crossed. Run the \`test-purge\` skill to prune bloat and verify."
+          else
+            prefix="Scheduled monthly test-suite prune check (Khalid, 2026-12-19). Review the report below and run a quick \`test-purge\` pass if low-signal tests accumulated."
+          fi
+          printf '%s\n\n' "$prefix" > /tmp/issue-body.md
+          cat /tmp/test-health.md >> /tmp/issue-body.md
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" -R "$REPO" --body-file /tmp/issue-body.md
+          else
+            gh issue create -R "$REPO" --title "$title" --body-file /tmp/issue-body.md
+          fi

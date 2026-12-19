@@ -102,6 +102,9 @@ jobs:
       - name: Boat runner policy
         run: node scripts/ci/check-runner-sizes.mjs
 
+      - name: Test hygiene
+        run: node scripts/ci/eslint-test-hygiene.mjs . --allowlist .github/test-hygiene-allowlist.json
+
       - name: Enforce Flutter-free hifz_core
         run: |
           if grep -rEn "^[[:space:]]*(import|export)[[:space:]]+'(package:(flutter|sqflite|firebase|cloud_|quran)|dart:ui)" packages/hifz_core/lib; then
