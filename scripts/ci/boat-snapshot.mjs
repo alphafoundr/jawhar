@@ -1,20 +1,22 @@
 #!/usr/bin/env node
 // Per-repo .github/boat-snapshot.json schema (commands are trusted repository code):
 // {snapshot:"ci-<repo>",type:"small|default|large|xlarge",node:"24.22.1",npm:"11.19.1",
+//  nodeSha256:{x64:"<64-hex>",arm64:"<64-hex>"},
+//  boatCliVersion:"1.0.155",boatCliSha256:"<64-hex>",
 //  projects:[{dir:".",lockfile:"package-lock.json",install:"npm ci"}],
 //  derived:[{dir:".",run:"npm run tokens:build"}],
 //  playwright:{dir:".",browsers:["chromium"]},compose:["infra/compose.yml"],
 //  images:["postgres:16.4"],apt:["postgresql-client"]}
 // projects is required (may be empty for dependency-free tooling repos).
-// derived/playwright/compose/images/apt are optional.
-// Non-Node toolchains (jawhar, 2026-12-10), all optional:
+// derived/playwright/compose/images/apt/nodeSha256/boatCliVersion/boatCliSha256 are optional.
+// Non-Node toolchains (first used by jawhar for Flutter and Android, 2026-12-10), all optional:
 //  setup:[{dir:".",run:"bash scripts/ci/install-toolchain.sh"}]  snapshot only, after Node, before projects
 //  warm:[{dir:".",run:"flutter build apk --debug"}]              snapshot only, after projects and derived
 //  env:{JAVA_HOME:"/usr/lib/jvm/java-21-openjdk-amd64",ANDROID_HOME:"$HOME/android-sdk"}, path:["$HOME/flutter/bin"]
 //    exported in every build command; boat-restore.mjs writes them to GITHUB_ENV/GITHUB_PATH.
 //  projects[].cache:"home"  dependencies live under $HOME (pub cache), not in node_modules: restore re-runs install.
 // pnpm projects use pnpm-lock.yaml and a pinned packageManager:"pnpm@<version>".
-// --config path --dry-run --keep --boat binary. Library copy plus the jawhar toolchain options below.
+// --config path --dry-run --keep --boat binary. Vendor unchanged as scripts/ci/.
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, appendFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -37,6 +39,15 @@ const commit = git('rev-parse', 'HEAD');
 if (!/^[a-z0-9-]+$/.test(repo) || !/^ci-[a-z0-9-]+$/.test(c.snapshot)) throw Error('invalid repo or snapshot name');
 if (!['small', 'default', 'large', 'xlarge'].includes(c.type)) throw Error('invalid machine type');
 if (![c.node, c.npm].every(v => /^\d+\.\d+\.\d+$/.test(v))) throw Error('pin Node/npm versions');
+const HEX64 = /^[0-9a-f]{64}$/;
+const nodeSha256 = {
+  x64: c.nodeSha256?.x64 || process.env.NODE_TARBALL_SHA256_X64 || '',
+  arm64: c.nodeSha256?.arm64 || process.env.NODE_TARBALL_SHA256_ARM64 || '',
+};
+for (const [arch, digest] of Object.entries(nodeSha256)) {
+  if (digest && !HEX64.test(digest)) throw Error(`invalid nodeSha256.${arch}: expected 64-char lowercase hex SHA-256`);
+}
+const hasNodePin = Boolean(nodeSha256.x64 || nodeSha256.arm64);
 const safePath = p => typeof p === 'string' && !posix.isAbsolute(p) && !p.includes('\\') && !p.split('/').includes('..') && !p.includes('\n');
 if (!Array.isArray(c.projects)) throw Error('projects array required');
 for (const p of c.projects) {
@@ -94,12 +105,16 @@ try {
   git('-c', 'core.autocrlf=false', '-c', 'core.eol=lf', 'archive', '--format=tar.gz', '-o', archive, 'HEAD');
   call(['scp', archive, `${id}:/tmp/ci-source.tar.gz`]);
   remote(`mkdir -p ${q(work)}; tar xzf /tmp/ci-source.tar.gz -C ${q(work)}`);
-  remote(`sudo sed -i 's#http://[a-z.]*archive.ubuntu.com#http://fr.archive.ubuntu.com#g' /etc/apt/sources.list.d/ubuntu.sources; sudo apt-get -o Acquire::AllowReleaseInfoChange::Label=true update; ${c.apt?.length ? `sudo apt-get install -y --no-install-recommends ${c.apt.map(q).join(' ')}` : ':'}`);
-  remote(`if [ "$(node -v 2>/dev/null || true)" != v${c.node} ]; then arch=$(uname -m); case "$arch" in x86_64) arch=x64;; aarch64) arch=arm64;; *) exit 1;; esac; curl -fsSL "https://nodejs.org/dist/v${c.node}/node-v${c.node}-linux-$arch.tar.xz" -o /tmp/node.tar.xz; sudo tar xJf /tmp/node.tar.xz -C /usr/local --strip-components=1; fi; export PATH=/usr/local/bin:$PATH; if [ "$(npm -v)" != ${q(c.npm)} ]; then sudo /usr/local/bin/npm i -g npm@${c.npm}; fi`);
+  remote(`sudo sed -i 's#http://[a-z.]*archive.ubuntu.com#http://fr.archive.ubuntu.com#g' /etc/apt/sources.list.d/ubuntu.sources; printf 'Acquire::AllowReleaseInfoChange::Label "true";\\n' | sudo tee /etc/apt/apt.conf.d/99-allow-releaseinfo-change >/dev/null; sudo apt-get update; ${c.apt?.length ? `sudo apt-get install -y --no-install-recommends ${c.apt.map(q).join(' ')}` : ':'}`);
+  const verifyNode = hasNodePin
+    ? `case "$arch" in x64) expected=${q(nodeSha256.x64)};; arm64) expected=${q(nodeSha256.arm64)};; esac; if [ -z "$expected" ]; then echo "missing pinned SHA-256 for Node v${c.node} ($arch)" >&2; exit 1; fi; printf '%s  /tmp/node.tar.xz\\n' "$expected" | sha256sum -c - || { rm -f /tmp/node.tar.xz; exit 1; }; `
+    : '';
+  remote(`if [ "$(node -v 2>/dev/null || true)" != v${c.node} ]; then arch=$(uname -m); case "$arch" in x86_64) arch=x64;; aarch64) arch=arm64;; *) exit 1;; esac; curl -fsSL "https://nodejs.org/dist/v${c.node}/node-v${c.node}-linux-$arch.tar.xz" -o /tmp/node.tar.xz; ${verifyNode}sudo tar xJf /tmp/node.tar.xz -C /usr/local --strip-components=1; rm -f /tmp/node.tar.xz; fi; export PATH=/usr/local/bin:$PATH; if [ "$(npm -v)" != ${q(c.npm)} ]; then sudo /usr/local/bin/npm i -g npm@${c.npm}; fi`);
   for (const item of c.setup ?? []) remote(`export PATH=/usr/local/bin:$PATH; cd ${q(posix.join(work, item.dir))}; ${item.run}`, 1800);
   // Private registries: NODE_AUTH_TOKEN, set explicitly by the caller (CI: a packages:read
-  // GITHUB_TOKEN), travels as a 0600 file, never on a command line, and is checked out of $HOME
-  // and deleted before the snapshot is saved. There is deliberately no fallback to `gh auth token`.
+  // GITHUB_TOKEN), travels as a 0600 file, never on a command line, is scoped strictly to
+  // project installs (never derived, warm, or playwright steps), and is verified absent from
+  // $HOME and deleted immediately after installs finish. There is deliberately no fallback to `gh auth token`.
   const token = process.env.NODE_AUTH_TOKEN;
   if (token) {
     if (/[\r\n]/.test(token)) throw Error('invalid NODE_AUTH_TOKEN');
@@ -110,11 +125,11 @@ try {
   }
   const auth = token ? `export NODE_AUTH_TOKEN="$(cat ${TOKEN_PATH})"; ` : '';
   for (const p of c.projects) remote(`export PATH=/usr/local/bin:$PATH; ${auth}cd ${q(posix.join(work, p.dir))}; ${p.packageManager ? `command -v corepack >/dev/null || sudo npm install -g corepack; sudo corepack enable; corepack prepare ${q(p.packageManager)} --activate; export PNPM_HOME="$HOME/.local/share/pnpm"; pnpm config set store-dir "$HOME/.local/share/pnpm/store"; ` : ''}${p.install}`, 1800);
-  // Start each derived command in a fresh shell so it resolves the current workspace mount.
-  for (const item of c.derived ?? []) remote(`export PATH=/usr/local/bin:$PATH; ${auth}cd ${q(posix.join(work, item.dir))}; ${item.run}`, 1800);
-  for (const item of c.warm ?? []) remote(`export PATH=/usr/local/bin:$PATH; ${auth}cd ${q(posix.join(work, item.dir))}; ${item.run}`, 1800);
-  if (c.playwright) remote(`export PATH=/usr/local/bin:$PATH; export PLAYWRIGHT_BROWSERS_PATH=$HOME/.local/share/ms-playwright; sed -i '1i export PLAYWRIGHT_BROWSERS_PATH=$HOME/.local/share/ms-playwright' ~/.bashrc; cd ${q(posix.join(work, c.playwright.dir))}; npx playwright install --with-deps ${c.playwright.browsers.map(q).join(' ')}`, 1800);
   if (token) remote(`if grep -rlsF -f ${TOKEN_PATH} ~/.npmrc ~/.config ~/.yarnrc ~/.yarnrc.yml ~/.local/share/pnpm 2>/dev/null; then echo 'registry token persisted in $HOME' >&2; exit 9; fi; rm -f ${TOKEN_PATH}`);
+  // Start each derived command in a fresh shell so it resolves the current workspace mount.
+  for (const item of c.derived ?? []) remote(`export PATH=/usr/local/bin:$PATH; cd ${q(posix.join(work, item.dir))}; ${item.run}`, 1800);
+  for (const item of c.warm ?? []) remote(`export PATH=/usr/local/bin:$PATH; cd ${q(posix.join(work, item.dir))}; ${item.run}`, 1800);
+  if (c.playwright) remote(`export PATH=/usr/local/bin:$PATH; export PLAYWRIGHT_BROWSERS_PATH=$HOME/.local/share/ms-playwright; sed -i '1i export PLAYWRIGHT_BROWSERS_PATH=$HOME/.local/share/ms-playwright' ~/.bashrc; cd ${q(posix.join(work, c.playwright.dir))}; npx playwright install --with-deps ${c.playwright.browsers.map(q).join(' ')}`, 1800);
   const images = new Set(c.images ?? []);
   for (const f of c.compose ?? []) {
     const output = remote(`cd ${q(work)}; docker compose -f ${q(f)} --profile '*' config --images`);

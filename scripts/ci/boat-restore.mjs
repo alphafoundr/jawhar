@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Run right after checkout (no setup-node: the snapshot pins Node). Config schema is documented in boat-snapshot.mjs.
+// Options: --config <path> --project <dir> (repeatable) --images --wait-images --fail-on-miss
 import { readFileSync, existsSync, renameSync, mkdirSync, utimesSync, openSync, appendFileSync } from 'node:fs';
 import { resolve, join, dirname, relative, isAbsolute } from 'node:path';
 import { homedir } from 'node:os';
@@ -7,8 +8,19 @@ import { createHash } from 'node:crypto';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 const root = process.cwd();
 const args = process.argv.slice(2);
-const configAt = args.indexOf('--config');
-const config = JSON.parse(readFileSync(configAt >= 0 ? args[configAt + 1] : '.github/boat-snapshot.json', 'utf8'));
+let configPath = '.github/boat-snapshot.json', failOnMiss = false;
+const selectedProjects = [];
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--config') configPath = args[++i];
+  else if (args[i] === '--project') {
+    if (!args[i + 1]) throw Error('--project requires a directory');
+    selectedProjects.push(args[++i]);
+  }
+  else if (args[i] === '--fail-on-miss') failOnMiss = true;
+  else if (args[i] === '--images' || args[i] === '--wait-images') continue;
+  else throw Error(`unknown argument ${args[i]}`);
+}
+const config = JSON.parse(readFileSync(configPath, 'utf8'));
 const repo = process.env.GITHUB_REPOSITORY?.split('/').pop() || execFileSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8', env: { ...process.env, CI: 'true' } }).trim().split(/[/:]/).pop().replace(/\.git$/, '');
 if (!/^[a-z0-9-]+$/.test(repo)) throw Error('invalid repo');
 const cache = join(homedir(), 'ci-cache', repo, 'work');
@@ -82,8 +94,28 @@ if (args.includes('--images')) {
     console.log(`::notice::Boat images: pulling ${images.length} in the background`);
   }
 }
-let restored = 0, installed = 0, derived = 0;
-for (const project of config.projects) {
+const normDir = d => { const rel = relative(root, inside(root, d)).replace(/\\/g, '/'); return rel || '.'; };
+const selectedSet = new Set(selectedProjects.map(normDir));
+if (selectedSet.size) {
+  const known = new Set((config.projects ?? []).map(p => normDir(p.dir)));
+  for (const dir of selectedSet) {
+    if (!known.has(dir)) throw Error(`unknown --project ${dir}; configured projects: ${[...known].join(', ')}`);
+  }
+}
+const projects = selectedSet.size ? config.projects.filter(p => selectedSet.has(normDir(p.dir))) : config.projects;
+const fallbackInstall = command => {
+  if (!/^\s*npm\s+ci(?:\s|$)/.test(command)) return command;
+  const extra = ['--prefer-offline', '--no-audit', '--no-fund'].filter(flag => !new RegExp(`(?:^|\\s)${flag}(?:\\s|$)`).test(command));
+  return extra.length ? `${command} ${extra.join(' ')}` : command;
+};
+const postinstallOf = dir => {
+  const pkgPath = join(dir, 'package.json');
+  if (!existsSync(pkgPath)) return null;
+  try { return JSON.parse(readFileSync(pkgPath, 'utf8'))?.scripts?.postinstall?.trim() || null; } catch { return null; }
+};
+let restored = 0, installed = 0, missed = 0, derived = 0;
+const installedDirs = new Set();
+for (const project of projects) {
   const cwd = inside(root, project.dir);
   try {
     const entry = record?.repo === repo && record.projects?.find(p => p.dir === project.dir && p.lockfile === project.lockfile);
@@ -105,7 +137,33 @@ for (const project of config.projects) {
       const hidden = join(dest, '.package-lock.json'), now = new Date();
       if (existsSync(hidden)) utimesSync(hidden, now, now);
     }
-  } catch (e) { warn(`${project.dir}: ${e.message}; installing`); run(project.install, cwd); installed++; }
+  } catch (e) {
+    missed++;
+    warn(`Boat snapshot miss for ${project.dir} (${e.message}); running fallback install. Rebuild ${config.snapshot || 'the snapshot'} via CI snapshot.`);
+    run(fallbackInstall(project.install), cwd);
+    installed++;
+    installedDirs.add(cwd);
+  }
 }
-for (const item of config.derived ?? []) { run(item.run, inside(root, item.dir)); derived++; }
+const derivedItems = selectedSet.size
+  ? (config.derived ?? []).filter(item => {
+      const itemDir = inside(root, item.dir);
+      return [...selectedSet].some(p => {
+        const rel = relative(inside(root, p), itemDir);
+        return !rel.startsWith('..') && !isAbsolute(rel);
+      });
+    })
+  : (config.derived ?? []);
+for (const item of derivedItems) {
+  const cwd = inside(root, item.dir);
+  if (installedDirs.has(cwd) && postinstallOf(cwd) === item.run.trim()) {
+    console.log(`::notice::Boat dependencies: skipped duplicate derived command already run by install (${item.dir}: ${item.run})`);
+    continue;
+  }
+  run(item.run, cwd); derived++;
+}
 console.log(`::notice::Boat dependencies: restored ${restored} trees / installed ${installed} projects / derived ${derived} commands`);
+if (failOnMiss && missed > 0) {
+  console.log(`::error::Boat dependencies: ${missed} project(s) missed snapshot ${config.snapshot || repo}; rebuild via CI snapshot`);
+  process.exit(1);
+}
