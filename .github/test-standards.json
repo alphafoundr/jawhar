@@ -1,0 +1,12 @@
+{
+  "maxRatio": 0.75,
+  "alertRatio": 0.80,
+  "maxShardSeconds": 60,
+  "maxUnshardedSeconds": 90,
+  "maxDbSeconds": 360,
+  "maxDbFileSeconds": 60,
+  "maxMobileSeconds": 90,
+  "maxMicroFilePct": 5,
+  "microFileMaxLines": 40,
+  "microFileMaxTests": 1
+}

@@ -1,0 +1,54 @@
+name: Test delta
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: test-delta-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  test-delta:
+    # boat-snapshot: none, zero-dependency Node diff counter and ceiling gate
+    runs-on: boat-small
+    timeout-minutes: 5
+    env:
+      CI: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: scripts/ci
+
+      - name: Measure test delta and check ceiling rules
+        id: delta
+        run: |
+          node scripts/ci/test-delta.mjs \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --head "${{ github.event.pull_request.head.sha }}" \
+            --comment-file /tmp/test-delta-comment.md
+
+      - name: Update or clear PR comment
+        if: ${{ always() && github.event.pull_request.head.repo.full_name == github.repository }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          marker='<!-- alphafoundr-test-delta -->'
+          existing_id="$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate --jq ".[] | select(.body | contains(\"$marker\")) | .id" | head -n 1)"
+          if [ -s /tmp/test-delta-comment.md ]; then
+            if [ -n "$existing_id" ]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/$existing_id" -F body=@/tmp/test-delta-comment.md >/dev/null
+            else
+              gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@/tmp/test-delta-comment.md >/dev/null
+            fi
+          elif [ -n "$existing_id" ]; then
+            gh api -X DELETE "repos/$REPO/issues/comments/$existing_id" >/dev/null
+          fi

@@ -1,0 +1,8 @@
+{
+  "max-module-mocks": [],
+  "no-mock-calls-on-ui": [],
+  "no-source-file-reads": [],
+  "no-jsdom-axe-or-theme-loop": [],
+  "no-sleep-polling-or-long-timeout": [],
+  "no-unretired-proof-file": []
+}
