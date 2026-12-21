@@ -23,7 +23,7 @@
 // Cloud lanes are covered twice:
 //   - the lane session's own model: the laptop coordinator creates lanes with the
 //     RemoteTrigger tool, so this gate also reads job_config.ccr.session_context.model.
-//     Claude-only routines and Workflow agent() require Sonnet 5.5 high.
+//     Claude-only routines and Workflow agent() require Sonnet 5.6 high.
 //   - subagents inside a cloud session: user-level hooks do not run there, so each
 //     repo used by cloud lanes commits a copy of this file in .claude/routing/, wired in
 //     its .claude/settings.json (scripts/install-routing-kit.mjs does both). When a
@@ -134,8 +134,8 @@ function gateLane(input) {
   const tag = (name.match(/\[sonnet:\s*([a-z-]+)\s*\]/i) || [])[1]?.toLowerCase() || null;
 
   let refusal = null;
-  if (model !== "claude-sonnet-5-5" || body.job_config?.ccr?.session_context?.effort !== "high") {
-    refusal = "Cloud routines require model claude-sonnet-5-5 and effort high.";
+  if (model !== "claude-sonnet-5-6" || body.job_config?.ccr?.session_context?.effort !== "high") {
+    refusal = "Cloud routines require model claude-sonnet-5-6 and effort high.";
   }
 
   log({
@@ -162,14 +162,14 @@ function gateWorkflow(input) {
   const source = String(call.code || call.source || "");
   const agents = [...source.matchAll(/\bagent\s*\(([^)]*)\)/g)];
   const refused = agents.some(([, args]) =>
-    !/\bmodel\s*:\s*["']claude-sonnet-5-5["']/.test(args) ||
+    !/\bmodel\s*:\s*["']claude-sonnet-5-6["']/.test(args) ||
     !/\beffort\s*:\s*["']high["']/.test(args) ||
     (args.match(/\bmodel\s*:/g) || []).length !== 1 ||
     (args.match(/\beffort\s*:/g) || []).length !== 1);
   log({ at: new Date().toISOString(), cwd: input.cwd || process.cwd(),
     type: "workflow", model: null, description: "Workflow", refused });
   if (refused) {
-    process.stderr.write("Subagent routing gate: Workflow agent() requires literal model claude-sonnet-5-5 and effort high." + SOL + "\n");
+    process.stderr.write("Subagent routing gate: Workflow agent() requires literal model claude-sonnet-5-6 and effort high." + SOL + "\n");
     process.exit(2);
   }
   process.exit(0);
