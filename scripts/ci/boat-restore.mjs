@@ -87,6 +87,24 @@ if (args.includes('--wait-images')) {
   console.log(`::notice::Boat images: ${images.length} ready after ${Math.round((Date.now() - started) / 1000)} s`);
   process.exit(0);
 }
+// A local Supabase publishes ports 54320 to 54329, inside the range Linux hands out at random to
+// outgoing connections. When a connection (an image pull, the runner itself) gets 54322, the database
+// cannot start: "failed to bind host port 0.0.0.0:54322/tcp: address already in use", and no listener
+// shows on the port (bng-os run 50911742610; proven in a container 2026-12-21). Reserved ports are never handed out.
+const stackPorts = new Set();
+if (process.env.GITHUB_ACTIONS === 'true' && process.platform === 'linux' && existsSync(join(root, 'supabase/config.toml'))) {
+  const own = [...readFileSync(join(root, 'supabase/config.toml'), 'utf8').matchAll(/^\s*\w*port\s*=\s*(\d+)/gm)].map(m => m[1]);
+  let held = '';
+  try { held = readFileSync('/proc/sys/net/ipv4/ip_local_reserved_ports', 'utf8').trim(); } catch { /* the write below reports it */ }
+  const ports = [...new Set([held, '54320-54329', ...own].filter(Boolean))].join(',');
+  const set = spawnSync('sudo', ['-n', 'sysctl', '-qw', `net.ipv4.ip_local_reserved_ports=${ports}`], { encoding: 'utf8' });
+  if (set.status === 0) {
+    console.log(`::notice::Boat ports: ${ports} kept for the local stack`);
+    for (let port = 54320; port < 54330; port++) stackPorts.add(port);
+    for (const port of own) stackPorts.add(Number(port));
+  }
+  else warn(`ports not reserved for the local stack: ${set.stderr || set.error?.message || set.status}`);
+}
 // --images: start pulling the recorded Docker images in the background (Boat keeps no Docker
 // state, and a parallel pull beat docker load). Later steps run while they download; compose
 // joins any pull still in flight. Output goes to ~/ci-cache/<repo>/pull.log.
@@ -104,19 +122,42 @@ if (args.includes('--images')) {
   }
 }
 // Boat fills a new machine's home folder from the snapshot in the background, through a mount named
-// ascii-lazyfs. Moving a dependency tree before that ends turns every file of it into a separate
-// download: on ci-cadence the mobile typecheck took 92 s to more than 10 minutes instead of 11 to
-// 20 s, and steps that only start Node took 60 to 230 s (measured 2026-12-21). So wait until the
-// loader logs HYDRATION-DONE, 30 to 50 s after boot, or the mount is gone (12 to 15 s later).
+// ascii-lazyfs. Two things go wrong for a job that does not wait for it (both measured 2026-12-21):
+// 1. Moving a dependency tree before the loader logs HYDRATION-DONE (15 to 50 s after boot) turns every
+//    file of it into a separate download: the ci-cadence mobile typecheck took 92 s to 10 minutes, not 11 to 20 s.
+// 2. The loader then swaps the mount for the real disk, in the first second without file requests or 15 s
+//    later. A step that runs across the swap finds itself in /var/lib/ascii-lazy/retired/home/..., so
+//    process.cwd() no longer matches the paths of its own files (bng-os run 50914241297: three failed tests).
+// So wait for both here. This loop reads nothing under the home folder, so the swap comes after about a second.
 const mounts = process.env.BOAT_RESTORE_MOUNTS || '/proc/mounts', loaderLog = process.env.BOAT_RESTORE_LOADER_LOG || '/var/lib/ascii-lazy/daemon.out';
-const diskLimit = Number(process.env.BOAT_RESTORE_DISK_WAIT_S || 180);
+const diskLimit = Number(process.env.BOAT_RESTORE_DISK_WAIT_S || 180), swapLimit = Number(process.env.BOAT_RESTORE_SWAP_WAIT_S || 30);
 const textOf = path => { try { return readFileSync(path, 'utf8'); } catch { return ''; } };
-const diskLoading = () => textOf(mounts).split('\n').some(l => l.startsWith(`ascii-lazyfs ${homedir()} `)) && !textOf(loaderLog).includes('HYDRATION-DONE');
-if (diskLoading()) {
+const lazyDisk = () => textOf(mounts).split('\n').some(l => l.startsWith(`ascii-lazyfs ${homedir()} `));
+const loading = () => lazyDisk() && !textOf(loaderLog).includes('HYDRATION-DONE');
+if (lazyDisk()) {
+  const until = async (busy, limit) => {
+    const started = Date.now(), seconds = () => (Date.now() - started) / 1000;
+    while (busy() && seconds() < limit) await new Promise(done => setTimeout(done, 250));
+    return Math.round(seconds());
+  };
+  const loaded = await until(loading, diskLimit);
+  if (loading()) warn(`Boat disk still loading after ${loaded} s; later steps will be slow`);
+  else {
+    const swapped = await until(lazyDisk, swapLimit);
+    if (lazyDisk()) warn(`Boat disk not swapped ${swapped} s after loading; a step may see /var/lib/ascii-lazy/retired as its folder`);
+    else console.log(`::notice::Boat disk: loaded after ${loaded} s, swapped after ${swapped} s more`);
+  }
+  process.chdir(root); // leave the retired mount
+}
+// A connection opened before the ports were reserved keeps its port for 60 s after it closes
+// (TIME-WAIT), and starting the stack twice in that minute fails twice (bng-os run 50913539735).
+const portHolders = () => ['/proc/net/tcp', '/proc/net/tcp6'].flatMap(path => textOf(path).split('\n').slice(1))
+  .map(line => line.trim().split(/\s+/)[1]?.split(':').pop()).filter(hex => hex && stackPorts.has(parseInt(hex, 16)));
+if (stackPorts.size && portHolders().length) {
   const started = Date.now(), seconds = () => Math.round((Date.now() - started) / 1000);
-  while (diskLoading() && seconds() < diskLimit) await new Promise(done => setTimeout(done, 250));
-  if (diskLoading()) warn(`Boat disk still loading after ${seconds()} s; later steps will be slow`);
-  else console.log(`::notice::Boat disk: ready after ${seconds()} s`);
+  while (portHolders().length && seconds() < 70) await new Promise(done => setTimeout(done, 250));
+  if (portHolders().length) warn(`ports of the local stack still held after ${seconds()} s: ${[...new Set(portHolders().map(hex => parseInt(hex, 16)))].join(', ')}`);
+  else console.log(`::notice::Boat ports: free after ${seconds()} s`);
 }
 const normDir = d => { const rel = relative(root, inside(root, d)).replace(/\\/g, '/'); return rel || '.'; };
 const selectedSet = new Set(selectedProjects.map(normDir));
