@@ -32,28 +32,32 @@ function inside(base, path) {
 const warn = msg => console.log(`::warning::${String(msg).replace(/[\r\n]/g, ' ')}`);
 let record;
 try { record = JSON.parse(readFileSync(join(dirname(cache), 'snapshot.json'), 'utf8')); } catch (e) { warn(`snapshot unavailable: ${e.code || e.message}`); }
-const env = { ...process.env, CI: 'true', PLAYWRIGHT_BROWSERS_PATH: join(homedir(), '.local/share/ms-playwright') };
+const baseEnv = { ...process.env, CI: 'true', PLAYWRIGHT_BROWSERS_PATH: join(homedir(), '.local/share/ms-playwright') };
+delete baseEnv.NODE_AUTH_TOKEN;
+const installEnv = process.env.NODE_AUTH_TOKEN ? { ...baseEnv, NODE_AUTH_TOKEN: process.env.NODE_AUTH_TOKEN } : baseEnv;
 // Toolchains outside Node (config env/path, e.g. Flutter, JDK, Android SDK in $HOME): this step and
 // every later step of the job get them.
 const home = v => String(v).replace(/\$HOME\b/g, homedir());
 const toolPath = (config.path ?? []).map(home);
 if (toolPath.length) {
-  env.PATH = `${toolPath.join(':')}:${env.PATH}`;
+  baseEnv.PATH = `${toolPath.join(':')}:${baseEnv.PATH}`;
+  installEnv.PATH = baseEnv.PATH;
   if (process.env.GITHUB_PATH) appendFileSync(process.env.GITHUB_PATH, [...toolPath].reverse().map(p => `${p}\n`).join(''));
 }
 for (const [k, v] of Object.entries(config.env ?? {})) {
   if (!/^[A-Z_][A-Z0-9_]*$/.test(k) || /[\r\n]/.test(v)) throw Error(`invalid env entry ${k}`);
-  env[k] = home(v);
-  if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, `${k}=${env[k]}\n`);
+  baseEnv[k] = home(v);
+  installEnv[k] = baseEnv[k];
+  if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, `${k}=${baseEnv[k]}\n`);
 }
-const run = (command, cwd) => execFileSync(process.platform === 'win32' ? 'cmd.exe' : 'sh', process.platform === 'win32' ? ['/d', '/s', '/c', command] : ['-c', command], { cwd, env, stdio: 'inherit' });
+const run = (command, cwd, runEnv = baseEnv) => execFileSync(process.platform === 'win32' ? 'cmd.exe' : 'sh', process.platform === 'win32' ? ['/d', '/s', '/c', command] : ['-c', command], { cwd, env: runEnv, stdio: 'inherit' });
 // The snapshot installs the pinned Node into /usr/local, so jobs need no setup-node step.
 if (config.node && process.version !== `v${config.node}`) {
   // nvm or a runner tool cache can sit earlier on PATH than the snapshot's /usr/local/bin. Re-run
   // under the pinned Node and put /usr/local/bin first for the job's later steps.
   const pinned = '/usr/local/bin/node';
   let version = '';
-  try { version = execFileSync(pinned, ['-v'], { encoding: 'utf8' }).trim(); } catch {}
+  try { version = execFileSync(pinned, ['-v'], { encoding: 'utf8' }).trim(); } catch { /* reported as a version mismatch below */ }
   if (version === `v${config.node}` && !process.env.BOAT_RESTORE_REEXEC) {
     if (process.env.GITHUB_PATH) appendFileSync(process.env.GITHUB_PATH, '/usr/local/bin\n');
     console.log(`::notice::Boat restore: ${process.version} was first on PATH; using the pinned ${version} from /usr/local/bin`);
@@ -62,11 +66,16 @@ if (config.node && process.version !== `v${config.node}`) {
   }
   throw Error(`Node ${process.version} is not the pinned v${config.node}; is the job running from its snapshot?`);
 }
+// imagesFile: one image per line, for a repo whose compose files read their image tags from a file.
+function imagesToPull() {
+  const listed = config.imagesFile ? readFileSync(inside(root, config.imagesFile), 'utf8').split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [];
+  return [...new Set([...(record?.images ?? []), ...(config.images ?? []), ...listed])];
+}
 // --wait-images: a later step that starts containers itself (docker run with its own timeout, not
 // compose) first waits here: a foreground pull joins any background pull still in flight. Nothing
 // else is restored. (alphafoundr-messaging run 41618453790: docker run timed out at 90 s mid-pull.)
 if (args.includes('--wait-images')) {
-  const images = [...new Set([...(record?.images ?? []), ...(config.images ?? [])])];
+  const images = imagesToPull();
   const started = Date.now();
   const results = await Promise.all(images.map(image => new Promise(done => {
     const child = spawn('docker', ['pull', '-q', image], { stdio: ['ignore', 'ignore', 'inherit'] });
@@ -82,17 +91,32 @@ if (args.includes('--wait-images')) {
 // state, and a parallel pull beat docker load). Later steps run while they download; compose
 // joins any pull still in flight. Output goes to ~/ci-cache/<repo>/pull.log.
 if (args.includes('--images')) {
-  const images = [...new Set([...(record?.images ?? []), ...(config.images ?? [])])];
+  const images = imagesToPull();
   if (!images.length) warn('no Docker images recorded; compose will pull them');
   else {
     const log = openSync(join(dirname(cache), 'pull.log'), 'a');
     for (const image of images) {
-      const child = spawn('docker', ['pull', '-q', image], { detached: true, stdio: ['ignore', log, log] });
+      const child = spawn('docker', ['pull', '-q', image], { detached: true, env: baseEnv, stdio: ['ignore', log, log] });
       child.on('error', e => warn(`docker pull ${image}: ${e.message}`));
       child.unref();
     }
     console.log(`::notice::Boat images: pulling ${images.length} in the background`);
   }
+}
+// Boat fills a new machine's home folder from the snapshot in the background, through a mount named
+// ascii-lazyfs. Moving a dependency tree before that ends turns every file of it into a separate
+// download: on ci-cadence the mobile typecheck took 92 s to more than 10 minutes instead of 11 to
+// 20 s, and steps that only start Node took 60 to 230 s (measured 2026-12-21). So wait until the
+// loader logs HYDRATION-DONE, 30 to 50 s after boot, or the mount is gone (12 to 15 s later).
+const mounts = process.env.BOAT_RESTORE_MOUNTS || '/proc/mounts', loaderLog = process.env.BOAT_RESTORE_LOADER_LOG || '/var/lib/ascii-lazy/daemon.out';
+const diskLimit = Number(process.env.BOAT_RESTORE_DISK_WAIT_S || 180);
+const textOf = path => { try { return readFileSync(path, 'utf8'); } catch { return ''; } };
+const diskLoading = () => textOf(mounts).split('\n').some(l => l.startsWith(`ascii-lazyfs ${homedir()} `)) && !textOf(loaderLog).includes('HYDRATION-DONE');
+if (diskLoading()) {
+  const started = Date.now(), seconds = () => Math.round((Date.now() - started) / 1000);
+  while (diskLoading() && seconds() < diskLimit) await new Promise(done => setTimeout(done, 250));
+  if (diskLoading()) warn(`Boat disk still loading after ${seconds()} s; later steps will be slow`);
+  else console.log(`::notice::Boat disk: ready after ${seconds()} s`);
 }
 const normDir = d => { const rel = relative(root, inside(root, d)).replace(/\\/g, '/'); return rel || '.'; };
 const selectedSet = new Set(selectedProjects.map(normDir));
@@ -123,7 +147,7 @@ for (const project of projects) {
     // cache:"home": the snapshot keeps the package cache under $HOME (pub), so install links it offline.
     if (project.cache === 'home') {
       if (!entry || entry.lockSha256 !== hash) warn(`${project.dir}: ${project.lockfile} changed since the snapshot; install may download`);
-      run(project.install, cwd); installed++; continue;
+      run(project.install, cwd, installEnv); installed++; continue;
     }
     if (!entry || entry.lockSha256 !== hash || !Array.isArray(entry.nodeModules) || !entry.nodeModules.length) throw Error('missing dependency trees or stale lockfile');
     for (const tree of entry.nodeModules) {
@@ -140,7 +164,7 @@ for (const project of projects) {
   } catch (e) {
     missed++;
     warn(`Boat snapshot miss for ${project.dir} (${e.message}); running fallback install. Rebuild ${config.snapshot || 'the snapshot'} via CI snapshot.`);
-    run(fallbackInstall(project.install), cwd);
+    run(fallbackInstall(project.install), cwd, installEnv);
     installed++;
     installedDirs.add(cwd);
   }
@@ -160,7 +184,7 @@ for (const item of derivedItems) {
     console.log(`::notice::Boat dependencies: skipped duplicate derived command already run by install (${item.dir}: ${item.run})`);
     continue;
   }
-  run(item.run, cwd); derived++;
+  run(item.run, inside(root, item.dir), baseEnv); derived++;
 }
 console.log(`::notice::Boat dependencies: restored ${restored} trees / installed ${installed} projects / derived ${derived} commands`);
 if (failOnMiss && missed > 0) {
