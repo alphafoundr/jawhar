@@ -1,3 +1,6 @@
+require "base64"
+require "tmpdir"
+
 default_platform(:ios)
 
 platform :ios do
@@ -19,74 +22,52 @@ platform :ios do
       unlock: true,
       timeout: 3600
     )
+    keychain_path = File.expand_path(lane_context[SharedValues::KEYCHAIN_PATH])
+    keychain_path = "#{keychain_path}-db" if !File.exist?(keychain_path) && File.exist?("#{keychain_path}-db")
 
-    # 3. Download/Generate the signing certificates
-    keychain_path = lane_context[SharedValues::KEYCHAIN_PATH]
-    if keychain_path
-      keychain_path = File.expand_path(keychain_path)
-      if !File.exist?(keychain_path)
-        if File.exist?("#{keychain_path}-db")
-          keychain_path = "#{keychain_path}-db"
-        elsif File.exist?("#{keychain_path}.keychain-db")
-          keychain_path = "#{keychain_path}.keychain-db"
-        end
-      end
+    # 3. Import the team's shared distribution certificate.
+    # Other apps on this Apple team sign with the same certificate, so this lane never creates,
+    # revokes or renews one. When signing fails it stops. Do not add get_certificates (cert) or a
+    # Certificate `delete!` here: either one breaks the next build of every other app on the team.
+    %w[IOS_DISTRIBUTION_P12_BASE64 IOS_DISTRIBUTION_P12_PASSWORD].each do |name|
+      UI.user_error!("The #{name} secret is missing. Set it from the agent vault (AGENTS.md section 3, item 9).") if ENV[name].to_s.empty?
     end
-
-    # 2.5 Revoke oldest active Distribution certificate ONLY if we are near the limit
-    begin
-      UI.message("Checking existing distribution certificates on the Developer Portal to prevent hitting Apple's limit...")
-      token = Spaceship::ConnectAPI::Token.create(
-        key_id: ENV["ASC_KEY_ID"],
-        issuer_id: ENV["ASC_ISSUER_ID"],
-        key: Base64.decode64(ENV["ASC_KEY_CONTENT"])
+    Dir.mktmpdir do |dir|
+      p12_path = File.join(dir, "distribution.p12")
+      File.binwrite(p12_path, Base64.decode64(ENV["IOS_DISTRIBUTION_P12_BASE64"]))
+      import_certificate(
+        certificate_path: p12_path,
+        certificate_password: ENV["IOS_DISTRIBUTION_P12_PASSWORD"],
+        keychain_path: keychain_path,
+        keychain_name: "temporary_keychain",
+        keychain_password: "temporary_password"
       )
-      Spaceship::ConnectAPI.token = token
-      certs = Spaceship::ConnectAPI::Certificate.all
-      UI.message("Found #{certs.count} total certificates on the portal.")
-      
-      # Filter for Apple Distribution / iOS Distribution certificates
-      dist_certs = certs.select do |c|
-        type = c.certificate_type
-        type && (type.include?("DISTRIBUTION") || type.include?("Distribution"))
-      end
-      
-      UI.message("Found #{dist_certs.count} active distribution certificates on the portal.")
-      
-      # Every CI run creates a fresh certificate (the runner keychain is
-      # ephemeral, so existing certs are never reusable here and exist only
-      # as dead weight against Apple's 3-cert limit). Revoke ALL active
-      # distribution certificates, then wait out the portal's propagation
-      # lag — revoke-one-then-create-immediately still hit "maximum number
-      # of certificates" 3 seconds later (run 27400502914).
-      if dist_certs.count >= 1
-        dist_certs.each do |cert|
-          UI.message("Revoking distribution certificate: #{cert.name} (ID: #{cert.id}, Expires: #{cert.expiration_date})")
-          cert.delete!
-        end
-        UI.message("Revoked #{dist_certs.count} distribution certificate(s); waiting 15s for portal propagation...")
-        sleep(15)
-      else
-        UI.message("No active distribution certificates to clear.")
-      end
-    rescue => e
-      UI.error("Error while managing developer portal certificates: #{e.message}")
+    end
+    # import_certificate logs a failed import and carries on, so check the result here.
+    # installed_identities also adds Apple's intermediate certificates when they are missing.
+    identities = FastlaneCore::CertChecker.installed_identities
+    if identities.count != 1
+      UI.user_error!("Expected 1 valid signing identity after the import, found #{identities.count}. " \
+                     "The shared certificate may be expired or revoked, or its password wrong. " \
+                     "Update the two IOS_DISTRIBUTION_P12 secrets from the agent vault. Do not create a certificate here.")
     end
 
-    get_certificates(
-      api_key: api_key,
-      development: false,
-      force: false,
-      keychain_path: keychain_path,
-      keychain_password: "temporary_password"
-    )
-
-    # 4. Download/Generate the provisioning profiles
-    get_provisioning_profile(
-      api_key: api_key,
-      app_identifier: "com.alphafoundr.jawhar",
-      filename: "profile.mobileprovision"
-    )
+    # 4. Download the App Store profile that contains the shared certificate.
+    # readonly: a missing profile stops the lane instead of creating one.
+    profile_name = "Jawhar App Store (shared distribution)"
+    begin
+      get_provisioning_profile(
+        api_key: api_key,
+        app_identifier: "com.alphafoundr.jawhar",
+        provisioning_name: profile_name,
+        ignore_profiles_with_different_name: true,
+        readonly: true,
+        filename: "profile.mobileprovision"
+      )
+    rescue => e
+      UI.user_error!("No usable profile named '#{profile_name}' for the imported certificate: #{e.message}. " \
+                     "Create the profile once in the Apple Developer portal with the shared certificate, then run again.")
+    end
 
     # 5. Extract Team ID and profile name from the downloaded provisioning profile
     profile_name = lane_context[SharedValues::SIGH_NAME]
@@ -124,7 +105,7 @@ platform :ios do
       \t<key>teamID</key>
       \t<string>#{team_id}</string>
       \t<key>signingCertificate</key>
-      \t<string>Apple Distribution</string>
+      \t<string>#{identities.first}</string>
       \t<key>provisioningProfiles</key>
       \t<dict>
       \t\t<key>com.alphafoundr.jawhar</key>
