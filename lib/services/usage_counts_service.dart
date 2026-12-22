@@ -6,7 +6,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:hifz_core/hifz_core.dart'
     show
+        AgeGroup,
         IdGenerator,
+        MemoryProfile,
         UsageBatch,
         UsageDay,
         UsageEvent,
@@ -22,6 +24,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// It does nothing at all unless the build turns it on ([kUsageCounts]) and
 /// the person has not opted out: no file, no install number, no request.
+///
+/// While the active profile is a child's (under 13) it records nothing and
+/// sends nothing, not even what was queued before. No profile yet, or a
+/// profile without a known age, is counted.
 ///
 /// Events go to a file on the device first and are sent when the app starts,
 /// comes back to the foreground or records something. Offline they wait, at
@@ -39,6 +45,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class UsageCountsService extends ChangeNotifier with WidgetsBindingObserver {
   UsageCountsService(
     this._prefs, {
+    required Future<MemoryProfile?> Function() activeProfile,
     bool enabled = kUsageCounts,
     String apiBaseUrl = kJawharApiBaseUrl,
     http.Client Function() createClient = http.Client.new,
@@ -47,6 +54,7 @@ class UsageCountsService extends ChangeNotifier with WidgetsBindingObserver {
     Duration requestTimeout = const Duration(seconds: 10),
   }) : _enabled = enabled && !kIsWeb && apiBaseUrl.isNotEmpty,
        _eventsUri = Uri.parse('$apiBaseUrl/v1/events'),
+       _activeProfile = activeProfile,
        _createClient = createClient,
        _directory = directory,
        _now = now,
@@ -70,6 +78,7 @@ class UsageCountsService extends ChangeNotifier with WidgetsBindingObserver {
   final SharedPreferences _prefs;
   final bool _enabled;
   final Uri _eventsUri;
+  final Future<MemoryProfile?> Function() _activeProfile;
   final http.Client Function() _createClient;
   final Future<Directory> Function() _directory;
   final DateTime Function() _now;
@@ -90,6 +99,17 @@ class UsageCountsService extends ChangeNotifier with WidgetsBindingObserver {
   bool get optedOut => _optedOut;
 
   bool get _active => _enabled && !_optedOut;
+
+  /// Reads the profile each time, because it can change between two events.
+  /// When the read fails the caller skips the count.
+  Future<bool> _isChildActive() async {
+    final profile = await _activeProfile();
+    if (profile == null) return false;
+    // The stored age group is not updated on birthdays, so it only decides
+    // for older profiles that have no birthday.
+    return profile.age < 13 ||
+        (profile.birthday == null && profile.ageGroup == AgeGroup.child);
+  }
 
   /// Call once at app start.
   void start({required bool isNewInstall}) {
@@ -157,6 +177,7 @@ class UsageCountsService extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _queueAndSend(UsageEventName? name, String day) async {
     try {
+      if (await _isChildActive()) return;
       await _onFile(() => _queue(name, day));
       await _send();
     } catch (e) {
@@ -215,6 +236,7 @@ class UsageCountsService extends ChangeNotifier with WidgetsBindingObserver {
           installId: state.installId,
           events: state.queue.take(UsageLimits.maxEventsPerBatch).toList(),
         );
+        if (await _isChildActive()) return;
         // No await between this check and the request.
         if (!_active) return;
         if (!await _post(batch)) return;

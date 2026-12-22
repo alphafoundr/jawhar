@@ -10,7 +10,8 @@ texts, with a new date, before counts are turned on.
 > number that the app makes for that installation. The number is not linked to your account and is
 > replaced after one year or when you reinstall. Counts never include your name, your email, your
 > location, or which pages or verses you read. You can turn counts off in Settings. The app then deletes
-> the number and stops sending counts.
+> the number and stops sending counts. The app takes no counts while a profile of a child under 13 is
+> active.
 
 ## Add to "How data is used"
 
@@ -23,6 +24,29 @@ texts, with a new date, before counts are turned on.
 > installation number. Counts sent before you turn them off are deleted on the same schedule. Your
 > network address reaches our server with every request, as with any internet service. We use it to limit
 > abuse and do not store it with the counts.
+
+## Replace the "Children" section
+
+Both sentences there are untrue today: the app offers profiles for children, and sync stores them.
+
+> Jawhar is a general-audience app, and a memorization profile can be made for a child. The child's
+> profile, sessions and progress are stored on your device. They are synced to our cloud database only
+> when the account owner signs in. The synced profile includes the name and birthday entered for it.
+>
+> When the app is online it asks our backend for a daily plan and for suggestions. These requests carry
+> the age or age group, learning preferences and recent progress of the active profile, and never its
+> name. Our backend refuses them when nobody is signed in. Crash reports and device backups work the same
+> way for every profile. We take no usage counts while the profile of a child under 13 is active.
+
+Checked against the code on 2026-12-22:
+
+- Sync writes need a signed-in account (`cloud_sync_service.dart`, `sync_worker.dart`). Signing in sends
+  the active profile with its name and birthday, and work done before signing in follows.
+- "Stays on the device unless the account owner signs in" is not true on its own. `AIPlanService` and
+  `AICalibrationService` call the legacy function without checking for an account. The function answers
+  "unauthenticated", but the age and recent sessions have left the device by then. Once the app checks
+  for an account first, the second paragraph can say that requests are made only when signed in.
+- Android's own backup copies the app database to the device owner's Google account.
 
 ## Arabic, for the first-open notice and the settings row
 
@@ -39,5 +63,4 @@ texts, with a new date, before counts are turned on.
 ## Found on the live page, not part of this change
 
 - It covers Android, Windows and the web. It does not name iOS or Sign in with Apple, which 2.0 needs.
-- It says the app is not directed at children under 13. The app offers an age group "child, 7 to 12" in
-  a memorization profile. Khalid decides which of the two is right before 2.0 is submitted.
+- The stores' rules for apps used by children have not been checked against the new "Children" section.

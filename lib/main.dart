@@ -166,8 +166,14 @@ Future<void> _bootstrap() async {
   unawaited(syncWorker.start());
 
   // Usage counts: off unless the build turns them on. Never awaited.
-  final usageCounts = UsageCountsService(prefs)
-    ..start(isNewInstall: isNewInstall);
+  final usageCounts = UsageCountsService(
+    prefs,
+    // Falls back to the first profile, which is the one HifzProfileProvider
+    // activates when none is.
+    activeProfile: () async =>
+        await hifzDb.getActiveProfile() ??
+        (await hifzDb.getAllProfiles()).firstOrNull,
+  )..start(isNewInstall: isNewInstall);
 
   // Import mutashabihat dataset if needed (non-blocking)
   unawaited(MutashabihatImportService(hifzDb).importIfNeeded());

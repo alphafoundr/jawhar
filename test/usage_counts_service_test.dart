@@ -1,5 +1,6 @@
 // The privacy promises of the usage counts: nothing leaves the device while
-// they are off or after an opt-out, and what does leave carries no identity.
+// they are off, after an opt-out or while a child's profile is active, and what
+// does leave carries no identity.
 
 import 'dart:async';
 import 'dart:convert';
@@ -18,6 +19,7 @@ void main() {
   late Directory dir;
   late SharedPreferences prefs;
   late DateTime now;
+  MemoryProfile? profile;
   late List<http.Request> requests;
   late Future<http.Response> Function(http.Request request) respond;
   final services = <UsageCountsService>[];
@@ -27,6 +29,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     now = DateTime(2026, 12, 22, 9);
+    profile = null;
     requests = [];
     respond = (_) async => http.Response('{"counted":1}', 200);
   });
@@ -43,6 +46,7 @@ void main() {
   UsageCountsService create({bool enabled = true}) {
     final service = UsageCountsService(
       prefs,
+      activeProfile: () async => profile,
       enabled: enabled,
       apiBaseUrl: 'https://api.test',
       createClient: () => MockClient((request) {
@@ -102,6 +106,43 @@ void main() {
 
     expect(requests, isEmpty);
     expect(dir.listSync(), isEmpty);
+  });
+
+  test("a child's profile: nothing is recorded, and what was queued before "
+      'is not sent', () async {
+    MemoryProfile aged(int years) {
+      final today = DateTime.now();
+      return MemoryProfile(
+        id: 'p$years',
+        name: 'Test',
+        createdAt: today,
+        startDate: today,
+        birthday: DateTime(today.year - years, today.month),
+      );
+    }
+
+    // Queued offline before the child's profile exists.
+    respond = (_) async => throw const SocketException('offline');
+    final service = create()..start(isNewInstall: true);
+    await service.settled;
+    final before = file().readAsStringSync();
+
+    respond = (_) async => http.Response('{}', 200);
+    requests.clear();
+    profile = aged(12);
+    await useEverything(service);
+    await useEverything(create());
+    expect(requests, isEmpty);
+    expect(file().readAsStringSync(), before);
+
+    profile = aged(13);
+    service.sessionStarted();
+    await service.settled;
+    expect(names(), [
+      UsageEventName.appInstalled,
+      UsageEventName.appActive,
+      UsageEventName.sessionStarted,
+    ]);
   });
 
   test('opting out while a request is running sends nothing more and does '

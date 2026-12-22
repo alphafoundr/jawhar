@@ -19,6 +19,17 @@ random install number. The server refuses a request that holds any other field.
 
 The counts are per install. One person with a phone and a tablet counts twice.
 
+## Children
+
+While the active profile is a child's (under 13), the app records nothing and sends nothing. This covers
+opening the app, sessions, and events queued before the profile became active. Those wait on the device
+and expire like any other. The age comes from the birthday, or from the stored age and age group when an
+older profile has no birthday. The rule is `_isChildActive` in `lib/services/usage_counts_service.dart`.
+
+Two cases are still counted. A new install is counted when the app first opens, before any profile
+exists. A profile without a known age is counted, because it holds the default age of 25. The totals
+therefore leave out children who have a profile.
+
 ## The install number
 
 The app makes it at random. It is never linked to an account: requests carry no account token and the
