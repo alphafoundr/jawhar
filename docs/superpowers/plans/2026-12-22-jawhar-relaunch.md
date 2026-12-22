@@ -139,8 +139,9 @@ one above it is green. Steps 2 and 3 may run beside step 1.
    first.
 5. PR 23 (session, database 9), then PR 29 (offline content, Warsh) with the English translation
    change stacked on it, PR 22 (usage counts, off), PR 26 (sign-in) and
-   the profile guard stacked on it,
-   each with the new `main` merged in.
+   PR 30 stacked on it (one cloud owner and one database file per account), each with the new `main`
+   merged in. PR 30 waits for the three fixes in the ledger. When PR 23 and PR 30 meet, the version 9
+   migration stays inside `HifzDatabaseService._openFile`, which runs it for every account's file.
 6. TestFlight from an `integrate/` branch that holds PR 26 and the merged iOS lane. Enable `ios.yml`
    for that run. Khalid then tries Sign in with Apple on a real iPhone.
 
