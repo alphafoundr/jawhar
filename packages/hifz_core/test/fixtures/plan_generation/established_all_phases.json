@@ -1,5 +1,5 @@
 {
-  "description": "Established 60-min user with all three phases active. Exercises: sabqi candidate selection (7-day window for moderate retention, future-dated progress excluded, memorized pages excluded, oldest-first ordering, max 5 pages), sabaq scan past learning/memorized pages to the first unstarted page (591), and manzil round-robin (2026-06-10 is day 891 since 2024-01-01; 891 % 2 = 1 selects rotation[1] = juz 30, pages 582-586).",
+  "description": "Established 60-min user with all three phases active. Exercises: sabqi candidate selection (7-day window for moderate retention, future-dated progress excluded, memorized pages excluded, oldest-first ordering, max 5 pages), sabaq scan past learning/memorized pages to the first unstarted page (591), and manzil round-robin (2026-06-10 is day 891 since 2024-01-01; 891 % 2 = 1 selects rotation[1] = juz 30, where only page 587 is memorized: 582-586 and 588-590 are still learning and 591 on is ahead).",
   "now": "2026-06-10T06:00:00.000",
   "rotationJuz": [29, 30],
   "previousPlan": null,
@@ -51,7 +51,7 @@
     "sabqiPages": "583,589,588,582,590",
     "sabqiTargetMinutes": 18,
     "manzilJuz": 30,
-    "manzilPages": "582,583,584,585,586",
+    "manzilPages": "587",
     "manzilRotationDay": 1,
     "manzilTargetMinutes": 15,
     "sabaqDoneOffline": 0,

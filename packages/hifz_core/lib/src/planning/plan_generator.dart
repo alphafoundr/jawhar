@@ -61,7 +61,14 @@ class PlanGenerator {
     final sabqiPages = _getSabqiPages(progress, params, localNow);
 
     // Generate manzil (long-term review) — only if user has memorized juz
-    final manzilData = _getManzilAssignment(rotationJuz, params, today);
+    final manzilData = _getManzilAssignment(
+      profile,
+      progress,
+      sabaqAssignment.page,
+      rotationJuz,
+      params,
+      today,
+    );
 
     // For brand new users: if there's nothing to review, skip those phases
     final hasReviewContent = sabqiPages.isNotEmpty;
@@ -263,34 +270,97 @@ class PlanGenerator {
 
   /// Get manzil assignment from the rotation. [localToday] is the user-local
   /// calendar day as a naive midnight (already resolved by [generate]).
+  ///
+  /// The juz take turns by active day. Within a juz the pages reviewed
+  /// longest ago come first, so each page returns however the rotation
+  /// changes or days are missed.
   static _ManzilData _getManzilAssignment(
+    MemoryProfile profile,
+    Map<int, PageProgress> progress,
+    int sabaqPage,
     List<int> rotationJuz,
     _FrameworkParams params,
     DateTime localToday,
   ) {
-    if (rotationJuz.isEmpty) {
+    final memorized = [
+      for (final juz in rotationJuz)
+        (juz: juz, pages: _memorizedPages(juz, progress, sabaqPage)),
+    ].where((entry) => entry.pages.isNotEmpty).toList();
+    if (memorized.isEmpty) {
       return _ManzilData(juz: 0, pages: []);
     }
 
-    // Round-robin through rotation juz
-    final dayIndex = localToday.difference(DateTime(2024, 1, 1)).inDays;
-    final currentJuz = rotationJuz[dayIndex % rotationJuz.length];
+    final turn = _activeDayIndex(localToday, profile.activeDays);
+    final (:juz, :pages) = memorized[turn % memorized.length];
 
-    // Get pages for this juz (approximate: 20 pages per juz)
-    final juzStartPage = QuranMeta.juzStartPage(currentJuz);
-    final juzEndPage = QuranMeta.juzEndPage(currentJuz);
+    pages.sort((a, b) {
+      final lastA = progress[a]?.lastReviewedAt;
+      final lastB = progress[b]?.lastReviewedAt;
+      if (lastA != null && lastB != null) {
+        final byDate = lastA.compareTo(lastB);
+        if (byDate != 0) return byDate;
+      } else if (lastA != null || lastB != null) {
+        return lastA == null ? -1 : 1;
+      }
+      return a.compareTo(b);
+    });
 
-    // Pick a subset of pages for today's manzil
-    final manzilPages = <int>[];
-    for (
-      int p = juzStartPage;
-      p <= juzEndPage && manzilPages.length < params.manzilPagesPerDay;
-      p++
-    ) {
-      manzilPages.add(p);
-    }
+    return _ManzilData(
+      juz: juz,
+      pages: pages.take(params.manzilPagesPerDay).toList()..sort(),
+    );
+  }
 
-    return _ManzilData(juz: currentJuz, pages: manzilPages);
+  /// The pages of [juz] the person holds in memory.
+  ///
+  /// A page with no progress counts as known, because the person put its juz
+  /// in the rotation. That stops being true while the juz is being learned:
+  /// then the pages without progress are the ones still ahead.
+  static List<int> _memorizedPages(
+    int juz,
+    Map<int, PageProgress> progress,
+    int sabaqPage,
+  ) {
+    final pages = [
+      for (
+        var page = QuranMeta.juzStartPage(juz);
+        page <= QuranMeta.juzEndPage(juz);
+        page++
+      )
+        page,
+    ];
+    final isBeingLearned =
+        pages.contains(sabaqPage) ||
+        pages.any((page) => progress[page]?.status == PageStatus.learning);
+    return pages
+        .where(
+          (page) => switch (progress[page]?.status) {
+            PageStatus.reviewing || PageStatus.memorized => true,
+            PageStatus.learning || PageStatus.notStarted => false,
+            null => !isBeingLearned,
+          },
+        )
+        .toList();
+  }
+
+  /// How many of the person's active days lie between 2024-01-01, a Monday,
+  /// and [localToday]. Counting calendar days would tie a juz to a weekday
+  /// when the rotation has seven, and a rest day would then always skip it.
+  static int _activeDayIndex(DateTime localToday, List<int> activeDays) {
+    // In UTC, because a local day can last 23 hours.
+    final days = DateTime.utc(
+      localToday.year,
+      localToday.month,
+      localToday.day,
+    ).difference(DateTime.utc(2024)).inDays;
+    final active = {
+      for (final day in activeDays)
+        if (day >= 0 && day < DateTime.daysPerWeek) day,
+    };
+    if (active.isEmpty) return days;
+    final weekday = days % DateTime.daysPerWeek;
+    return days ~/ DateTime.daysPerWeek * active.length +
+        active.where((day) => day < weekday).length;
   }
 
   /// Get framework parameters based on the profile's assessment.

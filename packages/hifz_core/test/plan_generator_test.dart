@@ -9,6 +9,7 @@ MemoryProfile _profile({
   AgeGroup ageGroup = AgeGroup.youngAdult,
   int dailyTimeMinutes = 30,
   int startingPage = 582,
+  List<int> activeDays = const [0, 1, 2, 3, 4, 5, 6],
 }) => MemoryProfile(
   id: 'p1',
   name: 'Fixture',
@@ -21,6 +22,7 @@ MemoryProfile _profile({
   ageGroup: ageGroup,
   dailyTimeMinutes: dailyTimeMinutes,
   startingPage: startingPage,
+  activeDays: activeDays,
 );
 
 DailyPlan _plan({
@@ -42,7 +44,7 @@ void main() {
   group('PlanGenerator.generate — branch coverage beyond the goldens', () {
     test('sabaq + manzil only: sabqi budget redistributes 65/35', () {
       final plan = PlanGenerator.generate(
-        profile: _profile(dailyTimeMinutes: 60, startingPage: 1),
+        profile: _profile(dailyTimeMinutes: 60),
         progress: {},
         rotationJuz: [1],
         now: DateTime(2026, 6, 10, 9),
@@ -75,6 +77,64 @@ void main() {
       );
       expect(plan.manzilJuz, 10);
       expect(plan.manzilPages.first, QuranMeta.juzStartPage(10));
+    });
+
+    test('manzil brings back every memorized page and no other, across rest '
+        'days and a changed rotation', () {
+      List<int> pagesOf(int juz) => [
+        for (
+          var page = QuranMeta.juzStartPage(juz);
+          page <= QuranMeta.juzEndPage(juz);
+          page++
+        )
+          page,
+      ];
+      const lastLearned = 590; // Juz 30 is learned up to here.
+      final progress = <int, PageProgress>{
+        for (var page = QuranMeta.juzStartPage(24); page <= lastLearned; page++)
+          page: PageProgress(
+            pageNumber: page,
+            profileId: 'p1',
+            status: PageStatus.memorized,
+          ),
+      };
+      // Seven juz with one rest day a week, then juz 1 joins. It has no page
+      // progress: the person knew it before using the app.
+      final profile = _profile(activeDays: const [0, 1, 2, 3, 4, 5]);
+      var day = DateTime(2026, 6, 1, 9);
+      for (final rotation in const [
+        [24, 25, 26, 27, 28, 29, 30],
+        [1, 24, 25, 26, 27, 28, 29, 30],
+      ]) {
+        final seen = <int>{};
+        // At most 21 pages of a juz are known here: five visits of five.
+        for (var session = 0; session < rotation.length * 5; session++) {
+          while (day.weekday == DateTime.sunday) {
+            day = DateTime(day.year, day.month, day.day + 1, 9);
+          }
+          final plan = PlanGenerator.generate(
+            profile: profile,
+            progress: progress,
+            rotationJuz: rotation,
+            now: day,
+          );
+          seen.addAll(plan.manzilPages);
+          for (final page in plan.manzilPages) {
+            progress[page] = PageProgress(
+              pageNumber: page,
+              profileId: 'p1',
+              status: PageStatus.reviewing,
+              lastReviewedAt: day,
+            );
+          }
+          day = DateTime(day.year, day.month, day.day + 1, 9);
+        }
+        expect(seen, {
+          for (final juz in rotation)
+            for (final page in pagesOf(juz))
+              if (page <= lastLearned) page,
+        });
+      }
     });
 
     test('review mode: when every page has progress, sabaq returns to the '
