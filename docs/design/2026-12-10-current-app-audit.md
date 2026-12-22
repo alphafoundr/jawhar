@@ -17,7 +17,7 @@ cloud agents machine has no Flutter SDK. The critique reads the six store screen
 | Semantics | Low | 46 inline `isDark ?` branches pick colours in widgets instead of through a semantic token |
 | Theme parity | Partial | Light and dark tokens exist for the base scale. Pillar accents have both modes. No parity check runs. |
 | Accessibility | FAIL | Computed below |
-| Figma parity | 0 | No Figma file exists for Jawhar |
+| Figma parity | 0 | No Figma design system matches the app. Corrected 2026-12-22: six old files exist (`JAWHAR` and `QURAN APP` folders), with drafts and a generic Geist kit |
 | Figma coverage | 0% | Same |
 | Documentation | FAIL | `DESIGN.md` is a copy of Vercel's public design description, with pillar colours added. It describes Vercel's website, not Jawhar. |
 

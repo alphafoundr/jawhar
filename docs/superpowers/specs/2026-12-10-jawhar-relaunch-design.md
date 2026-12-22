@@ -1,7 +1,7 @@
 # Jawhar relaunch: design
 
-Date: 2026-12-10. Author: the Jawhar Control Plane, for Khalid. Status: DRAFT until the grilling
-round in section 11 is answered; the answers are recorded in section 12.
+Date: 2026-12-10. Author: the Jawhar Control Plane, for Khalid. Status: in execution since
+2026-12-22; section 12 says what is decided and what is still open.
 
 Sources: `docs/ledger.md` (state census of 2026-12-10), `docs/design/2026-12-10-current-app-audit.md`
 (design system scorecard and critique), `docs/briefs/2026-12-10-jawhar-visual-direction.md` (visual
@@ -87,7 +87,8 @@ Design
 
 10. The design was never made for Jawhar. `DESIGN.md` is Vercel's public design description; the
     colours are Vercel's workflow colours. Muted text fails contrast in both themes (2.7:1 and
-    3.7:1 against 4.5:1). There is no Figma file. Token adoption is 29% for colour and 42% for type.
+    3.7:1 against 4.5:1). Figma holds only drafts from 2025
+    and May 2026 (corrected 2026-12-22). Token adoption is 29% for colour and 42% for type.
     Details: the audit.
 
 ## 5. What Jawhar should become
@@ -250,4 +251,8 @@ Business questions only, each with a recommended answer. Asked in the Control Pl
 
 ## 12. Answers
 
-Pending.
+2026-12-22. Khalid asked to update the whole project end to end and to launch one thread per module,
+which starts Stage C. He did not answer the questions one by one. The recommended answers are working
+assumptions. The plan `docs/superpowers/plans/2026-12-22-jawhar-relaunch.md` lists the steps that
+stay closed until he says yes: identity and layouts, usage counts on, the user migration with the
+legacy deletions, and the 2.0 store submissions.

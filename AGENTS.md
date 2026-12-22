@@ -90,14 +90,18 @@ Read live state before acting; the ledger `docs/ledger.md` records the latest ce
 - Versioning: **this architecture era is v1.9.x. v2.0 is reserved for the
   design/UX overhaul** (admin panel, analytics dashboards, possible native
   Compose/Swift clients on this same backend).
-- Relaunch (Khalid, 2026-12-10): the relaunch runs from
-  `docs/superpowers/specs/2026-12-10-jawhar-relaunch-design.md`. Until its
-  plan reaches Stage C, there is no store release and no change to a
-  production system (Play, App Store, jawhar-api, Firestore, the live site).
-  A push to `main` under `server/**` or `packages/hifz_core/**` deploys
-  jawhar-api, so those paths wait for Stage C too. The site left
-  Vercel on 2026-12-12 (Khalid) and is a Cloudflare Worker since 2026-12-13.
-  It deploys only through `npm run deploy:cf` in `website/`.
+- Relaunch: Stage C runs since 2026-12-22 (Khalid) from
+  `docs/superpowers/plans/2026-12-22-jawhar-relaunch.md`, with the spec in
+  `docs/superpowers/specs/2026-12-10-jawhar-relaunch-design.md`. The plan's "Working decisions" table
+  lists what stays closed until Khalid says yes: submitting 2.0 to a store, moving existing users to
+  the new sync path, deleting the legacy functions, and turning usage counts on.
+  A push to `main` under `server/**` or `packages/hifz_core/**` deploys jawhar-api, so only the
+  Control Plane merges those paths. The site is a Cloudflare Worker since 2026-12-13 and deploys only
+  through `npm run deploy:cf` in `website/`.
+- Figma: the design system and screens live in the `JAWHAR` folder of the Alphafoundr team, as
+  `Jawhar · Design system`, `Jawhar · App` and `Jawhar · Explorations`. Older files there and in
+  `QURAN APP` are drafts and are not a source. `DESIGN.md` still describes Vercel's site: do not
+  build new screens from it.
 - Real users' data is never deleted or overwritten (Khalid, 2026-12-10).
 
 ## 3. Invariants — violate these and things break in production

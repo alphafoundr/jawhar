@@ -1,0 +1,148 @@
+# Jawhar relaunch: plan
+
+Date: 2026-12-22. Owner: the Jawhar Control Plane. Spec:
+`docs/superpowers/specs/2026-12-10-jawhar-relaunch-design.md` (modules in section 8, finish line in
+section 9). Khalid started Stage C on 2026-12-22 and asked for one thread per module.
+
+## How the work is ordered
+
+Khalid takes part in the design. So the plan has two rounds.
+
+1. **Round 1, now.** M2 builds the design system in Figma and draws the key screens as options. At
+   the same time M1, M3, M4, M5 and M6 build everything that has no screen: upgrades, engines,
+   offline data, endpoints, sign-in. None of them draws or restyles a screen.
+2. **Round 2, after Khalid picks.** M2 finishes the screens and moves the tokens into the app. M3 to
+   M6 build their screens from frames marked `approved` in `platform/design/figma-manifest.json`. M7
+   (stores and website) starts.
+
+The Control Plane resumes a settled module thread for round 2 with `t3_thread_send`.
+
+## Working decisions
+
+Khalid has not answered the 14 questions of the spec one by one. The recommended answers are the
+working assumptions, so building can start. These steps stay closed until he says yes to them:
+
+| Closed step | Question |
+|---|---|
+| Final identity and screen layouts | 2, 3, 14 |
+| Turning usage counts on for real users (the code ships switched off) | 6 |
+| Moving existing users to the new sync path, deleting the legacy functions, the deny-all rules | 10 |
+| Submitting 2.0 to the App Store or Google Play, and replying to App Review | 12 |
+
+Open for Control Plane decisions since Stage C began: merges, jawhar-api deploys that pass their
+`/health` check, the site, a Windows 1.9.0 fix build, a TestFlight build for testing.
+
+## Threads
+
+| Thread | Module | Model | Database version | Thread id |
+|---|---|---|---|---|
+| M1 | Platform and release health | Opus 5.6 medium | none | filled at launch |
+| M2 | Design system and key screens in Figma | Sonnet 5.6 high | none | filled at launch |
+| M3 | Today and the session, engine | Opus 5.6 medium | 9 | filled at launch |
+| M4 | Mushaf and listening, offline data | Opus 5.6 medium | 10 | filled at launch |
+| M5 | Progress and measurement, engine and endpoint | Opus 5.6 medium | 11 | filled at launch |
+| M6 | Onboarding, account and sign-in | Opus 5.6 medium | none | filled at launch |
+| M7 | Stores and website | starts in round 2 | none | |
+
+The local database is at version 8. A thread uses only its own number. No app release is cut from
+`main` between the first and the last of these merges, because a user who skips a number would miss
+its migration. M1's Windows build is cut before them.
+
+### M1, round 1 rows
+
+1. Windows fix build. The Windows app in users' hands (1.9.0.2) fetches Quran content through the
+   dead Vercel address. `main` already points to `jawhar.alphafoundr.com/api/proxy`. Prove on the
+   GitHub Windows runner that the installer upgrades 1.9.0.2 in place, keeps
+   `%APPDATA%\com.example\Jawhar\hifz_data.db`, removes the old `quran_app.exe` and starts. Then
+   release it as `v1.9.0.3-windows`. The release becomes `latest`, so carry over every asset that the
+   website's download links name.
+2. Current stable Flutter and Dart, then the package majors listed in the ledger, except
+   `google_sign_in` and `sign_in_with_apple`, which M6 takes after this merges. Update the Boat
+   toolchain pins with it. M1 is the only owner of `pubspec.yaml` versions until this merges.
+3. Remove the old Vercel origin from the `server/api` CORS list.
+4. Phase 8 runbook: write down what each gate still needs, with the exact read-only commands, and
+   what access is missing. Execute no runbook step.
+
+### M2, round 1 rows
+
+1. Figma files in the `JAWHAR` folder (`601086470`, team `1164594343267950801`):
+   `Jawhar · Design system`, `Jawhar · App`, `Jawhar · Explorations`. The six older files stay
+   untouched. Their research pages (`Jawhar App`, page `UX Research`) are input, their look is not.
+2. Variables: primitives, semantic colour with light and dark modes, spacing, radius, size, type.
+   Values come from `docs/design/directions/2026-12-10/paper-margin/`. Everything is bound, so a
+   switch to Cut Stone changes values and not screens.
+3. Core components with their states, and Lucide icons: buttons, top bar, three-tab bar, plan row,
+   session steps, Quran frame, verse block, audio player, page strip, segmented control, switch,
+   field, sheet, banner, skeleton, empty state, juz cell, session-done moment.
+4. A flow page in Explorations: first open, Today, the four session steps, done, and the way back to
+   the mushaf and Progress.
+5. Three different layouts each for Today, the session, the mushaf with its verse sheet, and
+   Progress. The recommended one also in dark and in Arabic, mirrored right to left.
+6. Library published, `platform/design/figma-manifest.json` exported, binding checks at zero, PNG
+   exports and one overview sheet in `docs/design/explorations/2026-12-22/`.
+
+Quran text in a frame is copied from `docs/design/directions/2026-12-10/quran-page-562.json` and read
+back from Figma character by character. It is never typed or generated.
+
+### M3, round 1 rows
+
+1. The session engine in `packages/hifz_core/lib/src/session/`: understand, memorise, recite, review,
+   with skip, pause and resume after the app is killed.
+2. The review step picks the card type itself and offers similar verses when today's pages have them.
+3. One "today" model: sabaq, sabqi, manzil, the werd row, time estimate, done state.
+4. The app-side provider and storage (database version 9), recording the day through the outbox.
+5. A test that completes a full day signed out and offline.
+
+### M4, round 1 rows
+
+1. Audio for today's pages downloads ahead and plays offline, with a size limit and clean-up.
+2. Translation, brief tafsir and occasion of revelation for today's verses are available offline.
+3. Warsh works everywhere Hafs does: text, page data, audio, plan. List and close each gap.
+4. The bundled English translation (`en_85.json`, Abdel Haleem) is under copyright. Find the terms
+   the app uses it under. If there are none, name the best translation whose terms allow bundling.
+5. Existing faults: play starts at the page's first verse when none is selected (audit S1), raw verse
+   references shown to users anywhere (C2), wrong unit order and plurals (C1).
+
+### M5, round 1 rows
+
+1. Each juz as solid, slipping or due, derived in `packages/hifz_core/lib/src/progress/` from the
+   facts that exist today.
+2. Usage counts: an event list, `jawhar-api` endpoint, client recorder and opt-out setting. No
+   personal data, no Quran content. Switched off by configuration on both sides.
+3. The admin read endpoint for daily active users, sessions finished and install to first session.
+4. Draft texts for the privacy policy and both stores' data forms.
+
+### M6, round 1 rows
+
+1. The cause of the App Review failure "Sign Up Not Completed" with Sign in with Apple on iPad, and
+   its fix.
+2. `google_sign_in` and `sign_in_with_apple` majors, after M1 row 2 merges.
+3. First-open logic: language, riwaya, optional plan, optional sign-in last. No new screens.
+4. Account deletion from the app to the server, checked end to end against the emulator.
+5. A TestFlight build with the fix, and a five-minute test script for a real iPhone.
+
+## Rules for every thread
+
+- Read `AGENTS.md`, the spec, this plan and `docs/delegation.md` in the skills library first. Start
+  with a census of your rows: what exists, what is missing, with file and line.
+- Work in your own worktree and branch. Open a draft pull request, push often, never force-push,
+  never mark it ready and never start a workflow. The Control Plane runs CI and merges. Exceptions:
+  M1 may start `windows.yml` for row 1, and M6 may start `ios.yml` for row 5.
+- This machine has no Flutter or Dart. Run analysis and the changed tests with
+  `node ~/alphafoundr-skills/scripts/boat-check.mjs -- <command>`. The project has 40 starts a day for
+  all threads: plan for at most 7 each, and put several checks in one command.
+- Do the work yourself. At most one delegate at a time, by the routes in `docs/delegation.md`.
+- Shared files: `packages/hifz_core/lib/hifz_core.dart` and `server/api/lib/app.dart` take one added
+  line per new module. The golden fixtures in `hifz_core` do not change. New wording goes at the end
+  of both `l10n` files.
+- Frozen: `functions/**`, `firestore.rules`, App Check enforcement. The offline core loop never waits
+  on a network. Real users' data is never deleted or overwritten.
+- Nothing waits on a key, an account or an answer. Build the real adapter and the offline one, log
+  "decided by recommendation", continue.
+- Report in at most 300 words: rows closed and open, checks with results, pushed SHA, what waits, then
+  a `Not verified:` line.
+
+## Control Plane's own work
+
+Merge order: M1 row 1, M1 row 2, then M3, M4, M5, M6 as they finish. Batch finished branches for one
+CI run. Show Khalid the round 1 designs as soon as M2 reports. Keep `docs/ledger.md`.
