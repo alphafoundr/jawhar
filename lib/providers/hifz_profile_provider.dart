@@ -30,6 +30,7 @@ class HifzProfileProvider extends ChangeNotifier {
     this._sync, {
     WritePathStore? writePathStore,
   }) : _writePathStore = writePathStore {
+    _db.file.addListener(_onAccountChanged);
     _sync.localDataChanged.addListener(_onLocalDataChanged);
     _sync.addListener(_onSyncChanged);
     unawaited(_init());
@@ -47,6 +48,17 @@ class HifzProfileProvider extends ChangeNotifier {
   String? get _slotOwner {
     final uid = _auth.uid;
     return uid == null ? null : _sync.slotOwner(uid);
+  }
+
+  /// Another account took over the device. The previous person's profile must
+  /// not start a plan in the new file, so it goes before the new one is read.
+  void _onAccountChanged() {
+    _activeProfile = null;
+    _allProfiles = [];
+    _streakData = const StreakData();
+    _isLoading = true;
+    _safeNotify();
+    unawaited(_init());
   }
 
   void _onLocalDataChanged() => unawaited(refresh());
@@ -150,21 +162,25 @@ class HifzProfileProvider extends ChangeNotifier {
   Future<void> switchProfile(String profileId) async {
     final gen = ++_profileGen;
     await _db.switchProfile(profileId);
-    if (gen != _profileGen) return;
-    _activeProfile = await _db.getActiveProfile();
-    if (gen != _profileGen) return;
-    if (_activeProfile != null) {
-      _streakData = await _db.getStreak(_activeProfile!.id);
-      if (gen != _profileGen) return;
+    if (!_isCurrent(gen)) return;
+    final active = await _db.getActiveProfile();
+    if (!_isCurrent(gen)) return;
+    var streak = _streakData;
+    if (active != null) {
+      streak = await _db.getStreak(active.id);
+      if (!_isCurrent(gen)) return;
     }
+    _activeProfile = active;
+    _streakData = streak;
     _safeNotify();
   }
 
   /// Update the active profile's settings.
   Future<void> updateProfile(MemoryProfile updatedProfile) async {
     final generation = ++_profileGen;
+    final db = _db.pinned();
     await _sync.noteProfileEdited(updatedProfile.id);
-    await _db.updateProfile(updatedProfile);
+    await db.updateProfile(updatedProfile);
     if (!_isCurrent(generation)) return;
     final profiles = await _db.getAllProfiles();
     if (!_isCurrent(generation)) return;
@@ -193,8 +209,9 @@ class HifzProfileProvider extends ChangeNotifier {
         await _db.switchProfile(_allProfiles.first.id);
         if (!_isCurrent(generation)) return;
         _activeProfile = _allProfiles.first;
-        _streakData = await _db.getStreak(_activeProfile!.id);
+        final streak = await _db.getStreak(_activeProfile!.id);
         if (!_isCurrent(generation)) return;
+        _streakData = streak;
       } else {
         _activeProfile = null;
         _streakData = const StreakData();
@@ -241,24 +258,32 @@ class HifzProfileProvider extends ChangeNotifier {
   /// Refresh all data from the database.
   Future<void> refresh() async {
     final generation = ++_profileGen;
-    final profiles = await _db.getAllProfiles();
-    if (!_isCurrent(generation)) return;
-    final activeProfile = await _db.getActiveProfile();
-    if (!_isCurrent(generation)) return;
-    var streak = const StreakData();
-    if (activeProfile != null) {
-      streak = await _db.getStreak(activeProfile.id);
+    try {
+      final profiles = await _db.getAllProfiles();
       if (!_isCurrent(generation)) return;
+      final activeProfile = await _db.getActiveProfile();
+      if (!_isCurrent(generation)) return;
+      var streak = const StreakData();
+      if (activeProfile != null) {
+        streak = await _db.getStreak(activeProfile.id);
+        if (!_isCurrent(generation)) return;
+      }
+      _allProfiles = profiles;
+      _activeProfile = activeProfile;
+      _streakData = streak;
+    } finally {
+      // It may have replaced the first load, which would have ended this.
+      if (_isCurrent(generation)) {
+        _isLoading = false;
+        _safeNotify();
+      }
     }
-    _allProfiles = profiles;
-    _activeProfile = activeProfile;
-    _streakData = streak;
-    _safeNotify();
   }
 
   @override
   void dispose() {
     _disposed = true;
+    _db.file.removeListener(_onAccountChanged);
     _sync.localDataChanged.removeListener(_onLocalDataChanged);
     _sync.removeListener(_onSyncChanged);
     _profileGen++;

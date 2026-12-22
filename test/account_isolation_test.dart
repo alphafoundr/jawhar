@@ -1,12 +1,17 @@
 // One cloud slot per account, and one set of data per account on the device.
 // A mistake here replaces or leaks a real person's memorisation.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hifz_core/hifz_core.dart';
 import 'package:jawhar/models/bookmark_model.dart';
+import 'package:jawhar/providers/flashcard_provider.dart';
+import 'package:jawhar/providers/plan_provider.dart';
+import 'package:jawhar/providers/session_provider.dart';
+import 'package:jawhar/services/auth_service.dart';
 import 'package:jawhar/services/cloud_settings.dart';
 import 'package:jawhar/services/cloud_sync_service.dart';
 import 'package:jawhar/services/device_account.dart';
@@ -50,18 +55,80 @@ Bookmark _bookmark(String id, {DateTime? edited}) => Bookmark(
   updatedAt: edited,
 );
 
-class _Auth extends ChangeNotifier {
+class _Auth extends ChangeNotifier implements AuthService {
+  @override
   String? uid;
+
+  @override
+  bool get isSignedIn => uid != null;
 
   void change(String? value) {
     uid = value;
     notifyListeners();
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Preferences as on Windows and Linux: a write that fails changes the values
+/// in memory, returns false and does not throw.
+class _Prefs implements SharedPreferences {
+  final SharedPreferences _real;
+  String? refused;
+
+  /// Runs while the write of a key is waiting for the disk.
+  Future<void> Function(String key)? duringWrite;
+
+  _Prefs(this._real);
+
+  Future<bool> _write(String key, Future<bool> write) async {
+    await write;
+    await duringWrite?.call(key);
+    return key != refused;
+  }
+
+  @override
+  Future<bool> setString(String key, String value) =>
+      _write(key, _real.setString(key, value));
+  @override
+  Future<bool> setBool(String key, bool value) =>
+      _write(key, _real.setBool(key, value));
+  @override
+  Future<bool> setInt(String key, int value) =>
+      _write(key, _real.setInt(key, value));
+  @override
+  Future<bool> setDouble(String key, double value) =>
+      _write(key, _real.setDouble(key, value));
+  @override
+  Future<bool> setStringList(String key, List<String> value) =>
+      _write(key, _real.setStringList(key, value));
+  @override
+  Future<bool> remove(String key) => _write(key, _real.remove(key));
+  @override
+  Set<String> getKeys() => _real.getKeys();
+  @override
+  Object? get(String key) => _real.get(key);
+  @override
+  bool? getBool(String key) => _real.getBool(key);
+  @override
+  int? getInt(String key) => _real.getInt(key);
+  @override
+  double? getDouble(String key) => _real.getDouble(key);
+  @override
+  String? getString(String key) => _real.getString(key);
+  @override
+  List<String>? getStringList(String key) => _real.getStringList(key);
+  @override
+  bool containsKey(String key) => _real.containsKey(key);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
   late Directory tempDir;
-  late SharedPreferences prefs;
+  late _Prefs prefs;
   late HifzDatabaseService db;
   late DeviceAccount account;
   late FakeCloudStore cloud;
@@ -102,7 +169,7 @@ void main() {
     tempDir = Directory.systemTemp.createTempSync('account_isolation_test_');
     await databaseFactory.setDatabasesPath(tempDir.path);
     SharedPreferences.setMockInitialValues({});
-    prefs = await SharedPreferences.getInstance();
+    prefs = _Prefs(await SharedPreferences.getInstance());
     cloud = FakeCloudStore();
     auth = _Auth();
     await start();
@@ -308,6 +375,137 @@ void main() {
       'readAll users/a/plans',
       'read users/a/meta/streak',
     ]);
+  });
+
+  test('A\'s open plan, session and cards leave with A, and a save that already '
+      'began ends in A\'s file', () async {
+    final outbox = OutboxService(db, holds: account.holds);
+    final plans = PlanProvider(db, auth, sync, outbox: outbox);
+    final session = SessionProvider(db, auth, sync, outbox: outbox);
+    final cards = FlashcardProvider(db, auth, sync, outbox: outbox);
+    final profile = _profile('profile-of-a');
+    await db.createProfile(profile);
+    await db.saveFlashcard(
+      Flashcard(
+        id: 'card-of-a',
+        type: FlashcardType.nextVerse,
+        profileId: profile.id,
+        verseKey: '2:5',
+        questionData: const {},
+        answerData: const {},
+        dueDate: DateTime(2026, 12, 1),
+      ),
+    );
+    await signIn('a');
+    await plans.loadOrGeneratePlan(profile);
+    await cards.loadDueCards(profile.id, generate: false);
+    expect(cards.hasCards, isTrue);
+    final page = plans.todayPlan!.sabaqPage;
+    session
+      ..startSession(plans.todayPlan!)
+      ..submitAssessment(SelfAssessment.strong)
+      ..setActualCoverage([page]);
+
+    // Holds the switch until the first of the saves below is stored, so that
+    // it falls in the middle of them.
+    final gate = Completer<void>();
+    account.pauseUploads = () => gate.future;
+    void openGate() {
+      if (!gate.isCompleted) gate.complete();
+    }
+
+    // What the providers hold in the very step of the switch.
+    final seen = <Object?>[];
+    final fileOfA = account.databaseFile;
+    account.addListener(() {
+      if (account.databaseFile == fileOfA || seen.isNotEmpty) return;
+      seen.addAll([plans.hasPlan, session.plan, cards.hasCards]);
+    });
+
+    auth.change('b');
+    final switched = account.claim('b');
+    outbox.addListener(openGate);
+    final saved = session.completeSession();
+    final regenerated = plans.regeneratePlan(profile);
+    final record = await saved;
+    await regenerated;
+    await switched;
+    await sync.performInitialSync('b');
+
+    expect(seen, [false, null, false]);
+    expect(plans.hasPlan, isFalse);
+    final fileOfB = await db.database;
+    for (final table in [
+      'session_history',
+      'page_progress',
+      'daily_plans',
+      'streak_data',
+      'flashcards',
+      'sync_outbox',
+    ]) {
+      expect(await fileOfB.query(table), isEmpty, reason: table);
+    }
+    expect(cloud.contentOf('b'), isNot(contains('profile-of-a')));
+
+    outbox.removeListener(openGate);
+    await signIn('a');
+    expect((await db.getSessionHistory(profile.id)).single.id, record.id);
+    expect((await db.getAllPageProgress(profile.id)).keys, [page]);
+    expect((await db.getStreak(profile.id)).totalActiveDays, 1);
+    final queued = await (await db.database).query(
+      'sync_outbox',
+      where: 'entity_id = ?',
+      whereArgs: [record.id],
+    );
+    expect(queued.single['uid'], isNot('b'));
+
+    plans.dispose();
+    session.dispose();
+    cards.dispose();
+  });
+
+  test('a switch stops when A\'s values could not be set aside, and keeps what '
+      'A edits during the copy', () async {
+    await saveBookmarks([_bookmark('a-1')]);
+    await signIn('a');
+    final cloudOfA = cloud.contentOf('a');
+
+    prefs.refused = 'account.aside.a';
+    await signIn('b');
+    expect(sync.status, SyncStatus.error);
+    expect(account.databaseFile, HifzDatabaseService.firstFile);
+    expect(account.readyUid, isNull);
+    expect(bookmarkIds(), {'a-1'});
+    expect(cloud.contentOf('b'), isNot(contains('a-1')));
+
+    prefs.refused = null;
+    prefs.duringWrite = (key) async {
+      if (key != 'account.aside.a') return;
+      prefs.duringWrite = null;
+      await saveBookmarks([_bookmark('a-1'), _bookmark('a-2')]);
+    };
+    await sync.performInitialSync('b');
+    expect(account.readyUid, 'b');
+    expect(bookmarkIds(), isEmpty);
+    expect(cloud.contentOf('a'), cloudOfA);
+
+    await signIn('a');
+    expect(bookmarkIds(), {'a-1', 'a-2'});
+  });
+
+  test('facts wait while the first merge is pending and the owner of the slot '
+      'is unknown', () async {
+    cloud.docs['users/a'] = _profile('there').toMap();
+    cloud.failing = 'users/a';
+    await signIn('a');
+    expect(account.isMergePending('a'), isTrue);
+    expect(sync.mayUpload('a'), isFalse);
+
+    // The owner is known now, although the merge still fails later on.
+    cloud.failing = 'users/a/plans';
+    await sync.performInitialSync('a');
+    expect(account.isMergePending('a'), isTrue);
+    expect(sync.mayUpload('a'), isTrue);
   });
 
   test('a bookmark deleted while signed out stays deleted, unless it was '

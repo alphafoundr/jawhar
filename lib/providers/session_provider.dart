@@ -77,7 +77,10 @@ class SessionProvider extends ChangeNotifier {
     OutboxService? outbox,
     WritePathStore? writePathStore,
   }) : _outbox = outbox,
-       _writePathStore = writePathStore;
+       _writePathStore = writePathStore {
+    // An open session belongs to the person who had the device before.
+    _db.file.addListener(clearSession);
+  }
 
   bool _disposed = false;
 
@@ -470,7 +473,20 @@ class SessionProvider extends ChangeNotifier {
   }
 
   /// Complete the session and save it to the database.
+  ///
+  /// Everything it needs is read before the first wait. When another account
+  /// takes over meanwhile, [clearSession] runs and the save still ends in the
+  /// file of the person who did the session.
   Future<SessionRecord> completeSession() async {
+    final db = _db.pinned();
+    final plan = _plan;
+    final sabaqDone = _sabaqDone;
+    final sabqiDone = _sabqiDone;
+    final manzilDone = _manzilDone;
+    final manzilAssessment = _manzilAssessment;
+    final lastVerseLearned = _lastVerseLearned;
+    final totalVersesOnPage = _totalVersesOnPage;
+
     _isActive = false;
     _isPaused = false;
     _isSpotlightActive = false;
@@ -478,11 +494,11 @@ class SessionProvider extends ChangeNotifier {
     // Determine actual sabaq pages: use reported coverage, or fall back to planned page
     final coveredPages = _actualPagesCovered.isNotEmpty
         ? _actualPagesCovered
-        : (_plan != null ? [_plan!.sabaqPage] : <int>[]);
+        : (plan != null ? [plan.sabaqPage] : <int>[]);
 
     final record = SessionRecord(
       id: IdGenerator.uuidV4(),
-      profileId: _plan?.profileId ?? '',
+      profileId: plan?.profileId ?? '',
       date: DateTime.now().toUtc(),
       durationMinutes: (_elapsedSeconds / 60).ceil(),
       sabaqCompleted: _sabaqDone,
@@ -491,58 +507,62 @@ class SessionProvider extends ChangeNotifier {
       sabaqAssessment: _sabaqAssessment,
       sabqiAssessment: _sabqiAssessment,
       manzilAssessment: _manzilAssessment,
-      sabaqPage: _plan?.sabaqPage,
-      sabqiPages: _plan?.sabqiPages ?? [],
-      manzilPages: _plan?.manzilPages ?? [],
+      sabaqPage: plan?.sabaqPage,
+      sabqiPages: plan?.sabqiPages ?? [],
+      manzilPages: plan?.manzilPages ?? [],
       repCount: _totalSessionReps,
     );
+
+    // The account changed while the summary was open: nothing is left to save.
+    if (plan == null) return record;
 
     // Save the session and — when the outbox is wired — enqueue the
     // session fact in the SAME SQLite transaction (roadmap §8 Phase 4a):
     // a crash can't separate "user saw it saved" from "it will sync".
-    final fact = _plan == null ? null : await _buildSessionFact(record);
-    if (_outbox != null && fact != null) {
+    final fact = await _buildSessionFact(record, plan, db);
+    if (_outbox != null) {
       await _outbox.saveSessionRecordAndEnqueue(
         record,
         fact,
         uid: _auth.isSignedIn ? _auth.uid : null,
+        into: db,
       );
     } else {
-      await _db.saveSessionRecord(record);
+      await db.saveSessionRecord(record);
     }
 
     // ── Save page progress with status promotion ──
     // Sabaq pages → learning (new memorization)
-    if (_sabaqDone && _plan != null) {
+    if (sabaqDone) {
       for (int i = 0; i < coveredPages.length; i++) {
         final page = coveredPages[i];
         final isLastPage = i == coveredPages.length - 1;
         // Check if this page already exists (to increment reviewCount)
-        final existing = await _db.getAllPageProgress(_plan!.profileId);
+        final existing = await db.getAllPageProgress(plan.profileId);
         final prev = existing[page];
-        await _db.savePageProgress(
+        await db.savePageProgress(
           PageProgress(
             pageNumber: page,
-            profileId: _plan!.profileId,
+            profileId: plan.profileId,
             status: PageStatus.learning,
             lastReviewedAt: DateTime.now().toUtc(),
             reviewCount: (prev?.reviewCount ?? 0) + 1,
-            lastVerseLearned: isLastPage ? _lastVerseLearned : null,
-            totalVersesOnPage: isLastPage ? _totalVersesOnPage : null,
+            lastVerseLearned: isLastPage ? lastVerseLearned : null,
+            totalVersesOnPage: isLastPage ? totalVersesOnPage : null,
           ),
         );
       }
     }
 
     // Sabqi pages → reviewing (short-term review promotes from learning)
-    if (_sabqiDone && _plan != null) {
-      final existing = await _db.getAllPageProgress(_plan!.profileId);
-      for (final page in _plan!.sabqiPages) {
+    if (sabqiDone) {
+      final existing = await db.getAllPageProgress(plan.profileId);
+      for (final page in plan.sabqiPages) {
         final prev = existing[page];
-        await _db.savePageProgress(
+        await db.savePageProgress(
           PageProgress(
             pageNumber: page,
-            profileId: _plan!.profileId,
+            profileId: plan.profileId,
             status: PageStatus.reviewing,
             lastReviewedAt: DateTime.now().toUtc(),
             reviewCount: (prev?.reviewCount ?? 0) + 1,
@@ -552,18 +572,18 @@ class SessionProvider extends ChangeNotifier {
     }
 
     // Manzil pages → memorized (if Strong) or reviewing (if weaker)
-    if (_manzilDone && _plan != null) {
-      final isStrong = _manzilAssessment == SelfAssessment.strong;
-      final existing = await _db.getAllPageProgress(_plan!.profileId);
-      for (final page in _plan!.manzilPages) {
+    if (manzilDone) {
+      final isStrong = manzilAssessment == SelfAssessment.strong;
+      final existing = await db.getAllPageProgress(plan.profileId);
+      for (final page in plan.manzilPages) {
         final prev = existing[page];
         final newStatus = isStrong
             ? PageStatus.memorized
             : PageStatus.reviewing;
-        await _db.savePageProgress(
+        await db.savePageProgress(
           PageProgress(
             pageNumber: page,
-            profileId: _plan!.profileId,
+            profileId: plan.profileId,
             status: newStatus,
             lastReviewedAt: DateTime.now().toUtc(),
             reviewCount: (prev?.reviewCount ?? 0) + 1,
@@ -574,27 +594,23 @@ class SessionProvider extends ChangeNotifier {
     }
 
     // Record as an active day
-    if (_plan != null) {
-      await _db.recordActiveDay(_plan!.profileId);
-    }
+    await db.recordActiveDay(plan.profileId);
 
     // Generate flashcards from the pages just practiced
-    if (_plan != null) {
-      try {
-        final gen = CardGenerationService(_db);
-        final count = await gen.generateCards(_plan!.profileId);
-        if (count > 0) {
-          AppLogger.info(
-            'Session',
-            'Generated $count flashcards after session completion',
-          );
-        }
-      } catch (e) {
+    try {
+      final gen = CardGenerationService(db);
+      final count = await gen.generateCards(plan.profileId);
+      if (count > 0) {
         AppLogger.info(
           'Session',
-          'Flashcard generation after session failed: $e',
+          'Generated $count flashcards after session completion',
         );
       }
+    } catch (e) {
+      AppLogger.info(
+        'Session',
+        'Flashcard generation after session failed: $e',
+      );
     }
 
     // ── Legacy cloud sync (fire-and-forget) ──
@@ -602,20 +618,22 @@ class SessionProvider extends ChangeNotifier {
     // "legacy" users keep the direct-Firestore mirror alongside the fact
     // enqueued above; "facts" users rely on the outbox alone.
     if (_auth.isSignedIn &&
-        _plan != null &&
         !(_writePathStore?.isFactsUser(_auth.uid) ?? false)) {
-      final uid = _auth.uid!;
-      unawaited(_sync.syncSession(uid, record));
-      final profileId = _plan!.profileId;
-      unawaited(
-        _sync.syncStreak(uid, profileId, await _db.getStreak(profileId)),
-      );
-      // Sync all progress pages involved
-      final allProgress = await _db.getAllPageProgress(profileId);
-      for (final page in coveredPages) {
-        final p = allProgress[page];
-        if (p != null) {
-          unawaited(_sync.syncProgress(uid, p));
+      final profileId = plan.profileId;
+      final streak = await db.getStreak(profileId);
+      final allProgress = await db.getAllPageProgress(profileId);
+      // Asked after the last wait. The merge of the next sign-in pushes the
+      // session of an account that is no longer the one in use.
+      final uid = _auth.uid;
+      if (uid != null && db.isInUse) {
+        unawaited(_sync.syncSession(uid, record));
+        unawaited(_sync.syncStreak(uid, profileId, streak));
+        // Sync all progress pages involved
+        for (final page in coveredPages) {
+          final p = allProgress[page];
+          if (p != null) {
+            unawaited(_sync.syncProgress(uid, p));
+          }
         }
       }
     }
@@ -628,15 +646,22 @@ class SessionProvider extends ChangeNotifier {
   /// including `actualPagesCovered` / verse carry-over fields the persisted
   /// [SessionRecord] cannot hold, and the client-local `date` +
   /// `tzOffsetMinutes` that drive plan keying and streak derivation.
-  Future<SessionFact> _buildSessionFact(SessionRecord record) async {
-    final plan = _plan!;
+  Future<SessionFact> _buildSessionFact(
+    SessionRecord record,
+    DailyPlan plan,
+    HifzDatabaseService db,
+  ) async {
     final now = DateTime.now();
+    // Read before the wait below, which [clearSession] can fall into.
+    final actualPagesCovered = _actualPagesCovered;
+    final lastVerseLearned = _lastVerseLearned;
+    final totalVersesOnPage = _totalVersesOnPage;
     // Plan revision = completed-session count at plan generation time (§5);
     // the session being recorded is not saved yet, so today's stored count
     // IS the revision of the plan this session ran against.
     int planRevision = 0;
     try {
-      planRevision = (await _db.getSessionCountForDate(
+      planRevision = (await db.getSessionCountForDate(
         plan.profileId,
         now,
       )).clamp(0, FactBounds.maxRevision);
@@ -661,25 +686,25 @@ class SessionProvider extends ChangeNotifier {
       ),
       repCount: record.repCount.clamp(0, FactBounds.maxRepCount),
       sabaq: SabaqOutcome(
-        completed: _sabaqDone,
-        assessment: _sabaqAssessment,
+        completed: record.sabaqCompleted,
+        assessment: record.sabaqAssessment,
         page: plan.sabaqPage,
       ),
       sabqi: PhaseOutcome(
-        completed: _sabqiDone,
-        assessment: _sabqiAssessment,
+        completed: record.sabqiCompleted,
+        assessment: record.sabqiAssessment,
         pages: plan.sabqiPages,
       ),
       manzil: PhaseOutcome(
-        completed: _manzilDone,
-        assessment: _manzilAssessment,
+        completed: record.manzilCompleted,
+        assessment: record.manzilAssessment,
         pages: plan.manzilPages,
       ),
       // Raw coverage — the server applies the same "empty → [sabaq.page]"
       // fallback completeSession itself uses.
-      actualPagesCovered: _actualPagesCovered,
-      lastVerseLearned: _lastVerseLearned,
-      totalVersesOnPage: _totalVersesOnPage,
+      actualPagesCovered: actualPagesCovered,
+      lastVerseLearned: lastVerseLearned,
+      totalVersesOnPage: totalVersesOnPage,
       planId: plan.id,
       planRevision: planRevision,
       planOrigin: PlanOrigin.client,
@@ -716,6 +741,7 @@ class SessionProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _db.file.removeListener(clearSession);
     _elapsedSecondsNotifier.dispose();
     super.dispose();
   }

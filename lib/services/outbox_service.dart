@@ -110,8 +110,16 @@ class OutboxService extends ChangeNotifier {
     if (!_disposed) super.notifyListeners();
   }
 
-  Map<String, dynamic> _rowFor(Fact fact, String? uid) => {
-    'uid': uid != null && (_holds?.call(uid) ?? true) ? uid : null,
+  /// A row for the file of [at]. When another account took over since, the row
+  /// has no uid, and the owner of that file adopts it.
+  Map<String, dynamic> _rowFor(
+    Fact fact,
+    String? uid,
+    HifzDatabaseService at,
+  ) => {
+    'uid': uid != null && at.isInUse && (_holds?.call(uid) ?? true)
+        ? uid
+        : null,
     'kind': fact.kind,
     'entity_id': fact.id,
     'payload': jsonEncode(fact.toJson()),
@@ -121,11 +129,19 @@ class OutboxService extends ChangeNotifier {
   };
 
   /// Enqueue a single fact (outside any other write).
-  Future<void> enqueue(Fact fact, {String? uid}) async {
-    final db = await _db.database;
+  ///
+  /// Work that already waited passes its pinned database as [into], here and
+  /// in [saveSessionRecordAndEnqueue].
+  Future<void> enqueue(
+    Fact fact, {
+    String? uid,
+    HifzDatabaseService? into,
+  }) async {
+    final at = into ?? _db.pinned();
+    final db = await at.database;
     await db.insert(
       'sync_outbox',
-      _rowFor(fact, uid),
+      _rowFor(fact, uid, at),
       conflictAlgorithm: ConflictAlgorithm.ignore,
     );
     notifyListeners();
@@ -137,13 +153,15 @@ class OutboxService extends ChangeNotifier {
     SessionRecord record,
     SessionFact fact, {
     String? uid,
+    HifzDatabaseService? into,
   }) async {
-    final db = await _db.database;
+    final at = into ?? _db.pinned();
+    final db = await at.database;
     await db.transaction((txn) async {
       await txn.insert('session_history', record.toMap());
       await txn.insert(
         'sync_outbox',
-        _rowFor(fact, uid),
+        _rowFor(fact, uid, at),
         conflictAlgorithm: ConflictAlgorithm.ignore,
       );
     });
@@ -158,7 +176,8 @@ class OutboxService extends ChangeNotifier {
     ReviewFact fact, {
     String? uid,
   }) async {
-    final db = await _db.database;
+    final at = _db.pinned();
+    final db = await at.database;
     await db.transaction((txn) async {
       await txn.update(
         'flashcards',
@@ -169,7 +188,7 @@ class OutboxService extends ChangeNotifier {
       await txn.insert('flashcard_reviews', review.toMap());
       await txn.insert(
         'sync_outbox',
-        _rowFor(fact, uid),
+        _rowFor(fact, uid, at),
         conflictAlgorithm: ConflictAlgorithm.ignore,
       );
     });
@@ -191,7 +210,8 @@ class OutboxService extends ChangeNotifier {
     RotationChangedFact fact, {
     String? uid,
   }) async {
-    final db = await _db.database;
+    final at = _db.pinned();
+    final db = await at.database;
     await db.transaction((txn) async {
       await txn.delete(
         'manzil_rotation',
@@ -208,7 +228,7 @@ class OutboxService extends ChangeNotifier {
       }
       await txn.insert(
         'sync_outbox',
-        _rowFor(fact, uid),
+        _rowFor(fact, uid, at),
         conflictAlgorithm: ConflictAlgorithm.ignore,
       );
     });
@@ -508,7 +528,8 @@ class OutboxService extends ChangeNotifier {
   /// Returns the number of rows actually enqueued (ignored duplicates not
   /// counted).
   Future<int> enqueueBackfillForUid(String uid) async {
-    final db = await _db.database;
+    final at = _db.pinned();
+    final db = await at.database;
     final tzOffsetMinutes = DateTime.now().timeZoneOffset.inMinutes.clamp(
       FactBounds.minTzOffsetMinutes,
       FactBounds.maxTzOffsetMinutes,
@@ -568,7 +589,7 @@ class OutboxService extends ChangeNotifier {
       );
       final inserted = await db.insert(
         'sync_outbox',
-        _rowFor(fact, uid),
+        _rowFor(fact, uid, at),
         conflictAlgorithm: ConflictAlgorithm.ignore,
       );
       if (inserted != 0) enqueued++;
@@ -600,7 +621,7 @@ class OutboxService extends ChangeNotifier {
       );
       final inserted = await db.insert(
         'sync_outbox',
-        _rowFor(fact, uid),
+        _rowFor(fact, uid, at),
         conflictAlgorithm: ConflictAlgorithm.ignore,
       );
       if (inserted != 0) enqueued++;
@@ -630,7 +651,7 @@ class OutboxService extends ChangeNotifier {
       );
       final inserted = await db.insert(
         'sync_outbox',
-        _rowFor(fact, uid),
+        _rowFor(fact, uid, at),
         conflictAlgorithm: ConflictAlgorithm.ignore,
       );
       if (inserted != 0) enqueued++;
@@ -674,7 +695,7 @@ class OutboxService extends ChangeNotifier {
       );
       final inserted = await db.insert(
         'sync_outbox',
-        _rowFor(fact, uid),
+        _rowFor(fact, uid, at),
         conflictAlgorithm: ConflictAlgorithm.ignore,
       );
       if (inserted != 0) enqueued++;

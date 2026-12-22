@@ -17,7 +17,9 @@ class MutashabihatImportService {
   /// Import the dataset if not already imported.
   /// Returns the number of groups imported (0 if already done).
   Future<int> importIfNeeded() async {
-    final existingCount = await _db.getMutashabihatCount();
+    // The download takes time, and the account can change during it.
+    final db = _db.pinned();
+    final existingCount = await db.getMutashabihatCount();
     if (existingCount > 0) {
       AppLogger.info(
         'Mutashabihat',
@@ -57,7 +59,7 @@ class MutashabihatImportService {
       }
 
       if (groups.isNotEmpty) {
-        await _db.importMutashabihatBatch(groups);
+        await db.importMutashabihatBatch(groups);
         AppLogger.info(
           'Mutashabihat',
           'Imported ${groups.length} mutashabihat groups',

@@ -1017,7 +1017,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final session = context.read<SessionProvider>();
         final reading = context.read<QuranReadingProvider>();
         final storage = context.read<LocalStorageService>();
-        final profileBefore = profiles.activeProfile?.id;
         final uid = auth.uid!;
         unawaited(
           Future(() async {
@@ -1025,12 +1024,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             // The merge reports a failure of this step.
             await deviceAccount.claim(uid).catchError((Object _) {});
             final otherPerson = deviceAccount.databaseFile != fileBefore;
-            if (otherPerson) {
-              // An open plan or session of the previous person must not be
-              // saved into this one's data.
-              session.clearSession();
-              plans.clearPlan();
-            }
             await merge;
             await profiles.refresh();
             if (otherPerson) {
@@ -1042,9 +1035,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               }
               return;
             }
-            // The cloud profile replaced an unused starter. Today's plan
-            // still belongs to the starter, so Today must load a new one.
-            if (profiles.activeProfile?.id != profileBefore &&
+            // The cloud profile replaced an unused starter, and Today loads
+            // its plan. Only a plan that is still the starter's goes.
+            final plan = plans.todayPlan;
+            if (plan != null &&
+                plan.profileId != profiles.activeProfile?.id &&
                 !session.isActive) {
               plans.clearPlan();
             }

@@ -22,7 +22,6 @@ enum AiProgress { idle, analyzing, generating, validating, done, fallback }
 /// Tries AI plan generation first, falls back to deterministic.
 class PlanProvider extends ChangeNotifier {
   final HifzDatabaseService _db;
-  final PlanGenerationService _planService;
   final AIPlanService? _aiService;
   final AuthService _auth;
   final CloudSyncService _sync;
@@ -49,10 +48,21 @@ class PlanProvider extends ChangeNotifier {
     AIPlanService? aiPlanService,
     OutboxService? outbox,
     WritePathStore? writePathStore,
-  }) : _planService = PlanGenerationService(_db),
-       _aiService = aiPlanService,
+  }) : _aiService = aiPlanService,
        _outbox = outbox,
-       _writePathStore = writePathStore;
+       _writePathStore = writePathStore {
+    _db.file.addListener(_onAccountChanged);
+  }
+
+  /// Another account took over the device: the plan in memory, and one that is
+  /// still loading, belong to the previous person.
+  void _onAccountChanged() {
+    _planGen++;
+    _isLoading = false;
+    _hasError = false;
+    _isRestDay = false;
+    clearPlan();
+  }
 
   bool _isCurrent(int generation) => !_disposed && generation == _planGen;
 
@@ -98,6 +108,7 @@ class PlanProvider extends ChangeNotifier {
     bool forceRegenerate = false,
   }) async {
     final gen = ++_planGen;
+    final db = _db.pinned();
     _isLoading = true;
     _hasError = false;
     if (!_isCurrent(gen)) return;
@@ -117,7 +128,7 @@ class PlanProvider extends ChangeNotifier {
       bool aiSuccess = false;
       if (_aiService != null && !forceRegenerate) {
         try {
-          aiSuccess = await _tryAIPlanGeneration(profile, gen);
+          aiSuccess = await _tryAIPlanGeneration(profile, gen, db);
           if (!_isCurrent(gen)) return;
           if (!aiSuccess) {
             _aiProgress = AiProgress.fallback;
@@ -138,26 +149,28 @@ class PlanProvider extends ChangeNotifier {
         // offline plan claims (§7.4).
         DailyPlan? existingBefore;
         if (!forceRegenerate) {
-          existingBefore = await _db.getTodayPlan(profile.id);
+          existingBefore = await db.getTodayPlan(profile.id);
           if (!_isCurrent(gen)) return;
         }
-        _todayPlan = await _planService.generateTodayPlan(
-          profile,
-          forceRegenerate: forceRegenerate,
-        );
+        final plan = await PlanGenerationService(
+          db,
+        ).generateTodayPlan(profile, forceRegenerate: forceRegenerate);
         if (!_isCurrent(gen)) return;
+        _todayPlan = plan;
         _isAiGenerated = false;
         _aiReasoning = null;
         _todayRecipes = [];
         if (_todayPlan != null && (forceRegenerate || existingBefore == null)) {
-          unawaited(_enqueuePlanClaim(_todayPlan!));
+          unawaited(_enqueuePlanClaim(_todayPlan!, db));
         }
       }
 
       // If plan exists, load any stored recipes — or generate defaults
       if (_todayPlan != null && _todayRecipes.isEmpty) {
         try {
-          _todayRecipes = await _db.getRecipesForPlan(_todayPlan!.id);
+          final recipes = await db.getRecipesForPlan(_todayPlan!.id);
+          if (!_isCurrent(gen)) return;
+          _todayRecipes = recipes;
         } catch (e) {
           AppLogger.info('Plan', '[AI] Recipe DB load failed: $e');
         }
@@ -169,7 +182,7 @@ class PlanProvider extends ChangeNotifier {
             _todayPlan!,
           );
           try {
-            await _db.saveRecipes(_todayRecipes);
+            await db.saveRecipes(_todayRecipes);
           } catch (e) {
             AppLogger.info('Plan', '[AI] Recipe DB save failed: $e');
           }
@@ -178,13 +191,15 @@ class PlanProvider extends ChangeNotifier {
       }
 
       // Count how many sessions were done today
-      _todaySessionCount = await _db.getSessionCountForDate(
+      final sessionCount = await db.getSessionCountForDate(
         profile.id,
         DateTime.now(),
       );
       if (!_isCurrent(gen)) return;
+      _todaySessionCount = sessionCount;
     } catch (e) {
       AppLogger.info('Plan', 'Plan generation error: $e');
+      if (!_isCurrent(gen)) return;
       _hasError = true;
     }
 
@@ -211,11 +226,14 @@ class PlanProvider extends ChangeNotifier {
   /// Enqueues an offline plan claim (§7.4): client-generated plans carry
   /// `revision` = completed-session count at generation time; the server
   /// reconciles highest-revision-wins per (profileId, date).
-  Future<void> _enqueuePlanClaim(DailyPlan plan) async {
+  Future<void> _enqueuePlanClaim(
+    DailyPlan plan,
+    HifzDatabaseService db,
+  ) async {
     final outbox = _outbox;
     if (outbox == null) return;
     try {
-      final revision = (await _db.getSessionCountForDate(
+      final revision = (await db.getSessionCountForDate(
         plan.profileId,
         DateTime.now(),
       )).clamp(0, FactBounds.maxRevision);
@@ -231,7 +249,11 @@ class PlanProvider extends ChangeNotifier {
         revision: revision,
         plan: plan,
       );
-      await outbox.enqueue(fact, uid: _auth.isSignedIn ? _auth.uid : null);
+      await outbox.enqueue(
+        fact,
+        uid: _auth.isSignedIn ? _auth.uid : null,
+        into: db,
+      );
     } catch (e) {
       AppLogger.warn('Plan', 'Plan claim enqueue failed: $e');
     }
@@ -241,23 +263,23 @@ class PlanProvider extends ChangeNotifier {
   /// Called when the user wants to do more after completing today's plan.
   Future<void> generateExtraSession(MemoryProfile profile) async {
     final generation = ++_planGen;
+    final db = _db.pinned();
     _isLoading = true;
     _safeNotify();
 
     try {
       // Force-create a new plan from current progress
-      final plan = await _planService.generateTodayPlan(
-        profile,
-        forceRegenerate: true,
-      );
+      final plan = await PlanGenerationService(
+        db,
+      ).generateTodayPlan(profile, forceRegenerate: true);
       if (!_isCurrent(generation)) return;
       _todayPlan = plan;
       // Mark it as not completed (it's a fresh session)
       if (_todayPlan != null) {
         _todayPlan = _todayPlan!.copyWith(isCompleted: false);
-        await _db.updateDailyPlan(_todayPlan!);
+        await db.updateDailyPlan(_todayPlan!);
         if (!_isCurrent(generation)) return;
-        unawaited(_enqueuePlanClaim(_todayPlan!));
+        unawaited(_enqueuePlanClaim(_todayPlan!, db));
       }
     } catch (e) {
       AppLogger.info('Plan', 'Extra session generation error: $e');
@@ -325,9 +347,10 @@ class PlanProvider extends ChangeNotifier {
   Future<bool> _tryAIPlanGeneration(
     MemoryProfile profile,
     int generation,
+    HifzDatabaseService db,
   ) async {
     // Check if plan already exists for today
-    final existing = await _db.getTodayPlan(profile.id);
+    final existing = await db.getTodayPlan(profile.id);
     if (!_isCurrent(generation)) return false;
     if (existing != null) {
       _todayPlan = existing;
@@ -342,9 +365,9 @@ class PlanProvider extends ChangeNotifier {
     _safeNotify();
 
     // Build progress snapshot for AI context
-    final allProgress = await _db.getAllPageProgress(profile.id);
+    final allProgress = await db.getAllPageProgress(profile.id);
     if (!_isCurrent(generation)) return false;
-    final sessions = await _db.getSessionHistory(profile.id, limit: 10);
+    final sessions = await db.getSessionHistory(profile.id, limit: 10);
     if (!_isCurrent(generation)) return false;
     final recentSessions = sessions
         .map(
@@ -463,9 +486,9 @@ class PlanProvider extends ChangeNotifier {
     );
 
     // Save plan
-    await _db.saveDailyPlan(plan);
+    await db.saveDailyPlan(plan);
     if (!_isCurrent(generation)) return false;
-    unawaited(_enqueuePlanClaim(plan));
+    unawaited(_enqueuePlanClaim(plan, db));
 
     // Parse and save recipes if present
     final recipesRaw = validated['recipes'] as Map<String, dynamic>? ?? {};
@@ -483,7 +506,7 @@ class PlanProvider extends ChangeNotifier {
         );
       }
       try {
-        await _db.saveRecipes(_todayRecipes);
+        await db.saveRecipes(_todayRecipes);
         if (!_isCurrent(generation)) return false;
       } catch (e) {
         AppLogger.info('Plan', '[AI] AI recipe save failed: $e');
@@ -500,6 +523,7 @@ class PlanProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _db.file.removeListener(_onAccountChanged);
     _planGen++;
     super.dispose();
   }

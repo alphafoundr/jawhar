@@ -21,7 +21,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// A switch happens in one step without waits, so no edit can land on the
 /// wrong side. The order of the writes makes it safe to stop anywhere: the
 /// preferences are copied before the one write that changes the owner, and
-/// [open] repeats what comes after it.
+/// [open] repeats what comes after it. The step also changes
+/// [HifzDatabaseService.file], where the providers drop the rows they hold.
 class DeviceAccount extends ChangeNotifier {
   static const _stateKey = 'account.state';
   static const _nobody = 'nobody:';
@@ -195,18 +196,23 @@ class DeviceAccount extends ChangeNotifier {
     await pauseUploads?.call();
     try {
       if (_signedIn != uid) return;
+      // The step below removes these values, so the copy must be stored first.
+      // On Windows and Linux a failed write returns false and does not throw.
+      if (!await _setAside()) {
+        throw StateError('the data of the previous account was not set aside');
+      }
+      if (_signedIn != uid) return;
 
-      // No waits from here to the end of the switch.
-      final writes = <Future<void>>[
-        _prefs.setString(_asideKey(_owner), jsonEncode(_accountValues())),
-      ];
+      // No waits from here to the end of the switch. The second copy takes in
+      // what was edited during the first.
+      final writes = <Future<void>>[_setAside()];
       if (from != null) _files.remove(from);
       _files[uid] = file;
       _owner = uid;
       _restoring = from ?? uid;
       writes.add(_save());
-      _db.use(file);
       writes.addAll(_restore());
+      _db.use(file);
       writes.add(setMergePending(uid, true));
       AppLogger.info('Account', 'the device changed to another account');
       notifyListeners();
@@ -215,6 +221,9 @@ class DeviceAccount extends ChangeNotifier {
       resumeUploads?.call();
     }
   }
+
+  Future<bool> _setAside() =>
+      _prefs.setString(_asideKey(_owner), jsonEncode(_accountValues()));
 
   Map<String, Object?> _accountValues() => {
     for (final key in _prefs.getKeys())

@@ -70,12 +70,15 @@ class CloudSyncService extends ChangeNotifier {
   /// The profile that owns the account's cloud slot, when this device knows it.
   String? slotOwner(String uid) => _slot.ownerOf(uid);
 
-  /// Whether the queue of facts may be sent. It waits for the first try of the
-  /// merge after a sign-in: on an account without a profile, the server would
-  /// store the pages of two profiles over each other.
+  /// Whether the queue of facts may be sent. While the merge after a sign-in is
+  /// pending, it waits for a first try and for a known owner of the slot: on an
+  /// account without a profile, the server would store the pages of two
+  /// profiles over each other. The facts stay in the queue meanwhile.
   bool mayUpload(String uid) =>
       !_account.isMergePending(uid) ||
-      (_merging == null && _mergeTried.contains(uid));
+      (_merging == null &&
+          _mergeTried.contains(uid) &&
+          _slot.ownerOf(uid) != null);
 
   SyncStatus get status => _status;
   DateTime? get lastSyncTime => _lastSyncTime;

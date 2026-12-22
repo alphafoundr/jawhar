@@ -96,6 +96,11 @@ class ProfileSwitcherSheet extends StatelessWidget {
                                 'ar';
 
                             await profileProvider.switchProfile(p.id);
+                            // Another account can take over during the wait.
+                            if (profileProvider.activeProfile?.id != p.id) {
+                              if (context.mounted) Navigator.of(context).pop();
+                              return;
+                            }
 
                             // Sync default reciter from profile
                             final defaultId = p.defaultReciterId;
@@ -145,9 +150,11 @@ class ProfileSwitcherSheet extends StatelessWidget {
                             }
 
                             planProvider.clearPlan();
-                            await planProvider.loadOrGeneratePlan(p);
-                            await analyticsProvider.loadAnalytics(p);
-                            await flashcardProvider.loadDueCards(p.id);
+                            await Future.wait([
+                              planProvider.loadOrGeneratePlan(p),
+                              analyticsProvider.loadAnalytics(p),
+                              flashcardProvider.loadDueCards(p.id),
+                            ]);
                           }
                           if (context.mounted) Navigator.of(context).pop();
                         },

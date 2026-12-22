@@ -50,7 +50,28 @@ class FlashcardProvider extends ChangeNotifier {
     OutboxService? outbox,
     WritePathStore? writePathStore,
   }) : _outbox = outbox,
-       _writePathStore = writePathStore;
+       _writePathStore = writePathStore {
+    _db.file.addListener(_onAccountChanged);
+  }
+
+  /// Raised when another account takes over the device. Work that began before
+  /// it must not touch the state after it.
+  int _accountGen = 0;
+
+  void _onAccountChanged() {
+    _accountGen++;
+    _dueCards = [];
+    _currentIndex = 0;
+    _isLoading = false;
+    _isRevealed = false;
+    _isSandbox = false;
+    _lastWeakWasMutashabihat = false;
+    _stats = {'total': 0, 'due': 0};
+    _accuracy = {'total': 0, 'correct': 0, 'accuracy': 0};
+    _statsByType = {};
+    _resetSessionStats();
+    _safeNotify();
+  }
 
   bool _disposed = false;
 
@@ -61,6 +82,7 @@ class FlashcardProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _db.file.removeListener(_onAccountChanged);
     super.dispose();
   }
 
@@ -106,19 +128,21 @@ class FlashcardProvider extends ChangeNotifier {
 
   /// Load due cards for a profile and optionally generate new ones.
   Future<void> loadDueCards(String profileId, {bool generate = true}) async {
+    final account = _accountGen;
+    final db = _db.pinned();
     _isLoading = true;
     _safeNotify();
 
     try {
       if (generate) {
         // Auto-clean old page-format cards (migration from page-based to verse-based)
-        await _cleanOldFormatCards(profileId);
+        await _cleanOldFormatCards(profileId, db);
 
         AppLogger.info(
           'Flashcard',
           '[FlashcardProvider] Generating cards for $profileId...',
         );
-        final gen = CardGenerationService(_db);
+        final gen = CardGenerationService(db);
         final count = await gen.generateCards(profileId);
         AppLogger.info(
           'Flashcard',
@@ -126,7 +150,9 @@ class FlashcardProvider extends ChangeNotifier {
         );
       }
 
-      _dueCards = await _db.getDueFlashcards(profileId);
+      final dueCards = await db.getDueFlashcards(profileId);
+      if (account != _accountGen) return;
+      _dueCards = dueCards;
       AppLogger.info(
         'Flashcard',
         '[FlashcardProvider] Due cards loaded: ${_dueCards.length}',
@@ -137,9 +163,7 @@ class FlashcardProvider extends ChangeNotifier {
       _resetSessionStats();
 
       // Load dashboard stats + per-type stats
-      _stats = await _db.getFlashcardStats(profileId);
-      _accuracy = await _db.getFlashcardAccuracy(profileId);
-      _statsByType = await _db.getFlashcardStatsByType(profileId);
+      await _loadStats(profileId, db, account);
       AppLogger.info('Flashcard', '[FlashcardProvider] Stats: $_stats');
     } catch (e, stack) {
       AppLogger.info(
@@ -147,21 +171,46 @@ class FlashcardProvider extends ChangeNotifier {
         '[FlashcardProvider] ERROR loading flashcards: $e',
       );
       AppLogger.info('Flashcard', '[FlashcardProvider] Stack: $stack');
-      _dueCards = [];
+      if (account == _accountGen) _dueCards = [];
     } finally {
-      _isLoading = false;
-      _safeNotify();
+      _endLoading(account);
     }
+  }
+
+  Future<void> _loadStats(
+    String profileId,
+    HifzDatabaseService db,
+    int account,
+  ) async {
+    final stats = await db.getFlashcardStats(profileId);
+    final accuracy = await db.getFlashcardAccuracy(profileId);
+    final statsByType = await db.getFlashcardStatsByType(profileId);
+    if (account != _accountGen) return;
+    _stats = stats;
+    _accuracy = accuracy;
+    _statsByType = statsByType;
+  }
+
+  void _endLoading(int account) {
+    if (account != _accountGen) return;
+    _isLoading = false;
+    _safeNotify();
   }
 
   /// Load due cards filtered by type for the review screen.
   /// type = null means mixed (all types).
   Future<void> loadDueCardsByType(String profileId, FlashcardType? type) async {
+    final account = _accountGen;
     _isLoading = true;
     _safeNotify();
 
     try {
-      _dueCards = await _db.getDueFlashcardsByType(profileId, type);
+      final dueCards = await _db.pinned().getDueFlashcardsByType(
+        profileId,
+        type,
+      );
+      if (account != _accountGen) return;
+      _dueCards = dueCards;
       AppLogger.info(
         'Flashcard',
         '[FlashcardProvider] Loaded ${_dueCards.length} cards for type: ${type?.name ?? "mixed"}',
@@ -175,21 +224,23 @@ class FlashcardProvider extends ChangeNotifier {
         'Flashcard',
         '[FlashcardProvider] ERROR loading by type: $e',
       );
-      _dueCards = [];
+      if (account == _accountGen) _dueCards = [];
     } finally {
-      _isLoading = false;
-      _safeNotify();
+      _endLoading(account);
     }
   }
 
   /// Load playful cards for sandbox mode (no DB saves, just random practice).
   Future<void> loadPlayfulCards(String profileId, FlashcardType? type) async {
+    final account = _accountGen;
     _isLoading = true;
     _safeNotify();
 
     try {
-      final gen = CardGenerationService(_db);
-      _dueCards = await gen.generatePlayfulCards(profileId, type, count: 10);
+      final gen = CardGenerationService(_db.pinned());
+      final cards = await gen.generatePlayfulCards(profileId, type, count: 10);
+      if (account != _accountGen) return;
+      _dueCards = cards;
       AppLogger.info(
         'Flashcard',
         '[FlashcardProvider] Loaded ${_dueCards.length} playful cards for type: ${type?.name ?? "mixed"}',
@@ -203,17 +254,19 @@ class FlashcardProvider extends ChangeNotifier {
         'Flashcard',
         '[FlashcardProvider] ERROR loading playful cards: $e',
       );
-      _dueCards = [];
+      if (account == _accountGen) _dueCards = [];
     } finally {
-      _isLoading = false;
-      _safeNotify();
+      _endLoading(account);
     }
   }
 
   /// Remove old page-based flashcards (verseKey starts with 'page:').
-  Future<void> _cleanOldFormatCards(String profileId) async {
+  Future<void> _cleanOldFormatCards(
+    String profileId,
+    HifzDatabaseService service,
+  ) async {
     try {
-      final db = await _db.database;
+      final db = await service.database;
       final result = await db.delete(
         'flashcards',
         where: "profile_id = ? AND verse_key LIKE 'page:%'",
@@ -235,6 +288,7 @@ class FlashcardProvider extends ChangeNotifier {
 
   /// Force-clear all flashcards and regenerate from scratch.
   Future<void> forceRegenerate(String profileId) async {
+    final account = _accountGen;
     _isLoading = true;
     _safeNotify();
 
@@ -244,22 +298,20 @@ class FlashcardProvider extends ChangeNotifier {
         '[FlashcardProvider] Force regenerating — clearing old cards',
       );
       await _db.deleteFlashcardsForProfile(profileId);
+      if (account != _accountGen) return;
       await loadDueCards(profileId, generate: true);
     } catch (e) {
       AppLogger.info(
         'Flashcard',
         '[FlashcardProvider] Force regenerate error: $e',
       );
-      _isLoading = false;
-      _safeNotify();
+      _endLoading(account);
     }
   }
 
   /// Refresh just the dashboard stats (without loading cards).
   Future<void> refreshStats(String profileId) async {
-    _stats = await _db.getFlashcardStats(profileId);
-    _accuracy = await _db.getFlashcardAccuracy(profileId);
-    _statsByType = await _db.getFlashcardStatsByType(profileId);
+    await _loadStats(profileId, _db.pinned(), _accountGen);
     _safeNotify();
   }
 
@@ -272,6 +324,8 @@ class FlashcardProvider extends ChangeNotifier {
   /// Rate the current card and advance to the next one.
   Future<void> rate(FlashcardRating rating) async {
     if (currentCard == null) return;
+    final account = _accountGen;
+    final db = _db.pinned();
 
     final updated = SrsEngine.processReview(currentCard!, rating);
 
@@ -309,9 +363,12 @@ class FlashcardProvider extends ChangeNotifier {
           uid: _auth.isSignedIn ? _auth.uid : null,
         );
       } else {
-        await _db.updateFlashcard(updated);
-        await _db.saveFlashcardReview(review);
+        await db.updateFlashcard(updated);
+        await db.saveFlashcardReview(review);
       }
+      // The review is stored with the person who gave it. The rest is about
+      // the account in use.
+      if (account != _accountGen) return;
 
       // Legacy cloud sync (fire-and-forget) — skipped for "facts" users.
       if (_auth.isSignedIn &&
@@ -357,8 +414,10 @@ class FlashcardProvider extends ChangeNotifier {
 
   /// Check if a verse key has associated mutashabihat groups.
   Future<void> _checkMutashabihatForVerse(String verseKey) async {
+    final account = _accountGen;
     try {
       final groups = await _db.getMutashabihatForVerse(verseKey);
+      if (account != _accountGen) return;
       _lastWeakWasMutashabihat = groups.isNotEmpty;
       _safeNotify();
     } catch (e) {

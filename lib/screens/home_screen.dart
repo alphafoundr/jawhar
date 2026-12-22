@@ -152,6 +152,8 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Consumer<HifzProfileProvider>(
             builder: (context, profileProvider, _) {
               if (profileProvider.isLoading) {
+                // Also when another account took over: its plan is not loaded.
+                _lastLoadedProfileId = null;
                 return Container(color: theme.scaffoldBackground);
               }
 
