@@ -140,8 +140,12 @@ one above it is green. Steps 2 and 3 may run beside step 1.
 5. PR 23 (session, database 9), then PR 29 (offline content, Warsh) with PR 31
    (English translation) stacked on it, PR 22 (usage counts, off), PR 26 (sign-in) and
    PR 30 stacked on it (one cloud owner and one database file per account), each with the new `main`
-   merged in. PR 30 waits for the three fixes in the ledger. When PR 23 and PR 30 meet, the version 9
-   migration stays inside `HifzDatabaseService._openFile`, which runs it for every account's file.
+   merged in. PR 30 is read and accepted at 5b8b8e7. It conflicts with PR 22
+   (`main.dart`, `session_provider.dart`) and PR 23 (`main.dart`, `hifz_database_service.dart`,
+   `outbox_service.dart`), so M6 merges the new `main` into it last. The version 9 migration stays
+   inside `HifzDatabaseService._openFile`, which runs it for every account's file. New code of PR 23
+   that waits between reads and writes takes `pinned()`, and its providers drop their rows when
+   `HifzDatabaseService.file` changes.
 6. TestFlight from an `integrate/` branch that holds PR 26 and the merged iOS lane. Enable `ios.yml`
    for that run. Khalid then tries Sign in with Apple on a real iPhone.
 
@@ -154,6 +158,11 @@ one above it is green. Steps 2 and 3 may run beside step 1.
 
 - M4: switches for mobile data and for clearing downloaded audio. Warsh pages are seen on a device and
   read by someone who recites Warsh before 2.0.
+- M6, in that same merge: `QuranReadingProvider` reads the riwaya again when `localDataChanged` fires.
+  Today a sign-in that finishes outside the profile and setup screens shows the previous person's
+  riwaya until restart.
+- M2 and M6: show which profile is saved on this device only (`HifzProfileProvider.isDeviceOnly`, text
+  `profileDeviceOnly`). No screen says so yet.
 - M3: add an optional `notes` to `VerseMeaning` when PR 23 is resumed. M4 then fills it, and the session
   opens the notes on a tap. Until then the notes follow the translation as plain text (PR 31).
 - Database numbers 10 and 11 are not used. The next migration after M3's 9 takes 10.
