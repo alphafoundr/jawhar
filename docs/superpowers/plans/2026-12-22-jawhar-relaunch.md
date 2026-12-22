@@ -126,8 +126,8 @@ back from Figma character by character. It is never typed or generated.
 - Read `AGENTS.md`, the spec, this plan and `docs/delegation.md` in the skills library first. Start
   with a census of your rows: what exists, what is missing, with file and line.
 - Work in your own worktree and branch. Open a draft pull request, push often, never force-push,
-  never mark it ready and never start a workflow. The Control Plane runs CI and merges. Exceptions:
-  M1 may start `windows.yml` for row 1, and M6 may start `ios.yml` for row 5.
+  never mark it ready and never start a workflow. The Control Plane runs CI and merges, `windows.yml`
+  and `ios.yml` included: the command guard refuses a start from a worker branch.
 - This machine has no Flutter or Dart. Run analysis and the changed tests with
   `node ~/alphafoundr-skills/scripts/boat-check.mjs -- <command>`. The project has 40 starts a day for
   all threads: plan for at most 7 each, and put several checks in one command.
