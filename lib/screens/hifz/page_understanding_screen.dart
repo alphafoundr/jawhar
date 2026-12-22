@@ -6,6 +6,7 @@ import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/providers/context_provider.dart';
 import 'package:jawhar/providers/quran_reading_provider.dart';
 import 'package:jawhar/models/quran_models.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/data/quran_topics.dart';
@@ -28,7 +29,8 @@ class PageUnderstandingScreen extends StatefulWidget {
 }
 
 class _PageUnderstandingScreenState extends State<PageUnderstandingScreen> {
-  late final List<Verse> _verses;
+  late List<Verse> _verses;
+  bool _showsWarsh = MushafText.isWarsh;
   final List<GlobalKey> _pillKeys = [];
   late final PageController _pageController;
 
@@ -43,6 +45,22 @@ class _PageUnderstandingScreenState extends State<PageUnderstandingScreen> {
     if (!_isTabInitialized) {
       _activeTab = 'translation';
       _isTabInitialized = true;
+    }
+
+    // The reciter menu on this screen can change the rewaya.
+    final reading = Provider.of<QuranReadingProvider>(context);
+    if (_showsWarsh != MushafText.isWarsh) {
+      _showsWarsh = MushafText.isWarsh;
+      _verses = reading.getPageVerses(widget.sabaqPage);
+      _pillKeys
+        ..clear()
+        ..addAll(List.generate(_verses.length, (_) => GlobalKey()));
+      _activeVerseIndex = 0;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _verses.isEmpty) return;
+        if (_pageController.hasClients) _pageController.jumpToPage(0);
+        _loadVerseContent(_verses.first.verseKey);
+      });
     }
   }
 
@@ -188,8 +206,6 @@ class _PageUnderstandingScreenState extends State<PageUnderstandingScreen> {
       );
     }
 
-    final activeVerseKey = _verses[_activeVerseIndex].verseKey;
-
     return Scaffold(
       backgroundColor: theme.scaffoldBackground,
       appBar: AppBar(
@@ -218,8 +234,8 @@ class _PageUnderstandingScreenState extends State<PageUnderstandingScreen> {
               ),
             ),
             Text(
-              VerseRefFormatter.format(
-                activeVerseKey,
+              VerseRefFormatter.formatVerse(
+                _verses[_activeVerseIndex],
                 locale: localeName,
                 tier: VerseRefFormat.full,
               ),
@@ -278,25 +294,26 @@ class _PageUnderstandingScreenState extends State<PageUnderstandingScreen> {
                   padding: const EdgeInsets.all(8),
                   constraints: const BoxConstraints(),
                   onPressed: () {
-                    final activeVerseKey = _verses[_activeVerseIndex].verseKey;
+                    final activeVerse = _verses[_activeVerseIndex];
                     final isActiveVersePlaying =
-                        audioProvider.activeVerseKey == activeVerseKey &&
+                        audioProvider.isActiveVerse(activeVerse) &&
                         audioProvider.isPlaying;
                     if (isActiveVersePlaying) {
                       audioProvider.togglePlay();
                     } else {
-                      audioProvider.playSingleVerseIsolated(activeVerseKey);
+                      audioProvider.playSingleVerse(activeVerse);
                     }
                   },
                   icon: Builder(
                     builder: (context) {
-                      final activeVerseKey =
-                          _verses[_activeVerseIndex].verseKey;
+                      final isActiveVerse = audioProvider.isActiveVerse(
+                        _verses[_activeVerseIndex],
+                      );
                       final isActiveVersePlaying =
-                          audioProvider.activeVerseKey == activeVerseKey &&
+                          isActiveVerse &&
                           audioProvider.isPlaying;
                       final isActiveVerseLoading =
-                          audioProvider.activeVerseKey == activeVerseKey &&
+                          isActiveVerse &&
                           audioProvider.isLoading;
 
                       if (isActiveVerseLoading) {
@@ -351,10 +368,8 @@ class _PageUnderstandingScreenState extends State<PageUnderstandingScreen> {
         itemBuilder: (context, index) {
           final verse = _verses[index];
           final isActive = index == _activeVerseIndex;
-          final label = VerseRefFormatter.localizeNumbers(
-            verse.verseNumber.toString(),
-            localeName,
-          );
+          // The basmala of Al-Fatihah has no number in Warsh.
+          final label = verse.verseNumber == 0 ? '﷽' : '${verse.verseNumber}';
 
           return Padding(
             padding: const EdgeInsets.only(right: 8),
@@ -415,8 +430,7 @@ class _PageUnderstandingScreenState extends State<PageUnderstandingScreen> {
             itemCount: _verses.length,
             onPageChanged: (index) {
               final nextVerse = _verses[index];
-              final nextHasAsbab = contextProvider.asbabService
-                  .hasOccasionByKey(nextVerse.verseKey);
+              final nextHasAsbab = contextProvider.verseHasOccasion(nextVerse);
               setState(() {
                 _activeVerseIndex = index;
                 _showDetailedTafsir = localeName.startsWith('ar');
@@ -505,9 +519,7 @@ class _PageUnderstandingScreenState extends State<PageUnderstandingScreen> {
   ) {
     final isArabic = localeName.startsWith('ar');
     final surahId = VerseRefFormatter.parse(verse.verseKey).$1;
-    final hasAsbab = contextProvider.asbabService.hasOccasionByKey(
-      verse.verseKey,
-    );
+    final hasAsbab = contextProvider.verseHasOccasion(verse);
 
     // Reconstruct Arabic text
     final arabicText = verse.words.map((w) => w.textUthmani).join(' ').trim();
@@ -544,7 +556,7 @@ class _PageUnderstandingScreenState extends State<PageUnderstandingScreen> {
                     arabicText,
                     textAlign: TextAlign.center,
                     textDirection: TextDirection.rtl,
-                    style: GoogleFonts.amiriQuran(
+                    style: MushafText.style(
                       fontSize: 24,
                       height: 1.8,
                       color: theme.primaryText,

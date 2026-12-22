@@ -834,7 +834,12 @@ class _SessionScreenState extends State<SessionScreen> {
     _totalVersesOnPage = verses.length;
 
     // If carry-over from previous session, start from that verse
-    final startVerse = session.plan?.sabaqStartVerse ?? 1;
+    // The number counts verses on the page, and the page may have fewer after
+    // a change of rewaya.
+    final startVerse = (session.plan?.sabaqStartVerse ?? 1).clamp(
+      1,
+      verses.isEmpty ? 1 : verses.length,
+    );
     _lastVerseLearned = startVerse; // Default to the starting verse
 
     if (!mounted) return;

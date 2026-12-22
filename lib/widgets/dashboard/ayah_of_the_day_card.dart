@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/providers/context_provider.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/services/tafsir_service.dart' show TafsirService;
 import 'package:jawhar/utils/verse_ref_formatter.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
@@ -61,9 +62,12 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
       final translationId = contextProvider.selectedTranslationId;
 
       // 1. Fetch translation via TafsirService (which handles caching & offline bundled fallback)
-      final trans = await TafsirService().getTranslation(
+      final trans = await ContextProvider.loadAll(
         widget.verseKey,
-        translationId: translationId,
+        (key) => TafsirService().getTranslation(
+          key,
+          translationId: translationId,
+        ),
       );
 
       // 2. Check Asbab al-Nuzul data
@@ -160,7 +164,8 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
               widget.arabicText,
               textAlign: TextAlign.right,
               textDirection: TextDirection.rtl,
-              style: GoogleFonts.amiri(
+              style: MushafText.style(
+                plain: true,
                 fontSize: 21,
                 color: theme.primaryText,
                 height: 1.9,

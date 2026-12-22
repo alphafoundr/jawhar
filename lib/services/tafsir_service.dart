@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/services/api_client.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/services/quranenc_service.dart';
 import 'package:jawhar/utils/app_logger.dart';
 
@@ -70,6 +70,10 @@ class TafsirService {
   // Arabic brief tafsir ID — Al-Muyassar (688 chars/verse, concise)
   static const int arabicBriefTafsirId = 16;
 
+  // The same work as 16, listed as a translation. Arabic readers see it in
+  // the translation view.
+  static const int arabicTranslationId = 1014;
+
   // QuranEnc service for concise English tafsir
   final QuranEncService _quranEncService = QuranEncService();
 
@@ -77,37 +81,40 @@ class TafsirService {
   final Map<String, VerseText> _translationCache = {};
   final Map<String, VerseText> _tafsirCache = {};
 
-  // Bundled offline default translations
-  static Map<String, String>? _bundledEnglish;
-  static Map<String, String>? _bundledArabic;
+  /// Texts in the app bundle, by language. They need no network.
+  static final Map<String, Future<Map<String, String>>> _bundled = {};
 
-  /// Loads bundled translations into memory on first access
-  Future<void> _loadBundledTranslations() async {
-    if (_bundledEnglish == null) {
+  static const Map<String, String> _bundledAssets = {
+    // Abdel Haleem. Its terms are under review, see
+    // docs/decisions/2026-12-22-offline-content-sources.md.
+    'en': 'assets/data/translations/en_85.json',
+    // Al-Muyassar, King Fahd Complex, from QuranEnc.com, version 1.0.1.
+    'ar': 'assets/data/translations/ar_moyassar_quranenc_1.0.1.json',
+  };
+
+  static Future<Map<String, String>> _bundle(String language) {
+    return _bundled[language] ??= () async {
       try {
-        final enData = await rootBundle.loadString(
-          'assets/data/translations/en_85.json',
-        );
-        final Map<String, dynamic> enMap = json.decode(enData);
-        _bundledEnglish = enMap.map((k, v) => MapEntry(k, v.toString()));
+        final data = await rootBundle.loadString(_bundledAssets[language]!);
+        return (json.decode(data) as Map<String, dynamic>).cast<String, String>();
       } catch (e) {
-        _bundledEnglish = {}; // fail gracefully
-        AppLogger.info('Tafsir', 'Failed to load bundled EN translation: $e');
+        AppLogger.info('Tafsir', 'Bundled $language text did not load: $e');
+        return const <String, String>{};
       }
-    }
-    if (_bundledArabic == null) {
-      try {
-        final arData = await rootBundle.loadString(
-          'assets/data/translations/ar_16.json',
-        );
-        final Map<String, dynamic> arMap = json.decode(arData);
-        _bundledArabic = arMap.map((k, v) => MapEntry(k, v.toString()));
-      } catch (e) {
-        _bundledArabic = {}; // fail gracefully
-        AppLogger.info('Tafsir', 'Failed to load bundled AR tafsir: $e');
-      }
-    }
+    }();
   }
+
+  /// The language of the bundled text behind a resource id, or null when the
+  /// resource is not in the bundle.
+  static String? _bundledLanguage(int resourceId) => switch (resourceId) {
+    defaultTranslationId => 'en',
+    arabicBriefTafsirId || arabicTranslationId => 'ar',
+    _ => null,
+  };
+
+  /// The meaning of a verse from the app bundle. Never opens a connection.
+  Future<String?> bundledMeaning(String verseKey, String languageCode) async =>
+      (await _bundle(languageCode.startsWith('ar') ? 'ar' : 'en'))[verseKey];
 
   // Cached resource lists
   List<TafsirResource>? _availableTranslations;
@@ -124,9 +131,9 @@ class TafsirService {
     int translationId = defaultTranslationId,
   }) async {
     // 1. Check bundled offline translation
-    if (translationId == defaultTranslationId) {
-      await _loadBundledTranslations();
-      final text = _bundledEnglish?[verseKey];
+    final bundledLanguage = _bundledLanguage(translationId);
+    if (bundledLanguage != null) {
+      final text = await bundledMeaning(verseKey, bundledLanguage);
       if (text != null) {
         return VerseText(
           verseKey: verseKey,
@@ -195,28 +202,20 @@ class TafsirService {
     final results = <String, VerseText>{};
 
     // 1. Check bundled offline translation
-    if (translationId == defaultTranslationId) {
-      await _loadBundledTranslations();
-      if (_bundledEnglish != null && _bundledEnglish!.isNotEmpty) {
-        final pageSegments = quran.getPageData(pageNumber);
-        for (final segment in pageSegments) {
-          final surah = segment['surah'] as int;
-          final start = segment['start'] as int;
-          final end = segment['end'] as int;
-          for (int v = start; v <= end; v++) {
-            final vk = '$surah:$v';
-            final text = _bundledEnglish![vk];
-            if (text != null) {
-              results[vk] = VerseText(
-                verseKey: vk,
-                text: text,
-                resourceId: translationId,
-              );
-            }
-          }
+    final bundledLanguage = _bundledLanguage(translationId);
+    if (bundledLanguage != null) {
+      final texts = await _bundle(bundledLanguage);
+      for (final vk in MushafText.keysOnPage(pageNumber)) {
+        final text = texts[vk];
+        if (text != null) {
+          results[vk] = VerseText(
+            verseKey: vk,
+            text: text,
+            resourceId: translationId,
+          );
         }
-        if (results.isNotEmpty) return results;
       }
+      if (results.isNotEmpty) return results;
     }
 
     try {
@@ -273,7 +272,7 @@ class TafsirService {
 
   /// Fetch **brief** tafsir for a verse, using the hybrid strategy.
   ///
-  /// - **Arabic**: Uses Quran Foundation API (Al-Muyassar, ID 16) — concise
+  /// - **Arabic**: Al-Muyassar from the app bundle, so it works offline
   /// - **English**: Uses QuranEnc API (Al-Mukhtasar) — the QF API has NO
   ///   concise English tafsir (smallest is 14k chars/verse)
   ///
@@ -284,7 +283,7 @@ class TafsirService {
     String locale = 'en',
   }) async {
     if (locale == 'ar') {
-      // Arabic: use Quran Foundation API — Al-Muyassar (ID 16)
+      // Arabic: Al-Muyassar, in the app bundle
       return getTafsir(verseKey, tafsirId: arabicBriefTafsirId);
     } else {
       // English: use QuranEnc API — Al-Mukhtasar
@@ -305,8 +304,7 @@ class TafsirService {
   }) async {
     // 1. Check bundled offline brief Arabic tafsir
     if (tafsirId == arabicBriefTafsirId) {
-      await _loadBundledTranslations();
-      final text = _bundledArabic?[verseKey];
+      final text = await bundledMeaning(verseKey, 'ar');
       if (text != null) {
         return VerseText(verseKey: verseKey, text: text, resourceId: tafsirId);
       }

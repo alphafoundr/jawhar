@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:jawhar/widgets/floating_corner_card.dart';
@@ -10,6 +9,7 @@ import 'package:jawhar/widgets/bottom_dock.dart';
 import 'package:jawhar/widgets/audio_player_bridge.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/providers/audio_provider.dart';
 import 'package:jawhar/providers/bookmark_provider.dart';
 import 'package:jawhar/providers/context_provider.dart';
@@ -19,6 +19,7 @@ import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/providers/werd_provider.dart';
 import 'package:jawhar/screens/reading_screen.dart';
 import 'package:jawhar/services/local_storage_service.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/theme/geist_typography.dart';
 import 'package:jawhar/utils/tablet_layout_math.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
@@ -119,6 +120,24 @@ class _TabletReadingViewState extends State<TabletReadingView> {
     super.dispose();
   }
 
+  /// The page the play button starts: the active one, or the other page of the
+  /// spread when the user selected a verse there.
+  List<Verse> _playVerses(QuranReadingProvider readingProvider) {
+    final active = readingProvider.verses;
+    bool holdsSelection(List<Verse> verses) =>
+        verses.any((v) => v.id == _selectedVerseId);
+    if (_selectedVerseId == null || holdsSelection(active)) return active;
+    final spread = TabletLayoutMath.pageToSpread(readingProvider.activePage);
+    for (final page in [
+      TabletLayoutMath.spreadToRightPage(spread),
+      TabletLayoutMath.spreadToLeftPage(spread),
+    ]) {
+      final verses = readingProvider.getPageVerses(page);
+      if (holdsSelection(verses)) return verses;
+    }
+    return active;
+  }
+
   int _getVersePage(String verseKey) {
     final parts = verseKey.split(':');
     if (parts.length == 2) {
@@ -162,7 +181,7 @@ class _TabletReadingViewState extends State<TabletReadingView> {
       // In tafsir mode, flip pages immediately when the active verse crosses the page boundary
       if (readingProvider.activePage == playingPage) {
         final verses = readingProvider.getPageVerses(playingPage);
-        final index = verses.indexWhere((v) => v.verseKey == verseKey);
+        final index = verses.indexWhere(_audioProvider.isActiveVerse);
         if (index >= 0) {
           _scrollToVerse(index, verseKey);
         }
@@ -206,7 +225,7 @@ class _TabletReadingViewState extends State<TabletReadingView> {
     bool allMeasured = true;
     for (int i = 0; i <= index; i++) {
       if (i >= verses.length) break;
-      if (!_measuredHeights.containsKey(verses[i].verseKey)) {
+      if (!_measuredHeights.containsKey(verses[i].nativeKey)) {
         allMeasured = false;
         break;
       }
@@ -238,10 +257,10 @@ class _TabletReadingViewState extends State<TabletReadingView> {
     double offset = topPadding;
     for (int i = 0; i < index; i++) {
       if (i >= verses.length) break;
-      offset += _measuredHeights[verses[i].verseKey]!;
+      offset += _measuredHeights[verses[i].nativeKey]!;
     }
 
-    final targetHeight = _measuredHeights[verseKey]!;
+    final targetHeight = _measuredHeights[verses[index].nativeKey]!;
     double targetOffset = offset - (viewportHeight / 2) + (targetHeight / 2);
     targetOffset = targetOffset.clamp(0.0, maxScroll);
 
@@ -705,11 +724,16 @@ class _TabletReadingViewState extends State<TabletReadingView> {
     }
 
     final highlightKey = contextProvider.highlightVerseKey;
-    final activeVerseKey = context.watch<AudioProvider>().activeVerseKey;
+    final audio = context.watch<AudioProvider>();
+    final activeVerseKey = audio.activeVerseKey;
 
     final scrollKey = activeVerseKey ?? highlightKey;
     if (scrollKey != null && scrollKey != _lastScrolledVerseKey) {
-      final index = verses.indexWhere((v) => v.verseKey == scrollKey);
+      final index = verses.indexWhere(
+        activeVerseKey != null
+            ? audio.isActiveVerse
+            : (v) => v.coveredKeys.contains(scrollKey),
+      );
       if (index >= 0) {
         _lastScrolledVerseKey = scrollKey;
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -748,10 +772,13 @@ class _TabletReadingViewState extends State<TabletReadingView> {
                 .where((w) => w.charTypeName != 'end')
                 .map((w) => w.textUthmani)
                 .join(' ');
-            final translation = translations[verse.verseKey];
+            final translation = contextProvider.translationFor(
+              verse,
+              pageNumber,
+            );
             final isHighlighted =
-                (activeVerseKey != null && verse.verseKey == activeVerseKey) ||
-                (highlightKey != null && verse.verseKey == highlightKey);
+                audio.isActiveVerse(verse) ||
+                verse.coveredKeys.contains(highlightKey);
 
             return LayoutBuilder(
               builder: (context, constraints) {
@@ -760,8 +787,8 @@ class _TabletReadingViewState extends State<TabletReadingView> {
                   final renderBox = context.findRenderObject() as RenderBox?;
                   if (renderBox != null && renderBox.hasSize) {
                     final height = renderBox.size.height;
-                    if (_measuredHeights[verse.verseKey] != height) {
-                      _measuredHeights[verse.verseKey] = height;
+                    if (_measuredHeights[verse.nativeKey] != height) {
+                      _measuredHeights[verse.nativeKey] = height;
                     }
                   }
                 });
@@ -866,8 +893,9 @@ class _TabletReadingViewState extends State<TabletReadingView> {
                                     ),
                                   ),
                                 ),
-                                if (contextProvider.asbabService
-                                    .hasOccasionByKey(verse.verseKey)) ...[
+                                if (contextProvider.verseHasOccasion(
+                                  verse,
+                                )) ...[
                                   const SizedBox(width: 8),
                                   // Reason button
                                   GestureDetector(
@@ -956,8 +984,8 @@ class _TabletReadingViewState extends State<TabletReadingView> {
                                 ),
                               ),
                               child: Text(
-                                VerseRefFormatter.format(
-                                  verse.verseKey,
+                                VerseRefFormatter.formatVerse(
+                                  verse,
                                   locale: l.localeName,
                                   tier: VerseRefFormat.compact,
                                 ),
@@ -976,7 +1004,7 @@ class _TabletReadingViewState extends State<TabletReadingView> {
                           child: Text(
                             verseText,
                             textAlign: TextAlign.right,
-                            style: GoogleFonts.amiriQuran(
+                            style: MushafText.style(
                               fontSize: theme.quranFontSize,
                               height: theme.quranLineHeight,
                               fontWeight: FontWeight.w400,
@@ -1226,14 +1254,15 @@ class _TabletReadingViewState extends State<TabletReadingView> {
                               .clamp(0.0, 1.0)
                         : 0.0;
 
-                    String playingVerseLabel = l.readingSelectVerse;
-                    if (audioProvider.activeVerseKey != null) {
-                      playingVerseLabel = VerseRefFormatter.format(
-                        audioProvider.activeVerseKey!,
-                        locale: l.localeName,
-                        tier: VerseRefFormat.standard,
-                      );
-                    }
+                    // The title names the verse that plays, or the one that the
+                    // play button starts.
+                    final playingVerseLabel =
+                        audioProvider.pageVerseLabel(
+                          _playVerses(readingProvider),
+                          locale: l.localeName,
+                          selectedVerseId: _selectedVerseId,
+                        ) ??
+                        surahName;
 
                     final isBookmarked = bookmarkProvider.isPageBookmarked(
                       readingProvider.activePage,
@@ -1397,16 +1426,10 @@ class _TabletReadingViewState extends State<TabletReadingView> {
                             onToggleExpand: () => setState(
                               () => isAudioExpanded = !isAudioExpanded,
                             ),
-                            onTogglePlay: () {
-                              if (audioProvider.activeVerseKey == null &&
-                                  readingProvider.verses.isNotEmpty) {
-                                audioProvider.playVerseList(
-                                  readingProvider.verses,
-                                );
-                              } else {
-                                audioProvider.togglePlay();
-                              }
-                            },
+                            onTogglePlay: () => audioProvider.togglePage(
+                              _playVerses(readingProvider),
+                              selectedVerseId: _selectedVerseId,
+                            ),
                             onReciterMenuTapped: _openReciterMenu,
                             onSettingsTapped: _openAudioSettings,
                             onSkipNext: () => audioProvider.skipToNextVerse(),

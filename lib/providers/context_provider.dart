@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:jawhar/models/quran_models.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/services/tafsir_service.dart';
 import 'package:jawhar/services/asbab_nuzul_service.dart';
 
@@ -65,6 +67,36 @@ class ContextProvider extends ChangeNotifier {
     return _pageTranslationCache[pageNumber] ?? {};
   }
 
+  /// The translation of a verse on a page. A Warsh verse can join two Hafs
+  /// verses, and then it gets the translation of both.
+  VerseText? translationFor(Verse verse, int pageNumber) {
+    final page = getPageTranslations(pageNumber);
+    return _join(verse.verseKey, [for (final k in verse.coveredKeys) page[k]]);
+  }
+
+  /// Whether an occasion of revelation is recorded for a verse on a page.
+  bool verseHasOccasion(Verse verse) =>
+      verse.coveredKeys.any(_asbabService.hasOccasionByKey);
+
+  static VerseText? _join(String verseKey, List<VerseText?> parts) {
+    final found = parts.nonNulls.toList();
+    if (found.length < 2) return found.firstOrNull;
+    return VerseText(
+      verseKey: verseKey,
+      text: found.map((t) => t.text).join('\n\n'),
+      resourceId: found.first.resourceId,
+    );
+  }
+
+  /// Load a text for everything the reader sees under one verse key.
+  static Future<VerseText?> loadAll(
+    String verseKey,
+    Future<VerseText?> Function(String key) load,
+  ) async => _join(
+    verseKey,
+    await Future.wait(MushafText.meaningKeys(verseKey).map(load)),
+  );
+
   String? get highlightVerseKey => _highlightVerseKey;
 
   bool get isLoadingTranslation =>
@@ -97,7 +129,7 @@ class ContextProvider extends ChangeNotifier {
     _locale = lang;
 
     if (lang == 'ar') {
-      _selectedTranslationId = 1014; // Tafsir Al-Muyasser (Arabic)
+      _selectedTranslationId = TafsirService.arabicTranslationId;
       _selectedBriefTafsirId = 16; // Muyassar
       _selectedDetailedTafsirId = 14; // Ibn Kathir Arabic
     } else {
@@ -174,10 +206,13 @@ class ContextProvider extends ChangeNotifier {
   /// Load translation for a specific verse.
   Future<void> loadTranslation(String verseKey) async {
     // Check all page caches
+    final keys = MushafText.meaningKeys(verseKey);
     for (final pageCache in _pageTranslationCache.values) {
-      if (pageCache.containsKey(verseKey)) {
+      if (keys.every(pageCache.containsKey)) {
         _activeVerseKey = verseKey;
-        _activeTranslation = pageCache[verseKey];
+        _activeTranslation = _join(verseKey, [
+          for (final k in keys) pageCache[k],
+        ]);
         notifyListeners();
         return;
       }
@@ -189,9 +224,12 @@ class ContextProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await _tafsirService.getTranslation(
+      final result = await loadAll(
         verseKey,
-        translationId: _selectedTranslationId,
+        (key) => _tafsirService.getTranslation(
+          key,
+          translationId: _selectedTranslationId,
+        ),
       );
       // Only update if we're still on the same verse
       if (_activeVerseKey == verseKey) {
@@ -277,7 +315,7 @@ class ContextProvider extends ChangeNotifier {
   /// Load brief tafsir for a verse.
   ///
   /// Uses the hybrid strategy:
-  /// - Arabic → Quran Foundation API (Al-Muyassar, ID 16)
+  /// - Arabic → Al-Muyassar from the app bundle
   /// - English → QuranEnc API (Al-Mukhtasar)
   Future<void> loadBriefTafsir(String verseKey) async {
     _isLoadingBriefTafsir = true;
@@ -286,9 +324,9 @@ class ContextProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await _tafsirService.getBriefTafsir(
+      final result = await loadAll(
         verseKey,
-        locale: _locale,
+        (key) => _tafsirService.getBriefTafsir(key, locale: _locale),
       );
       if (_activeVerseKey == verseKey) {
         _activeBriefTafsir = result;
@@ -312,9 +350,12 @@ class ContextProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await _tafsirService.getTafsir(
+      final result = await loadAll(
         verseKey,
-        tafsirId: _selectedDetailedTafsirId,
+        (key) => _tafsirService.getTafsir(
+          key,
+          tafsirId: _selectedDetailedTafsirId,
+        ),
       );
       if (_activeVerseKey == verseKey) {
         _activeDetailedTafsir = result;
@@ -344,16 +385,14 @@ class ContextProvider extends ChangeNotifier {
       return;
     }
 
-    _activeAsbabNuzul = _asbabService.getOccasionsByKey(verseKey);
-    // Parse verse key to get surah/ayah for the full entry
-    final parts = verseKey.split(':');
-    if (parts.length == 2) {
-      final surah = int.tryParse(parts[0]);
-      final ayah = int.tryParse(parts[1]);
-      if (surah != null && ayah != null) {
-        _activeAsbabEntry = _asbabService.getEntry(surah, ayah);
-      }
-    }
+    final entries = {
+      for (final key in MushafText.meaningKeys(verseKey))
+        ?_asbabService.getEntryByKey(key),
+    };
+    _activeAsbabEntry = entries.firstOrNull;
+    _activeAsbabNuzul = entries.isEmpty
+        ? null
+        : [for (final entry in entries) ...entry.occasions];
     notifyListeners();
   }
 
@@ -414,6 +453,8 @@ class ContextProvider extends ChangeNotifier {
 
   /// Check if a verse has asbab al-nuzul data.
   bool verseHasAsbabNuzul(String verseKey) {
-    return _asbabService.hasOccasionByKey(verseKey);
+    return MushafText.meaningKeys(
+      verseKey,
+    ).any(_asbabService.hasOccasionByKey);
   }
 }

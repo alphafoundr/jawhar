@@ -1,0 +1,191 @@
+import 'package:flutter/painting.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:quran/quran.dart' as quran;
+
+import 'package:jawhar/data/surah_metadata.dart';
+import 'package:jawhar/services/warsh_text_service.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
+
+/// The Quran text, numbers and font of the transmission the reader chose.
+///
+/// Callers name a verse by its Hafs number, which is how the app stores every
+/// verse. In Warsh the answer is every Warsh verse that holds its words.
+/// Screens use this class instead of `quran.getVerse`, so that a Warsh reader
+/// never sees Hafs text. `test/reader_text_rules_test.dart` enforces it.
+class MushafText {
+  MushafText._();
+
+  static final WarshTextService _warsh = WarshTextService();
+
+  static int _rewaya = rewayaHafs;
+
+  /// Set by `QuranReadingProvider` only, after the Warsh mushaf is loaded.
+  static void select(int rewaya) => _rewaya = rewaya;
+
+  static bool get isWarsh => _rewaya == rewayaWarsh && _warsh.isLoaded;
+
+  static String verse(int surah, int ayah) {
+    final range = isWarsh ? _warsh.rangeOf(surah, ayah) : null;
+    if (range == null) return quran.getVerse(surah, ayah);
+    return [
+      for (var a = range.$1; a <= range.$2; a++) _warsh.verse(surah, a)!.text,
+    ].join(' ');
+  }
+
+  /// The number or numbers to show for a Hafs verse: `(6, 7)` for the last
+  /// verse of Al-Fatihah in Warsh, `(0, 0)` for its unnumbered basmala.
+  static (int, int) numbers(int surah, int ayah) =>
+      (isWarsh ? _warsh.rangeOf(surah, ayah) : null) ?? (ayah, ayah);
+
+  /// The number as text, `6-7` when the verse is two verses in Warsh. Empty
+  /// for the unnumbered basmala.
+  static String numberLabel(int surah, int ayah) {
+    final (first, last) = numbers(surah, ayah);
+    if (last == 0) return '';
+    return first == last ? '$first' : '$first-$last';
+  }
+
+  /// The Hafs verses whose meaning belongs with what the reader sees for this
+  /// verse. In Warsh, Al-Baqarah 1 and 2 are one verse, so its meaning is
+  /// that of both.
+  static List<String> meaningKeys(String verseKey) {
+    final parts = verseKey.split(':').map(int.tryParse).toList();
+    if (!isWarsh || parts.length != 2 || parts.contains(null)) {
+      return [verseKey];
+    }
+    final surah = parts[0]!;
+    final range = _warsh.rangeOf(surah, parts[1]!);
+    if (range == null) return [verseKey];
+    final ayahs = <int>{
+      for (var a = range.$1; a <= range.$2; a++)
+        ..._warsh.hafsAyahsOf(surah, a),
+    };
+    return [for (final a in ayahs) '$surah:$a'];
+  }
+
+  /// The text of a verse named by its stored key, or empty for a key that
+  /// names no verse.
+  static String verseByKey(String verseKey) {
+    final parts = verseKey.split(':').map(int.tryParse).toList();
+    if (parts.length != 2) return '';
+    return verseOrEmpty(parts[0], parts[1]);
+  }
+
+  /// [verse] for numbers read from stored data, which may be damaged.
+  static String verseOrEmpty(int? surah, int? ayah) {
+    if (surah == null || surah < 1 || surah > quran.totalSurahCount) return '';
+    if (ayah == null || ayah < 1 || ayah > quran.getVerseCount(surah)) {
+      return '';
+    }
+    return verse(surah, ayah);
+  }
+
+  /// The first and last number to show for several Hafs verses in a row.
+  static (int, int) numberRange(int surah, int first, int last) {
+    final start = numbers(surah, first).$1;
+    final end = numbers(surah, last).$2;
+    return (start < 1 ? 1 : start, end < 1 ? 1 : end);
+  }
+
+  /// Several Hafs verses as running text, each followed by its number sign.
+  /// A Warsh verse that holds two of them appears once.
+  static String passage(int surah, Iterable<int> ayahs) {
+    String sign(int number) =>
+        ' ﴿${VerseRefFormatter.delocalizeNumbers(quran.getVerseEndSymbol(number))}﴾';
+    if (!isWarsh) {
+      return [
+        for (final a in ayahs) quran.getVerse(surah, a) + sign(a),
+      ].join(' ');
+    }
+    final native = <int>{};
+    for (final a in ayahs) {
+      final (first, last) = numbers(surah, a);
+      for (var n = first; n <= last; n++) {
+        native.add(n);
+      }
+    }
+    return [
+      for (final n in native)
+        _warsh.verse(surah, n)!.text + (n == 0 ? '' : sign(n)),
+    ].join(' ');
+  }
+
+  /// A verse with [reach] verses before and after it. `isTarget` marks the
+  /// verse itself.
+  static List<({String text, bool isTarget})> around(
+    int surah,
+    int ayah, {
+    int reach = 2,
+  }) {
+    final (first, last) = numbers(surah, ayah);
+    final count = isWarsh
+        ? _warsh.verseCount(surah)
+        : quran.getVerseCount(surah);
+    final start = first - reach < 1 ? 1 : first - reach;
+    final end = last + reach > count ? count : last + reach;
+    return [
+      for (var n = start; n <= end; n++)
+        (
+          text: isWarsh
+              ? _warsh.verse(surah, n)!.text
+              : quran.getVerse(surah, n),
+          isTarget: n >= first && n <= last,
+        ),
+    ];
+  }
+
+  /// Every Hafs verse with words on a page of the chosen mushaf.
+  static List<String> keysOnPage(int page) {
+    if (isWarsh) {
+      return {
+        for (final v in _warsh.page(page))
+          for (final a in _warsh.hafsAyahsOf(v.surah, v.ayah)) '${v.surah}:$a',
+      }.toList();
+    }
+    return [
+      for (final s in quran.getPageData(page))
+        for (var a = s['start'] as int; a <= (s['end'] as int); a++)
+          '${s['surah']}:$a',
+    ];
+  }
+
+  /// Whether two Hafs verses show some of the same words. In Warsh, Al-Baqarah
+  /// 1 and 2 are one verse, so a card that asks for one after the other would
+  /// show the same text twice.
+  static bool overlap(int surah, int a, int b) {
+    final (firstA, lastA) = numbers(surah, a);
+    final (firstB, lastB) = numbers(surah, b);
+    return firstA <= lastB && firstB <= lastA;
+  }
+
+  /// The style for Quran text. The Warsh text uses marks that only the
+  /// publisher's own font draws. In Hafs, [plain] picks the Amiri font that
+  /// cards and lists use in place of the page font.
+  static TextStyle style({
+    bool plain = false,
+    double? fontSize,
+    double? height,
+    FontWeight? fontWeight,
+    Color? color,
+    Color? backgroundColor,
+  }) {
+    if (isWarsh) {
+      return TextStyle(
+        fontFamily: 'KfgqpcWarsh',
+        fontSize: fontSize,
+        height: height,
+        fontWeight: fontWeight,
+        color: color,
+        backgroundColor: backgroundColor,
+      );
+    }
+    final font = plain ? GoogleFonts.amiri : GoogleFonts.amiriQuran;
+    return font(
+      fontSize: fontSize,
+      height: height,
+      fontWeight: fontWeight,
+      color: color,
+      backgroundColor: backgroundColor,
+    );
+  }
+}

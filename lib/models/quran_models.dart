@@ -1,7 +1,21 @@
 class Verse {
   final int id;
+
+  /// The number to print. In Warsh it is the Warsh number, and 0 for the
+  /// unnumbered basmala of Al-Fatihah.
   final int verseNumber;
+
+  /// `surah:ayah` in Hafs numbering, whatever the reader chose. Progress,
+  /// cards, bookmarks, translations and tafsir all use this key.
   final String verseKey;
+
+  /// `surah:ayah` in the numbering of the page being read. It differs from
+  /// [verseKey] only in Warsh.
+  final String nativeKey;
+
+  /// Every Hafs verse whose words this verse holds. More than one when Warsh
+  /// joins two Hafs verses.
+  final List<String> coveredKeys;
   final int pageNumber;
   final int juzNumber;
   final int hizbNumber;
@@ -17,7 +31,10 @@ class Verse {
     required this.hizbNumber,
     required this.words,
     this.audioUrl,
-  });
+    String? nativeKey,
+    List<String>? coveredKeys,
+  }) : nativeKey = nativeKey ?? verseKey,
+       coveredKeys = coveredKeys ?? [verseKey];
 
   factory Verse.fromJson(Map<String, dynamic> json) {
     return Verse(
@@ -111,6 +128,44 @@ class Reciter {
     this.moshafId,
     this.hasTimingData = true,
   });
+
+  /// The reciter to start with for a rewaya: 1 for Hafs, 2 for Warsh.
+  factory Reciter.defaultFor(int rewaya, {required bool isArabic}) =>
+      rewaya == 2
+      ? Reciter(
+          id: 16,
+          reciterName: isArabic ? 'العيون الكوشي' : 'Al Ayoun Al Koushi',
+          apiSource: ApiSource.mp3Quran,
+          serverUrl: 'https://cdn.mp3quran.net/audio/laayoun-kouchi/r1/',
+          moshafId: 16,
+        )
+      : Reciter(
+          id: 7,
+          reciterName: isArabic
+              ? arabicNamesById[7]!
+              : 'Mishary Rashid Alafasy',
+        );
+
+  /// For the copy of the list that is kept for use without a network.
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': reciterName,
+    'style': style,
+    'source': apiSource.name,
+    'server': serverUrl,
+    'moshaf': moshafId,
+    'timing': hasTimingData,
+  };
+
+  factory Reciter.fromStored(Map<String, dynamic> json) => Reciter(
+    id: json['id'] as int,
+    reciterName: json['name'] as String,
+    style: json['style'] as String?,
+    apiSource: ApiSource.values.byName(json['source'] as String),
+    serverUrl: json['server'] as String?,
+    moshafId: json['moshaf'] as int?,
+    hasTimingData: json['timing'] as bool,
+  );
 
   /// Standard API format: { "id": 7, "reciter_name": "...", "style": "...", "translated_name": { "name": "..." } }
   /// When called with language=ar, translated_name.name contains the Arabic name.

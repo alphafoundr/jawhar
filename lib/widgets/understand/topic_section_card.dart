@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/data/surah_metadata.dart';
 import 'package:jawhar/data/topic_content.dart';
@@ -79,6 +80,16 @@ class _TopicSectionCardState extends State<TopicSectionCard>
     }
   }
 
+  /// The key verses. Two that are one verse in Warsh appear once.
+  List<String> get _shownKeys {
+    final shown = <String>[];
+    for (final key in widget.section.keyVerseKeys) {
+      final joined = MushafText.meaningKeys(key);
+      if (!shown.any(joined.contains)) shown.add(key);
+    }
+    return shown;
+  }
+
   Future<void> _loadTranslations() async {
     if (_isLoadingTranslations || _loadedOnce) return;
     setState(() => _isLoadingTranslations = true);
@@ -87,7 +98,10 @@ class _TopicSectionCardState extends State<TopicSectionCard>
     final translationId = contextProvider.selectedTranslationId;
     final tafsirService = TafsirService();
 
-    for (final key in widget.section.keyVerseKeys) {
+    final keys = {
+      for (final key in _shownKeys) ...MushafText.meaningKeys(key),
+    };
+    for (final key in keys) {
       try {
         final result = await tafsirService.getTranslation(
           key,
@@ -117,6 +131,11 @@ class _TopicSectionCardState extends State<TopicSectionCard>
     final isArabic = l10n.localeName == 'ar';
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final section = widget.section;
+    final (first, last) = MushafText.numberRange(
+      section.surahId,
+      section.startVerse,
+      section.endVerse,
+    );
 
     // Get surah metadata
     final surahInfo = allSurahs[section.surahId - 1];
@@ -186,10 +205,7 @@ class _TopicSectionCardState extends State<TopicSectionCard>
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          l10n.topicVerseRange(
-                            section.startVerse,
-                            section.endVerse,
-                          ),
+                          l10n.topicVerseRange(first, last),
                           style: TextStyle(
                             fontFamily: 'Geist',
                             fontSize: 12,
@@ -265,7 +281,7 @@ class _TopicSectionCardState extends State<TopicSectionCard>
                   const SizedBox(height: 8),
 
                   // Key verses list
-                  ...section.keyVerseKeys.map(
+                  ..._shownKeys.map(
                     (key) => _buildVerseItem(
                       key,
                       primaryColor,
@@ -298,12 +314,14 @@ class _TopicSectionCardState extends State<TopicSectionCard>
     final verseNum = int.parse(parts[1]);
 
     // Arabic text from bundled package (always available offline)
-    final arabicText = quran.getVerse(surahNum, verseNum);
+    final arabicText = MushafText.verse(surahNum, verseNum);
 
     // Translation (loaded async)
-    final translation = _translations[verseKey];
+    final keys = MushafText.meaningKeys(verseKey);
+    final texts = [for (final key in keys) ?_translations[key]];
+    final translation = texts.isEmpty ? null : texts.join('\n\n');
     final isLoading =
-        _isLoadingTranslations && !_translations.containsKey(verseKey);
+        _isLoadingTranslations && !keys.every(_translations.containsKey);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
@@ -337,7 +355,8 @@ class _TopicSectionCardState extends State<TopicSectionCard>
             textDirection: TextDirection.rtl,
             child: Text(
               arabicText,
-              style: GoogleFonts.amiri(
+              style: MushafText.style(
+                plain: true,
                 fontSize: 18,
                 fontWeight: FontWeight.w400,
                 color: primaryColor,

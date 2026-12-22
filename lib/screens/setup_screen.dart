@@ -1,10 +1,10 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:jawhar/providers/locale_provider.dart';
-import 'package:jawhar/providers/quran_reading_provider.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/screens/app_shell.dart';
 import 'package:jawhar/services/auth_service.dart';
@@ -13,6 +13,7 @@ import 'package:jawhar/theme/geist_tokens.dart';
 import 'package:jawhar/theme/geist_typography.dart';
 import 'package:jawhar/widgets/geist_button.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/utils/rewaya_switch.dart';
 
 /// Unified setup screen — Language + Rewaya + Theme in one screen.
 ///
@@ -90,14 +91,13 @@ class _SetupScreenState extends State<SetupScreen>
 
   void _completeSetup() {
     final storage = context.read<LocalStorageService>();
-    final reading = context.read<QuranReadingProvider>();
     final themeProvider = context.read<ThemeProvider>();
 
     // Apply language
     context.read<LocaleProvider>().setLocale(Locale(_selectedLang));
 
     // Apply rewaya
-    reading.setRewaya(_selectedRewaya);
+    unawaited(switchRewaya(context, _selectedRewaya));
 
     // Apply theme (may already be set from live preview)
     themeProvider.setTheme(_selectedTheme);

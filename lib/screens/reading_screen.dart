@@ -18,6 +18,7 @@ import 'package:jawhar/widgets/reading_canvas.dart';
 import 'package:jawhar/providers/bookmark_provider.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
 import 'package:jawhar/utils/app_logger.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/services/tafsir_service.dart';
 
 import 'package:jawhar/widgets/top_nav_bar.dart';
@@ -26,7 +27,6 @@ import 'package:jawhar/providers/locale_provider.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/theme/geist_typography.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:jawhar/screens/tablet_reading_view.dart';
 
 class ReadingScreen extends StatelessWidget {
@@ -56,6 +56,9 @@ class _MobileReadingViewState extends State<MobileReadingView> {
 
   bool isAudioExpanded = false;
   bool isFullScreen = false;
+
+  /// The verse the user selected. The play button starts from it.
+  int? _selectedVerseId;
 
   // PageView for swipe navigation (RTL: page 1 is rightmost)
   late PageController _pageController;
@@ -133,7 +136,7 @@ class _MobileReadingViewState extends State<MobileReadingView> {
     final currentPageVerses = readingProvider.verses;
 
     final isOnCurrentPage = currentPageVerses.any(
-      (v) => v.verseKey == verseKey,
+      (v) => v.coveredKeys.contains(verseKey),
     );
     if (isOnCurrentPage) return;
 
@@ -149,7 +152,7 @@ class _MobileReadingViewState extends State<MobileReadingView> {
     final nextPage = currentPage + 1;
     if (nextPage <= _totalPages) {
       final nextVerses = readingProvider.getPageVerses(nextPage);
-      if (nextVerses.any((v) => v.verseKey == verseKey)) {
+      if (nextVerses.any((v) => v.coveredKeys.contains(verseKey))) {
         _goToPage(nextPage);
         return;
       }
@@ -159,7 +162,7 @@ class _MobileReadingViewState extends State<MobileReadingView> {
     final prevPage = currentPage - 1;
     if (prevPage >= 1) {
       final prevVerses = readingProvider.getPageVerses(prevPage);
-      if (prevVerses.any((v) => v.verseKey == verseKey)) {
+      if (prevVerses.any((v) => v.coveredKeys.contains(verseKey))) {
         _goToPage(prevPage);
         return;
       }
@@ -412,6 +415,9 @@ class _MobileReadingViewState extends State<MobileReadingView> {
                         onCanvasTapped: _toggleFullScreen,
                         readMode: readMode,
                         onTranslateVerse: _switchToTranslationMode,
+                        selectedVerseId: _selectedVerseId,
+                        onVerseSelected: (id) =>
+                            setState(() => _selectedVerseId = id),
                       );
                     },
                   ),
@@ -539,21 +545,22 @@ class _MobileReadingViewState extends State<MobileReadingView> {
                           .clamp(0.0, 1.0)
                     : 0.0;
 
-                String playingVerseLabel = l.readingSelectVerse;
-                if (audioProvider.activeVerseKey != null) {
-                  playingVerseLabel = VerseRefFormatter.format(
-                    audioProvider.activeVerseKey!,
-                    locale: l.localeName,
-                    tier: VerseRefFormat.standard,
-                  );
-                }
+                // The title names the verse that plays, or the one that the
+                // play button starts.
+                final playingVerseLabel =
+                    audioProvider.pageVerseLabel(
+                      readingProvider.verses,
+                      locale: l.localeName,
+                      selectedVerseId: _selectedVerseId,
+                    ) ??
+                    surahName;
                 // Determine if we are currently viewing the page that is playing
                 bool isViewingPlayingPage = true;
                 int? targetPage;
                 if (audioProvider.activeVerseKey != null &&
                     readingProvider.verses.isNotEmpty) {
                   isViewingPlayingPage = readingProvider.verses.any(
-                    (v) => v.verseKey == audioProvider.activeVerseKey,
+                    audioProvider.isActiveVerse,
                   );
 
                   if (!isViewingPlayingPage) {
@@ -602,16 +609,10 @@ class _MobileReadingViewState extends State<MobileReadingView> {
                               onToggleExpand: () => setState(
                                 () => isAudioExpanded = !isAudioExpanded,
                               ),
-                              onTogglePlay: () {
-                                if (audioProvider.activeVerseKey == null &&
-                                    readingProvider.verses.isNotEmpty) {
-                                  audioProvider.playVerseList(
-                                    readingProvider.verses,
-                                  );
-                                } else {
-                                  audioProvider.togglePlay();
-                                }
-                              },
+                              onTogglePlay: () => audioProvider.togglePage(
+                                readingProvider.verses,
+                                selectedVerseId: _selectedVerseId,
+                              ),
                               onReciterMenuTapped: _openReciterMenu,
                               onSettingsTapped: _openAudioSettings,
                               onSkipNext: () => audioProvider.skipToNextVerse(),
@@ -908,6 +909,7 @@ class QuranPageState extends State<QuranPage>
   List<Verse>? _verses;
   bool _isLoading = true;
   int? _localSelectedVerseId;
+  bool _showsWarsh = false;
   late final ScrollController _tafsirScrollController;
   String? _lastScrolledVerseKey;
   final Map<String, double> _measuredHeights = {};
@@ -936,6 +938,7 @@ class QuranPageState extends State<QuranPage>
     final provider = context.read<QuranReadingProvider>();
     final verses = provider.getPageVerses(widget.pageNumber);
     _lastScrolledVerseKey = null;
+    _showsWarsh = MushafText.isWarsh;
     setState(() {
       _verses = verses;
       _isLoading = false;
@@ -983,7 +986,7 @@ class QuranPageState extends State<QuranPage>
     // Check if we have measured the heights of the target verse and all preceding verses
     bool allMeasured = true;
     for (int i = 0; i <= index; i++) {
-      if (!_measuredHeights.containsKey(_verses![i].verseKey)) {
+      if (!_measuredHeights.containsKey(_verses![i].nativeKey)) {
         allMeasured = false;
         break;
       }
@@ -1020,10 +1023,10 @@ class QuranPageState extends State<QuranPage>
 
     double offset = topPadding;
     for (int i = 0; i < index; i++) {
-      offset += _measuredHeights[_verses![i].verseKey]!;
+      offset += _measuredHeights[_verses![i].nativeKey]!;
     }
 
-    final targetHeight = _measuredHeights[verseKey]!;
+    final targetHeight = _measuredHeights[_verses![index].nativeKey]!;
     double targetOffset = offset - (viewportHeight / 2) + (targetHeight / 2);
     targetOffset = targetOffset.clamp(0.0, maxScroll);
 
@@ -1057,6 +1060,20 @@ class QuranPageState extends State<QuranPage>
   Widget build(BuildContext context) {
     super.build(context);
     final theme = context.watch<ThemeProvider>();
+
+    // The page stays alive while the reader changes the rewaya.
+    final showsWarsh = context.select<QuranReadingProvider, bool>(
+      (_) => MushafText.isWarsh,
+    );
+    if (showsWarsh != _showsWarsh) {
+      _showsWarsh = showsWarsh;
+      _verses = context.read<QuranReadingProvider>().getPageVerses(
+        widget.pageNumber,
+      );
+      _localSelectedVerseId = null;
+      _measuredHeights.clear();
+      _lastScrolledVerseKey = null;
+    }
 
     if (_isLoading || _verses == null) {
       return Center(child: CircularProgressIndicator(color: theme.accentColor));
@@ -1235,13 +1252,18 @@ class QuranPageState extends State<QuranPage>
     // Check for highlighted verse to auto-scroll
     final highlightKey = contextProvider.highlightVerseKey;
 
-    final activeVerseKey = context.watch<AudioProvider>().activeVerseKey;
+    final audio = context.watch<AudioProvider>();
+    final activeVerseKey = audio.activeVerseKey;
 
     final scrollKey = activeVerseKey ?? highlightKey;
     if (scrollKey != null &&
         scrollKey != _lastScrolledVerseKey &&
         _verses != null) {
-      final index = _verses!.indexWhere((v) => v.verseKey == scrollKey);
+      final index = _verses!.indexWhere(
+        activeVerseKey != null
+            ? audio.isActiveVerse
+            : (v) => v.coveredKeys.contains(scrollKey),
+      );
       if (index >= 0) {
         _lastScrolledVerseKey = scrollKey;
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1272,10 +1294,13 @@ class QuranPageState extends State<QuranPage>
                 .where((w) => w.charTypeName != 'end')
                 .map((w) => w.textUthmani)
                 .join(' ');
-            final translation = translations[verse.verseKey];
+            final translation = contextProvider.translationFor(
+              verse,
+              widget.pageNumber,
+            );
             final isHighlighted =
-                (activeVerseKey != null && verse.verseKey == activeVerseKey) ||
-                (highlightKey != null && verse.verseKey == highlightKey);
+                audio.isActiveVerse(verse) ||
+                verse.coveredKeys.contains(highlightKey);
 
             return LayoutBuilder(
               builder: (context, constraints) {
@@ -1284,8 +1309,8 @@ class QuranPageState extends State<QuranPage>
                   final renderBox = context.findRenderObject() as RenderBox?;
                   if (renderBox != null && renderBox.hasSize) {
                     final height = renderBox.size.height;
-                    if (_measuredHeights[verse.verseKey] != height) {
-                      _measuredHeights[verse.verseKey] = height;
+                    if (_measuredHeights[verse.nativeKey] != height) {
+                      _measuredHeights[verse.nativeKey] = height;
                     }
                   }
                 });
@@ -1392,8 +1417,9 @@ class QuranPageState extends State<QuranPage>
                                     ),
                                   ),
                                 ),
-                                if (contextProvider.asbabService
-                                    .hasOccasionByKey(verse.verseKey)) ...[
+                                if (contextProvider.verseHasOccasion(
+                                  verse,
+                                )) ...[
                                   const SizedBox(width: 8),
                                   // Reason button
                                   GestureDetector(
@@ -1483,8 +1509,8 @@ class QuranPageState extends State<QuranPage>
                                 ),
                               ),
                               child: Text(
-                                VerseRefFormatter.format(
-                                  verse.verseKey,
+                                VerseRefFormatter.formatVerse(
+                                  verse,
                                   locale: l.localeName,
                                   tier: VerseRefFormat.compact,
                                 ),
@@ -1504,7 +1530,7 @@ class QuranPageState extends State<QuranPage>
                           child: Text(
                             verseText,
                             textAlign: TextAlign.right,
-                            style: GoogleFonts.amiriQuran(
+                            style: MushafText.style(
                               fontSize: theme.quranFontSize,
                               height: theme.quranLineHeight,
                               fontWeight: FontWeight.w400,

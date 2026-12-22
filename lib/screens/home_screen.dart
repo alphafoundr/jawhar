@@ -91,7 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final middleIndex = verses.length ~/ 2;
       final verse = verses[middleIndex];
       setState(() {
-        _ayahText = verse.words.map((w) => w.textUthmani).join(' ');
+        _ayahText = MushafText.verseByKey(verse.verseKey);
         _ayahRef = verse.verseKey;
         _ayahLoading = false;
       });
