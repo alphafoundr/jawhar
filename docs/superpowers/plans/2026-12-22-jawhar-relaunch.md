@@ -123,6 +123,25 @@ back from Figma character by character. It is never typed or generated.
 4. Account deletion from the app to the server, checked end to end against the emulator.
 5. A TestFlight build with the fix, and a five-minute test script for a real iPhone.
 
+### Checks and merges of round 1, in order
+
+The first run is at 2026-12-23 00:05 UTC. Each PR body lists its own commands. A step starts when the
+one above it is green. Steps 2 and 3 may run beside step 1.
+
+1. PR 15, Windows 1.9.0.3: `windows.yml` from `integrate/2026-12-22-windows`. M1 reads the log and
+   the screenshots, then the Control Plane tags `v1.9.0.3-windows`.
+2. PR 24 (signed-out requests), then PR 25 and PR 27 together (long-term review). Neither changes the
+   database. Merging PR 25 deploys jawhar-api and is the first deploy since June: check the Google
+   login step first, then `/health`, then one real plan.
+3. PR 16 (old Vercel origin), PR 17 (Phase 8 status), PR 19 (server packages). PR 16 and PR 19 deploy
+   jawhar-api, one at a time.
+4. After the Windows tag: PR 20 (Flutter 3.50), with the `ci-jawhar` snapshot rebuilt from its branch
+   first.
+5. PR 23 (session, database 9), then M4 (database 10), PR 22 (usage counts, off) and PR 26 (sign-in),
+   each with the new `main` merged in.
+6. TestFlight from an `integrate/` branch that holds PR 26 and the merged iOS lane. Enable `ios.yml`
+   for that run. Khalid then tries Sign in with Apple on a real iPhone.
+
 ### Round 2 additions found in round 1
 
 - M6: the optional plan setup asks which juz the person already knows and stores them through
