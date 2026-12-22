@@ -37,6 +37,7 @@ class _SetupScreenState extends State<SetupScreen>
   // Selections
   late String _selectedLang;
   int _selectedRewaya = 1; // 1 = Hafs, 2 = Warsh
+  bool _riwayaTouched = false;
   late AppTheme _selectedTheme;
 
   late final FirstOpenFlow _flow;
@@ -92,6 +93,11 @@ class _SetupScreenState extends State<SetupScreen>
     super.dispose();
   }
 
+  void _chooseRiwaya(int riwaya) => setState(() {
+    _selectedRewaya = riwaya;
+    _riwayaTouched = true;
+  });
+
   void _setTheme(AppTheme theme) {
     HapticFeedback.lightImpact();
     setState(() => _selectedTheme = theme);
@@ -111,10 +117,17 @@ class _SetupScreenState extends State<SetupScreen>
     return FirstOpenFlow(
       deviceLanguage: deviceLanguage,
       applyLanguage: (code) => locale.setLocale(Locale(code)),
-      applyRiwaya: reading.setRewaya,
+      applyRiwaya: (riwaya) {
+        reading.setRewaya(riwaya);
+        // The provider does not store a value that equals its default.
+        storage.saveRewaya(riwaya);
+      },
       hasProfile: () async => (await db.getAllProfiles()).isNotEmpty,
       createProfile: (profile) async {
         await profiles.createProfile(profile);
+        if (_flow.plan == null) {
+          await storage.saveGeneratedStarter(starterFingerprint(profile));
+        }
         final uid = auth.uid;
         if (uid != null) unawaited(sync.syncProfile(uid, profile));
       },
@@ -124,6 +137,8 @@ class _SetupScreenState extends State<SetupScreen>
         await sync.performInitialSync(uid);
         // Also when the flow stopped waiting: Today then shows the profile.
         await profiles.refresh();
+        final riwaya = storage.savedRewaya;
+        if (riwaya != null) reading.setRewaya(riwaya);
         return sync.status == SyncStatus.synced;
       },
       markComplete: storage.setOnboardingComplete,
@@ -137,9 +152,8 @@ class _SetupScreenState extends State<SetupScreen>
 
     // Apply theme (may already be set from live preview)
     context.read<ThemeProvider>().setTheme(_selectedTheme);
-    _flow
-      ..chooseLanguage(_selectedLang)
-      ..chooseRiwaya(_selectedRewaya);
+    _flow.chooseLanguage(_selectedLang);
+    if (_riwayaTouched) _flow.chooseRiwaya(_selectedRewaya);
     await _flow.finish(
       signedIn: signedIn,
       accountName: signedIn ? context.read<AuthService>().displayName : null,
@@ -303,7 +317,7 @@ class _SetupScreenState extends State<SetupScreen>
                           isSelected: _selectedRewaya == 1,
                           onTap: () {
                             HapticFeedback.lightImpact();
-                            setState(() => _selectedRewaya = 1);
+                            _chooseRiwaya(1);
                           },
                           theme: theme,
                         ),
@@ -314,7 +328,7 @@ class _SetupScreenState extends State<SetupScreen>
                           isSelected: _selectedRewaya == 2,
                           onTap: () {
                             HapticFeedback.lightImpact();
-                            setState(() => _selectedRewaya = 2);
+                            _chooseRiwaya(2);
                           },
                           theme: theme,
                         ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:jawhar/models/hifz_models.dart';
@@ -72,6 +73,7 @@ class FirstOpenFlow extends ChangeNotifier {
   FirstOpenStep _step = FirstOpenStep.language;
   String _language;
   int _riwaya = hafs;
+  bool _riwayaChosen = false;
   FirstOpenPlan? _plan;
   Future<void>? _finishing;
   bool _disposed = false;
@@ -91,6 +93,7 @@ class FirstOpenFlow extends ChangeNotifier {
   void chooseRiwaya(int value) {
     if (_finishing != null) return;
     _riwaya = value == warsh ? warsh : hafs;
+    _riwayaChosen = true;
     _notify();
   }
 
@@ -109,6 +112,7 @@ class FirstOpenFlow extends ChangeNotifier {
         applyLanguage(_language);
         _step = FirstOpenStep.riwaya;
       case FirstOpenStep.riwaya:
+        _riwayaChosen = true;
         applyRiwaya(_riwaya);
         _step = FirstOpenStep.plan;
       case FirstOpenStep.plan:
@@ -139,7 +143,8 @@ class FirstOpenFlow extends ChangeNotifier {
   Future<void> _finish({required bool signedIn, String? accountName}) async {
     _notify();
     applyLanguage(_language);
-    applyRiwaya(_riwaya);
+    // A riwaya nobody touched must not hide the one the account has.
+    if (_riwayaChosen || !signedIn) applyRiwaya(_riwaya);
 
     try {
       // Someone who returns on a new phone has a profile in the cloud. A
@@ -198,3 +203,8 @@ class FirstOpenFlow extends ChangeNotifier {
     super.dispose();
   }
 }
+
+/// A profile as text, to tell later whether the person changed it. Which
+/// profile is active is not part of it.
+String starterFingerprint(MemoryProfile profile) =>
+    jsonEncode(profile.toMap()..remove('isActive'));

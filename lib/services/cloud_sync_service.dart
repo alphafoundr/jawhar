@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:jawhar/models/hifz_models.dart';
 import 'package:jawhar/models/flashcard_models.dart';
+import 'package:jawhar/services/cloud_settings.dart';
+import 'package:jawhar/services/first_open_flow.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
 import 'package:jawhar/services/local_storage_service.dart';
 import 'package:jawhar/services/write_path_store.dart';
@@ -30,7 +33,31 @@ class CloudSyncService extends ChangeNotifier {
   DateTime? _lastSyncTime;
   String? _lastError;
   bool _syncOperationActive = false;
+  bool _settingsChangedDuringSync = false;
   bool _disposed = false;
+
+  final ValueNotifier<int> _localDataChanged = ValueNotifier(0);
+
+  /// Fires when a sync changed bookmarks, settings or profiles on this device.
+  /// Whoever keeps a copy in memory reads it again.
+  Listenable get localDataChanged => _localDataChanged;
+
+  /// Set from the sign-in until the first merge succeeds. While it is set,
+  /// a push would replace the account's data with a device that has not seen
+  /// it, so the pushes below run the merge instead.
+  static String mergePendingKey(String uid) => 'sync.mergePending.$uid';
+
+  /// Set when a profile was edited and the edit has not reached the cloud.
+  static String _profileEditedKey(String id) => 'sync.profileEdited.$id';
+
+  Future<bool> _isMergePending(String uid) async =>
+      (await SharedPreferences.getInstance()).getBool(mergePendingKey(uid)) ??
+      false;
+
+  Future<void> noteProfileEdited(String profileId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_profileEditedKey(profileId), true);
+  }
 
   SyncStatus get status => _status;
   DateTime? get lastSyncTime => _lastSyncTime;
@@ -62,14 +89,19 @@ class CloudSyncService extends ChangeNotifier {
   // INITIAL SYNC (First Login)
   // ════════════════════════════════════════════
 
-  /// Perform initial sync when user signs in for the first time on this device.
+  /// Joins this device with the account after a sign-in.
   ///
-  /// Strategy:
-  /// 1. Check if cloud data exists
-  /// 2. If yes: pull cloud → populate local SQLite (cloud wins)
-  /// 3. If no: push local SQLite → Firestore
-  /// 4. If both exist: cloud wins for profile/settings, merge progress
+  /// Settings are merged first, always with [mergeCloudSettings]. Then:
+  /// 1. Cloud profile, and nothing or an untouched starter here: the cloud
+  ///    profile becomes the active one. The starter keeps its row.
+  /// 2. No cloud profile: this device is pushed.
+  /// 3. Both: progress is merged and pushed.
+  ///
+  /// Each step can run again. If it stops half-way, [mergePendingKey] stays
+  /// set and the next push starts it over.
   Future<void> performInitialSync(String uid) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(mergePendingKey(uid), true);
     if (_syncGated) {
       AppLogger.warn('Sync', '[SYNC] initial sync skipped: update required');
       return;
@@ -80,47 +112,41 @@ class CloudSyncService extends ChangeNotifier {
     _lastError = null;
 
     try {
-      AppLogger.info('Sync', '[SYNC] Starting initial sync for $uid');
+      AppLogger.info('Sync', '[SYNC] Starting initial sync');
+      await _mergeSettings(uid);
 
-      // Check if cloud profile exists
-      final cloudProfile = await _userDoc(uid).get();
-      final hasCloudData = cloudProfile.exists;
-
-      // Check if local profile exists
+      // From the server: a cached "not found" would push over real data.
+      final cloudDoc = await _userDoc(
+        uid,
+      ).get(const GetOptions(source: Source.server));
+      final cloudProfile = _readProfile(cloudDoc);
       final localProfile = await _db.getActiveProfile();
-      // A starter profile that was never used does not count. It has its own
-      // id, so merging it would leave it active and hide the cloud profile of
-      // someone who skipped the sign-in on a new phone and signed in later.
-      final hasLocalData =
-          localProfile != null &&
-          !(hasCloudData && await _isUnusedStarter(localProfile, cloudProfile));
 
-      if (hasCloudData && !hasLocalData) {
-        // New device: pull everything from cloud
-        AppLogger.info(
-          'Sync',
-          '[SYNC] New device detected — pulling from cloud',
-        );
-        await _pullAllFromCloud(uid);
-      } else if (!hasCloudData && hasLocalData) {
-        // First login ever: push local data to cloud
-        AppLogger.info(
-          'Sync',
-          '[SYNC] First login — pushing local data to cloud',
-        );
+      if (cloudProfile != null &&
+          (localProfile == null ||
+              await _isUntouchedStarter(localProfile, cloudProfile.id))) {
+        AppLogger.info('Sync', '[SYNC] Pulling the cloud profile');
+        await _pullAllFromCloud(uid, cloudProfile);
+      } else if (localProfile != null && !cloudDoc.exists) {
+        AppLogger.info('Sync', '[SYNC] First login, pushing local data');
+        // Pages can exist without a profile document. Take them in first, so
+        // that the push does not lower them.
+        await _pullProgress(uid, localProfile.id);
         await _pushAllToCloud(uid, localProfile);
-      } else if (hasCloudData && hasLocalData) {
-        // Both exist: merge strategy
-        AppLogger.info(
-          'Sync',
-          '[SYNC] Both local and cloud data exist — merging',
-        );
-        await _mergeData(uid, localProfile);
+      } else if (localProfile != null) {
+        AppLogger.info('Sync', '[SYNC] Merging local and cloud data');
+        await _mergeData(uid, localProfile, cloudProfile);
+      } else if (cloudDoc.exists) {
+        throw const FormatException('unreadable cloud profile');
       } else {
-        // No data anywhere — fresh user
         AppLogger.info('Sync', '[SYNC] No data found locally or in cloud');
       }
 
+      if (_settingsChangedDuringSync) {
+        _settingsChangedDuringSync = false;
+        await _writeSettings(uid);
+      }
+      await prefs.remove(mergePendingKey(uid));
       _lastSyncTime = DateTime.now();
       _setStatus(SyncStatus.synced);
       AppLogger.info('Sync', '[SYNC] Initial sync complete');
@@ -130,20 +156,51 @@ class CloudSyncService extends ChangeNotifier {
       _setStatus(SyncStatus.error);
     } finally {
       _syncOperationActive = false;
+      _localDataChanged.value++;
     }
   }
 
-  /// Whether [local] is a profile without any memorisation, on a device that
-  /// has never seen the account's own profile.
-  Future<bool> _isUnusedStarter(
-    MemoryProfile local,
-    DocumentSnapshot cloudProfile,
-  ) async {
-    final cloudId = (cloudProfile.data() as Map<String, dynamic>?)?['id'];
-    if (cloudId == null) return false;
+  /// Merges the account's settings into this device and pushes the result.
+  Future<void> _mergeSettings(String uid) async {
+    final prefs = await SharedPreferences.getInstance();
+    final doc = await _userDoc(uid)
+        .collection('meta')
+        .doc('settings')
+        .get(const GetOptions(source: Source.server));
+    final cloud = doc.data();
+    if (cloud != null) {
+      final pushedAt = cloud['updatedAt'];
+      mergeCloudSettings(
+        prefs,
+        cloud,
+        pushedAt: pushedAt is Timestamp ? pushedAt.toDate() : null,
+      );
+      // At once, so that an open screen does not write its old list back.
+      _localDataChanged.value++;
+    }
+    await _writeSettings(uid);
+  }
+
+  MemoryProfile? _readProfile(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>?;
+    if (data == null) return null;
+    try {
+      return MemoryProfile.fromMap(data);
+    } catch (e) {
+      AppLogger.warn('Sync', '[SYNC] Cloud profile parse error: $e');
+      return null;
+    }
+  }
+
+  /// Whether [local] is the starter exactly as the first open generated it,
+  /// without any use, on a device that has never seen the account's profile.
+  Future<bool> _isUntouchedStarter(MemoryProfile local, String cloudId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final generated = LocalStorageService(prefs).generatedStarter;
+    if (generated != starterFingerprint(local)) return false;
     final profiles = await _db.getAllProfiles();
     if (profiles.any((p) => p.id == cloudId)) return false;
-    return !await _db.hasMemorization(local.id);
+    return !await _db.hasUse(local.id);
   }
 
   /// Manual full sync with retry — pushes everything to cloud.
@@ -152,6 +209,7 @@ class CloudSyncService extends ChangeNotifier {
       AppLogger.warn('Sync', '[SYNC] full sync skipped: update required');
       return;
     }
+    if (await _isMergePending(uid)) return performInitialSync(uid);
     if (_syncOperationActive) return;
     _syncOperationActive = true;
     _setStatus(SyncStatus.syncing);
@@ -232,6 +290,7 @@ class CloudSyncService extends ChangeNotifier {
   Future<void> syncProfile(String uid, MemoryProfile profile) async {
     if (_syncGated) return;
     try {
+      if (await _isMergePending(uid)) return performInitialSync(uid);
       await _writeProfile(uid, profile);
       AppLogger.info('Sync', '[SYNC] Profile pushed');
     } catch (e) {
@@ -243,6 +302,10 @@ class CloudSyncService extends ChangeNotifier {
   Future<void> syncSettings(String uid) async {
     if (_syncGated) return;
     try {
+      if (await _isMergePending(uid)) {
+        if (_syncOperationActive) _settingsChangedDuringSync = true;
+        return performInitialSync(uid);
+      }
       await _writeSettings(uid);
       AppLogger.info('Sync', '[SYNC] Settings pushed');
     } catch (e) {
@@ -258,6 +321,7 @@ class CloudSyncService extends ChangeNotifier {
   ) async {
     if (_syncGated) return;
     try {
+      if (await _isMergePending(uid)) return performInitialSync(uid);
       await _userDoc(uid).collection('progress').doc('$pageNumber').set({
         ...progressData,
         'updatedAt': FieldValue.serverTimestamp(),
@@ -297,39 +361,28 @@ class CloudSyncService extends ChangeNotifier {
   Future<void> syncStreak(String uid, StreakData streak) async {
     if (_syncGated) return;
     try {
+      if (await _isMergePending(uid)) return performInitialSync(uid);
       await _writeStreak(uid, streak);
     } catch (e) {
       _recordBackgroundError('Streak push', e);
     }
   }
 
-  Future<void> _writeProfile(String uid, MemoryProfile profile) {
-    return _userDoc(uid).set({
+  Future<void> _writeProfile(String uid, MemoryProfile profile) async {
+    await _userDoc(uid).set({
       ...profile.toMap(),
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_profileEditedKey(profile.id));
   }
 
   Future<void> _writeSettings(String uid) async {
     final prefs = await SharedPreferences.getInstance();
-    final storage = LocalStorageService(prefs);
-    final settings = <String, dynamic>{
-      'rewaya': storage.savedRewaya,
-      'readingMode': storage.savedReadingMode,
-      'centerLock': storage.savedCenterLock,
-      'autoScrollSpeed': storage.savedAutoScrollSpeed,
-      'lastReadPage': prefs.getInt('last_read_page'),
-      'lastReadSurah': prefs.getString('last_read_surah'),
-      'lastReadVerseKey': prefs.getString('last_read_verse_key'),
-      'onboardingComplete': storage.hasCompletedOnboarding,
-      'bookmarks': storage.getBookmarks(),
-      'bookmarkCollections': storage.getCollections(),
-      'werdConfig': prefs.getString('werd_config'),
+    await _userDoc(uid).collection('meta').doc('settings').set({
+      ...settingsForCloud(prefs),
       'updatedAt': FieldValue.serverTimestamp(),
-    };
-    await _userDoc(
-      uid,
-    ).collection('meta').doc('settings').set(settings, SetOptions(merge: true));
+    }, SetOptions(merge: true));
   }
 
   Future<void> _writeStreak(String uid, StreakData streak) {
@@ -350,108 +403,84 @@ class CloudSyncService extends ChangeNotifier {
   // PULL: Cloud → Local
   // ════════════════════════════════════════════
 
-  /// Pull all data from Firestore and populate local SQLite.
-  Future<void> _pullAllFromCloud(String uid) async {
-    // 1. Pull profile
-    final profileDoc = await _userDoc(uid).get();
-    if (profileDoc.exists) {
-      final data = profileDoc.data() as Map<String, dynamic>;
-      // Remove Firestore-specific fields
-      data.remove('updatedAt');
-      final profile = MemoryProfile.fromMap(data);
-      await _db.createProfile(profile);
-      AppLogger.info('Sync', '[SYNC] Profile pulled from cloud');
-    }
+  /// Brings the account's data to a device that has none. The profile comes
+  /// last, so a pull that stops half-way is seen as not done and runs again.
+  Future<void> _pullAllFromCloud(String uid, MemoryProfile profile) async {
+    await _pullProgress(uid, profile.id);
+    await _pullSessions(uid);
+    await _pullPlans(uid);
 
-    // 2. Pull settings
-    final settingsDoc = await _userDoc(
-      uid,
-    ).collection('meta').doc('settings').get();
-    if (settingsDoc.exists) {
-      final data = settingsDoc.data()!;
-      final prefs = await SharedPreferences.getInstance();
-      final storage = LocalStorageService(prefs);
-
-      if (data['rewaya'] != null) storage.saveRewaya(data['rewaya'] as int);
-      if (data['readingMode'] != null) {
-        storage.saveReadingMode(data['readingMode'] as String);
-      }
-      if (data['centerLock'] != null) {
-        storage.saveCenterLock(data['centerLock'] as bool);
-      }
-      if (data['autoScrollSpeed'] != null) {
-        storage.saveAutoScrollSpeed(
-          (data['autoScrollSpeed'] as num).toDouble(),
-        );
-      }
-      if (data['bookmarks'] != null) {
-        storage.saveBookmarks(data['bookmarks'] as String);
-      }
-      if (data['bookmarkCollections'] != null) {
-        storage.saveCollections(data['bookmarkCollections'] as String);
-      }
-      if (data['werdConfig'] != null) {
-        prefs.setString('werd_config', data['werdConfig'] as String);
-      }
-      if (data['onboardingComplete'] == true) {
-        storage.setOnboardingComplete();
-      }
-      if (data['lastReadPage'] != null) {
-        storage.saveLastRead(
-          page: data['lastReadPage'] as int,
-          surahName: data['lastReadSurah'] as String? ?? '',
-          verseKey: data['lastReadVerseKey'] as String?,
-        );
-      }
-      AppLogger.info('Sync', '[SYNC] Settings pulled from cloud');
-    }
-
-    // 3. Pull streak
     final streakDoc = await _userDoc(
       uid,
     ).collection('meta').doc('streak').get();
-    if (streakDoc.exists) {
-      final data = streakDoc.data()!;
-      final db = await _db.database;
-      final profileDoc2 = await _userDoc(uid).get();
-      if (profileDoc2.exists) {
-        final profileId = (profileDoc2.data() as Map<String, dynamic>)['id'];
-        await db.insert('streak_data', {
-          'profileId': profileId,
-          'totalActiveDays': data['totalActiveDays'] ?? 0,
-          'lastActiveDate': data['lastActiveDate'],
-        });
-      }
-      AppLogger.info('Sync', '[SYNC] Streak pulled from cloud');
-    }
+    await _db.restoreProfile(
+      profile,
+      activate: true,
+      streak: _readStreak(streakDoc.data()),
+    );
+  }
 
-    // 4. Pull page progress
-    final progressSnap = await _userDoc(uid).collection('progress').get();
-    for (final doc in progressSnap.docs) {
-      final data = doc.data();
-      data.remove('updatedAt');
-      final db = await _db.database;
+  StreakData _readStreak(Map<String, dynamic>? data) {
+    final days = data?['totalActiveDays'];
+    final last = data?['lastActiveDate'];
+    return StreakData(
+      totalActiveDays: days is int ? days : 0,
+      lastActiveDate: last is String ? DateTime.tryParse(last) : null,
+    );
+  }
+
+  /// Merges the account's page progress into the profile each page belongs
+  /// to: the higher status and the higher review count win.
+  Future<void> _pullProgress(String uid, String cloudProfileId) async {
+    final snap = await _userDoc(uid).collection('progress').get();
+    final db = await _db.database;
+    for (final doc in snap.docs) {
+      final PageProgress cloud;
       try {
-        // Validate/normalize through the model before persisting locally.
-        final progress = PageProgress.fromMap(data);
-        await db.insert(
-          'page_progress',
-          progress.toMap(),
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        final data = doc.data();
+        cloud = PageProgress.fromMap({
+          ...data,
+          'pageNumber': data['pageNumber'] ?? int.parse(doc.id),
+          'profileId': data['profileId'] ?? cloudProfileId,
+        });
       } catch (e) {
         AppLogger.warn(
           'Sync',
           '[SYNC] Skipping malformed progress record ${doc.id}: $e',
         );
+        continue;
       }
+      await db.transaction((txn) async {
+        const where = 'pageNumber = ? AND profileId = ?';
+        final whereArgs = [cloud.pageNumber, cloud.profileId];
+        final rows = await txn.query(
+          'page_progress',
+          where: where,
+          whereArgs: whereArgs,
+        );
+        if (rows.isEmpty) {
+          await txn.insert('page_progress', cloud.toMap());
+          return;
+        }
+        final local = PageProgress.fromMap(rows.first);
+        await txn.update(
+          'page_progress',
+          {
+            'status': max(cloud.status.index, local.status.index),
+            'reviewCount': max(cloud.reviewCount, local.reviewCount),
+            'memorizedAt': (cloud.memorizedAt ?? local.memorizedAt)
+                ?.toIso8601String(),
+          },
+          where: where,
+          whereArgs: whereArgs,
+        );
+      });
     }
-    AppLogger.info(
-      'Sync',
-      '[SYNC] Pulled ${progressSnap.docs.length} progress records',
-    );
+    AppLogger.info('Sync', '[SYNC] Pulled ${snap.docs.length} progress records');
+  }
 
-    // 5. Pull session history
+  /// Adds the account's sessions that this device does not have.
+  Future<void> _pullSessions(String uid) async {
     final sessionsSnap = await _userDoc(uid).collection('sessions').get();
     for (final doc in sessionsSnap.docs) {
       final data = doc.data();
@@ -475,8 +504,10 @@ class CloudSyncService extends ChangeNotifier {
       'Sync',
       '[SYNC] Pulled ${sessionsSnap.docs.length} session records',
     );
+  }
 
-    // 6. Pull daily plans
+  /// Adds the account's daily plans that this device does not have.
+  Future<void> _pullPlans(String uid) async {
     final plansSnap = await _userDoc(uid).collection('plans').get();
     for (final doc in plansSnap.docs) {
       final data = doc.data();
@@ -605,112 +636,44 @@ class CloudSyncService extends ChangeNotifier {
     }
   }
 
-  /// Merge local and cloud data.
-  ///
-  /// Strategy: cloud wins for profile/settings, merge progress additively.
-  Future<void> _mergeData(String uid, MemoryProfile localProfile) async {
-    // Pull profile from cloud (cloud wins)
-    final cloudProfileDoc = await _userDoc(uid).get();
-    if (cloudProfileDoc.exists) {
-      final cloudData = cloudProfileDoc.data() as Map<String, dynamic>;
-      cloudData.remove('updatedAt');
-      try {
-        final cloudProfile = MemoryProfile.fromMap(cloudData);
-        // Update local with cloud profile
-        await _db.updateProfile(cloudProfile);
-        AppLogger.info('Sync', '[SYNC] Profile merged (cloud wins)');
-      } catch (e) {
-        AppLogger.info(
-          'Sync',
-          '[SYNC] Cloud profile parse error, keeping local: $e',
-        );
-        // If cloud data is corrupted, push local
-        await _writeProfile(uid, localProfile);
-      }
-    }
-
-    // Pull settings (cloud wins)
-    final cloudSettings = await _userDoc(
-      uid,
-    ).collection('meta').doc('settings').get();
-    if (cloudSettings.exists) {
-      // Apply cloud settings locally
-      final data = cloudSettings.data()!;
-      final prefs = await SharedPreferences.getInstance();
-      final storage = LocalStorageService(prefs);
-      if (data['rewaya'] != null) storage.saveRewaya(data['rewaya'] as int);
-      if (data['bookmarks'] != null) {
-        storage.saveBookmarks(data['bookmarks'] as String);
-      }
-      if (data['bookmarkCollections'] != null) {
-        storage.saveCollections(data['bookmarkCollections'] as String);
-      }
-      AppLogger.info('Sync', '[SYNC] Settings merged (cloud wins)');
-    } else {
-      // No cloud settings — push local
-      await _writeSettings(uid);
-    }
-
-    // Merge progress: higher status wins, sum review counts
-    final cloudProgress = await _userDoc(uid).collection('progress').get();
-    final db = await _db.database;
-
-    for (final doc in cloudProgress.docs) {
-      final cloudData = doc.data();
-      final pageNum = int.tryParse(doc.id);
-      if (pageNum == null) continue;
-
-      final localRows = await db.query(
-        'page_progress',
-        where: 'pageNumber = ? AND profileId = ?',
-        whereArgs: [pageNum, localProfile.id],
-      );
-
-      if (localRows.isEmpty) {
-        // Cloud has it, local doesn't — insert
-        cloudData.remove('updatedAt');
-        await db.insert(
-          'page_progress',
-          cloudData,
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+  /// Merges a device and an account that both have a profile. Settings are
+  /// already merged. [cloudProfile] is null when it could not be read.
+  Future<void> _mergeData(
+    String uid,
+    MemoryProfile local,
+    MemoryProfile? cloudProfile,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final ownerId = cloudProfile?.id ?? local.id;
+    if (cloudProfile == null) {
+      await _writeProfile(uid, local);
+    } else if (cloudProfile.id == local.id) {
+      if (prefs.getBool(_profileEditedKey(local.id)) ?? false) {
+        // Edited here since the last push, so this side is the newer one.
+        await _writeProfile(uid, local);
       } else {
-        // Both have it — take higher status, max review count
-        final local = localRows.first;
-        final cloudStatus = cloudData['status'] as int? ?? 0;
-        final localStatus = local['status'] as int? ?? 0;
-        final cloudReviews = cloudData['reviewCount'] as int? ?? 0;
-        final localReviews = local['reviewCount'] as int? ?? 0;
-
-        final merged = {
-          ...local,
-          'status': cloudStatus > localStatus ? cloudStatus : localStatus,
-          'reviewCount': cloudReviews > localReviews
-              ? cloudReviews
-              : localReviews,
-          'memorizedAt': cloudData['memorizedAt'] ?? local['memorizedAt'],
-        };
-
-        await db.update(
-          'page_progress',
-          merged,
-          where: 'pageNumber = ? AND profileId = ?',
-          whereArgs: [pageNum, localProfile.id],
-        );
+        await _db.updateProfile(cloudProfile.copyWith(isActive: true));
+      }
+    } else {
+      // Two real profiles. Keep both, and leave the one in use active.
+      final known = await _db.getAllProfiles();
+      if (!known.any((p) => p.id == cloudProfile.id)) {
+        await _db.restoreProfile(cloudProfile, activate: false);
       }
     }
-    AppLogger.info(
-      'Sync',
-      '[SYNC] Progress merged (${cloudProgress.docs.length} cloud records)',
-    );
 
-    // Push merged local progress back to cloud
-    final allProgress = await db.query(
+    await _pullProgress(uid, ownerId);
+    await _pullSessions(uid);
+
+    // The account has one document per page, so only the pages of its own
+    // profile go back. Another profile's page would replace them.
+    final db = await _db.database;
+    final progress = await db.query(
       'page_progress',
       where: 'profileId = ?',
-      whereArgs: [localProfile.id],
+      whereArgs: [ownerId],
     );
-    for (final row in allProgress) {
+    for (final row in progress) {
       await _userDoc(
         uid,
       ).collection('progress').doc('${row['pageNumber']}').set({
@@ -719,37 +682,36 @@ class CloudSyncService extends ChangeNotifier {
       }, SetOptions(merge: true));
     }
 
-    // Push local sessions that cloud might not have
-    final localSessions = await db.query(
+    // Sessions have their own ids, so every profile's can go.
+    final sessions = await db.query(
       'session_history',
       where: 'profileId = ?',
-      whereArgs: [localProfile.id],
+      whereArgs: [local.id],
     );
-    for (final row in localSessions) {
+    for (final row in sessions) {
       await _userDoc(uid).collection('sessions').doc(row['id'] as String).set({
         ...row,
         'createdAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
     }
 
-    // Streak: take max
-    final localStreak = await _db.getStreak(localProfile.id);
-    final cloudStreak = await _userDoc(
+    if (ownerId != local.id) return;
+    final here = await _db.getStreak(local.id);
+    final streakDoc = await _userDoc(
       uid,
     ).collection('meta').doc('streak').get();
-    if (cloudStreak.exists) {
-      final cloudDays = cloudStreak.data()!['totalActiveDays'] as int? ?? 0;
-      final maxDays = localStreak.totalActiveDays > cloudDays
-          ? localStreak.totalActiveDays
-          : cloudDays;
-      final mergedStreak = StreakData(
-        totalActiveDays: maxDays,
-        lastActiveDate: localStreak.lastActiveDate,
-      );
-      await _writeStreak(uid, mergedStreak);
-    } else {
-      await _writeStreak(uid, localStreak);
-    }
+    final there = _readStreak(streakDoc.data());
+    final dates = [
+      ?here.lastActiveDate,
+      ?there.lastActiveDate,
+    ]..sort();
+    await _writeStreak(
+      uid,
+      StreakData(
+        totalActiveDays: max(here.totalActiveDays, there.totalActiveDays),
+        lastActiveDate: dates.lastOrNull,
+      ),
+    );
   }
 
   /// Push a single flashcard update.
@@ -782,6 +744,7 @@ class CloudSyncService extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _localDataChanged.dispose();
     super.dispose();
   }
 

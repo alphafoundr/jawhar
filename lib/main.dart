@@ -116,6 +116,10 @@ Future<void> _bootstrap() async {
 
   // Initialize auth service
   final authService = AuthService();
+  // Before `init`, which may finish a web sign-in. Until the first merge, no
+  // push may replace what the account already has.
+  authService.onSignedIn = (uid) =>
+      prefs.setBool(CloudSyncService.mergePendingKey(uid), true);
   authService.init();
 
   // Per-user sync flags + the §5 force-update gate. The build number feeds
@@ -166,6 +170,7 @@ Future<void> _bootstrap() async {
       await outboxService.clearForUid(uid);
       await writePathStore.clearBackfillMarkerFor(uid);
       await writePathStore.setPathFor(uid, WritePathStore.legacy);
+      await prefs.remove(CloudSyncService.mergePendingKey(uid));
     },
     deleteLogin: authService.deleteLogin,
     signOut: authService.signOut,
@@ -386,7 +391,10 @@ Future<void> _bootstrap() async {
                 ),
               ),
               ChangeNotifierProvider(
-                create: (_) => WerdProvider(storageService),
+                create: (_) => WerdProvider(
+                  storageService,
+                  storageChanged: cloudSyncService.localDataChanged,
+                ),
               ),
               ChangeNotifierProvider(create: (_) => LocaleProvider(prefs)),
               ChangeNotifierProvider(create: (_) => UpdateProvider()),

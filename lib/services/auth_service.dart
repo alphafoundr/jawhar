@@ -70,6 +70,14 @@ class AuthService extends ChangeNotifier {
           defaultTargetPlatform == TargetPlatform.macOS ||
           defaultTargetPlatform == TargetPlatform.linux);
 
+  /// Called with the uid after each new sign-in, not when the app restarts
+  /// with someone signed in.
+  void Function(String uid)? onSignedIn;
+
+  void _noteSignIn(User? user) {
+    if (user != null) onSignedIn?.call(user.uid);
+  }
+
   /// Initialize — listen for auth state changes and resolve web redirects.
   void init() {
     _user = _auth.currentUser;
@@ -82,7 +90,8 @@ class AuthService extends ChangeNotifier {
       // when the user returns to the app from the Google login page.
       Future(() async {
         try {
-          await _auth.getRedirectResult();
+          final result = await _auth.getRedirectResult();
+          _noteSignIn(result.user);
         } catch (e) {
           AppLogger.info('Auth', '[AUTH] Redirect result error: $e');
         }
@@ -157,7 +166,8 @@ class AuthService extends ChangeNotifier {
       accessToken: tokens['accessToken'],
     );
 
-    await _auth.signInWithCredential(credential);
+    final signedIn = await _auth.signInWithCredential(credential);
+    _noteSignIn(signedIn.user);
 
     _isLoading = false;
     notifyListeners();
@@ -199,7 +209,8 @@ class AuthService extends ChangeNotifier {
       idToken: googleAuth.idToken,
     );
 
-    await _auth.signInWithCredential(credential);
+    final signedIn = await _auth.signInWithCredential(credential);
+    _noteSignIn(signedIn.user);
 
     _isLoading = false;
     notifyListeners();
@@ -229,6 +240,7 @@ class AuthService extends ChangeNotifier {
           'apple.com',
         ).credential(idToken: idToken, rawNonce: rawNonce);
         final signedIn = await _auth.signInWithCredential(credential);
+        _noteSignIn(signedIn.user);
         return signedIn.user?.displayName;
       },
       saveName: (name) async {

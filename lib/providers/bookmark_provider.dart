@@ -36,6 +36,7 @@ class BookmarkProvider extends ChangeNotifier {
 
   BookmarkProvider(this._storage, this._auth, this._sync) {
     _load();
+    _sync.localDataChanged.addListener(reload);
   }
 
   bool _disposed = false;
@@ -47,6 +48,7 @@ class BookmarkProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _sync.localDataChanged.removeListener(reload);
     _highlightTimer?.cancel();
     super.dispose();
   }
@@ -195,6 +197,7 @@ class BookmarkProvider extends ChangeNotifier {
     final idx = _bookmarks.indexWhere((b) => b.id == bookmarkId);
     if (idx == -1) return;
     _bookmarks[idx] = _bookmarks[idx].copyWith(
+      updatedAt: DateTime.now(),
       note: note,
       clearNote: note == null || note.isEmpty,
     );
@@ -207,6 +210,7 @@ class BookmarkProvider extends ChangeNotifier {
     final idx = _bookmarks.indexWhere((b) => b.id == bookmarkId);
     if (idx == -1) return;
     _bookmarks[idx] = _bookmarks[idx].copyWith(
+      updatedAt: DateTime.now(),
       colorIndex: colorIndex,
       clearColor: colorIndex == null,
       clearCustomColor: true,
@@ -220,6 +224,7 @@ class BookmarkProvider extends ChangeNotifier {
     final idx = _bookmarks.indexWhere((b) => b.id == bookmarkId);
     if (idx == -1) return;
     _bookmarks[idx] = _bookmarks[idx].copyWith(
+      updatedAt: DateTime.now(),
       customColor: argb,
       clearCustomColor: argb == null,
       clearColor: true,
@@ -233,6 +238,7 @@ class BookmarkProvider extends ChangeNotifier {
     final idx = _bookmarks.indexWhere((b) => b.id == bookmarkId);
     if (idx == -1) return;
     _bookmarks[idx] = _bookmarks[idx].copyWith(
+      updatedAt: DateTime.now(),
       collectionId: collectionId,
       clearCollection: collectionId == null,
     );
@@ -258,7 +264,10 @@ class BookmarkProvider extends ChangeNotifier {
   void renameCollection(String id, String newName) {
     final idx = _collections.indexWhere((c) => c.id == id);
     if (idx == -1) return;
-    _collections[idx] = _collections[idx].copyWith(name: newName);
+    _collections[idx] = _collections[idx].copyWith(
+      name: newName,
+      updatedAt: DateTime.now(),
+    );
     _saveCollections();
     notifyListeners();
   }
@@ -268,7 +277,10 @@ class BookmarkProvider extends ChangeNotifier {
     // Un-assign bookmarks from the deleted collection
     for (int i = 0; i < _bookmarks.length; i++) {
       if (_bookmarks[i].collectionId == id) {
-        _bookmarks[i] = _bookmarks[i].copyWith(clearCollection: true);
+        _bookmarks[i] = _bookmarks[i].copyWith(
+          clearCollection: true,
+          updatedAt: DateTime.now(),
+        );
       }
     }
     _save();
@@ -326,7 +338,8 @@ class BookmarkProvider extends ChangeNotifier {
 
   // ── Persistence ──
 
-  /// Reads the bookmarks again, after the device data was erased.
+  /// Reads the bookmarks again, after a sync or an erase changed them. Without
+  /// it, the next edit would write the old list back.
   void reload() {
     _load();
     _safeNotify();

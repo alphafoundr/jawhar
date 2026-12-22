@@ -32,6 +32,7 @@ class LocalStorageService {
     if (verseKey != null) _prefs.setString(_keyLastVerseKey, verseKey);
     _prefs.setInt(_keyLastTimestamp, DateTime.now().millisecondsSinceEpoch);
     _prefs.setBool(_keyHasReadingHistory, true);
+    _prefs.remove('last_read_date_estimated');
   }
 
   /// Returns the last read position, or null if none saved.
@@ -173,6 +174,15 @@ class LocalStorageService {
       _prefs.setString(_keyBookmarkCollections, json);
 
   String? getCollections() => _prefs.getString(_keyBookmarkCollections);
+
+  // ── Starter profile ──
+
+  /// The starter profile exactly as the first open generated it, or null when
+  /// the person chose something in it.
+  String? get generatedStarter => _prefs.getString('starter_profile');
+
+  Future<void> saveGeneratedStarter(String json) =>
+      _prefs.setString('starter_profile', json);
 
   // ── Erase ──
 

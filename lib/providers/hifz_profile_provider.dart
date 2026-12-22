@@ -30,8 +30,11 @@ class HifzProfileProvider extends ChangeNotifier {
     this._sync, {
     WritePathStore? writePathStore,
   }) : _writePathStore = writePathStore {
+    _sync.localDataChanged.addListener(_onLocalDataChanged);
     unawaited(_init());
   }
+
+  void _onLocalDataChanged() => unawaited(refresh());
 
   bool _isCurrent(int generation) => !_disposed && generation == _profileGen;
 
@@ -126,6 +129,7 @@ class HifzProfileProvider extends ChangeNotifier {
   /// Update the active profile's settings.
   Future<void> updateProfile(MemoryProfile updatedProfile) async {
     final generation = ++_profileGen;
+    await _sync.noteProfileEdited(updatedProfile.id);
     await _db.updateProfile(updatedProfile);
     if (!_isCurrent(generation)) return;
     final profiles = await _db.getAllProfiles();
@@ -221,6 +225,7 @@ class HifzProfileProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _sync.localDataChanged.removeListener(_onLocalDataChanged);
     _profileGen++;
     super.dispose();
   }

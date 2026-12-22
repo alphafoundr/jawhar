@@ -133,11 +133,9 @@ void main() {
           startDate: DateTime(2026),
         ),
       );
-      expect(await dbService.hasMemorization('p1'), isFalse);
       await dbService.savePageProgress(
         const PageProgress(pageNumber: 582, profileId: 'p1'),
       );
-      expect(await dbService.hasMemorization('p1'), isTrue);
       await db.insert('mutashabihat_groups', {
         'group_id': 'g1',
         'source_verse_key': '2:1',

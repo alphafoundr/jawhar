@@ -1038,19 +1038,37 @@ class HifzDatabaseService {
     );
   }
 
-  /// Whether a profile has any page progress, session or flashcard. A daily
-  /// plan does not count, because opening Today creates one.
-  Future<bool> hasMemorization(String profileId) async {
+  /// Whether the person did anything under a profile. A daily plan counts only
+  /// when a part of it is done, because opening Today creates one. Any row in
+  /// a table added later counts.
+  Future<bool> hasUse(String profileId) async {
     final db = await database;
-    for (final (table, column) in const [
-      ('page_progress', 'profileId'),
-      ('session_history', 'profileId'),
-      ('flashcards', 'profile_id'),
-    ]) {
+    for (final table in await _userTables(db)) {
+      if (table == 'profiles') continue;
+      final info = await db.rawQuery('PRAGMA table_info($table)');
+      final columns = info.map((row) => row['name']).toSet();
+      final String owner;
+      if (columns.contains('profileId')) {
+        owner = 'profileId';
+      } else if (columns.contains('profile_id')) {
+        owner = 'profile_id';
+      } else {
+        continue;
+      }
+      final use = switch (table) {
+        'streak_data' => ' AND totalActiveDays > 0',
+        // Opening Today makes cards. Only a reviewed one is the person's.
+        'flashcards' =>
+          ' AND id IN (SELECT card_id FROM flashcard_reviews)',
+        'daily_plans' =>
+          ' AND (isCompleted = 1 OR sabaqDoneOffline = 1 '
+              'OR sabqiDoneOffline = 1 OR manzilDoneOffline = 1)',
+        _ => '',
+      };
       final rows = await db.query(
         table,
-        columns: [column],
-        where: '$column = ?',
+        columns: [owner],
+        where: '$owner = ?$use',
         whereArgs: [profileId],
         limit: 1,
       );
@@ -1059,26 +1077,59 @@ class HifzDatabaseService {
     return false;
   }
 
+  /// Adds the account's profile to this device in one transaction. Other
+  /// profiles keep their rows, and are switched off when [activate] is true.
+  Future<void> restoreProfile(
+    MemoryProfile profile, {
+    required bool activate,
+    StreakData streak = const StreakData(),
+  }) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      if (activate) await txn.update('profiles', {'isActive': 0});
+      final row = {...profile.toMap(), 'isActive': activate ? 1 : 0};
+      final updated = await txn.update(
+        'profiles',
+        row,
+        where: 'id = ?',
+        whereArgs: [profile.id],
+      );
+      if (updated == 0) await txn.insert('profiles', row);
+      await txn.insert('streak_data', {
+        'profileId': profile.id,
+        'totalActiveDays': streak.totalActiveDays,
+        'lastActiveDate': streak.lastActiveDate?.toIso8601String(),
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    });
+  }
+
+  /// Every table that holds something the person did: all of them except the
+  /// bundled mutashabihat list.
+  Future<List<String>> _userTables(DatabaseExecutor db) async {
+    final rows = await db.query(
+      'sqlite_master',
+      columns: ['name'],
+      where: "type = 'table'",
+    );
+    return [
+      for (final row in rows)
+        if (row['name'] case final String name
+            when !name.startsWith('sqlite_') &&
+                name != 'android_metadata' &&
+                name != 'mutashabihat_groups')
+          name,
+    ];
+  }
+
   /// Erases everything the person did on this device, in one transaction.
   ///
-  /// It empties every table except the bundled mutashabihat list, so a table
-  /// added later is erased without a change here. The list itself carries the
-  /// person's mastery marks, which go back to zero.
+  /// It empties every table of [_userTables], so a table added later is erased
+  /// without a change here. The bundled list carries the person's mastery
+  /// marks, which go back to zero.
   Future<void> eraseUserData() async {
     final db = await database;
     await db.transaction((txn) async {
-      final tables = await txn.query(
-        'sqlite_master',
-        columns: ['name'],
-        where: "type = 'table'",
-      );
-      for (final row in tables) {
-        final table = row['name'] as String;
-        if (table.startsWith('sqlite_') ||
-            table == 'android_metadata' ||
-            table == 'mutashabihat_groups') {
-          continue;
-        }
+      for (final table in await _userTables(txn)) {
         await txn.delete(table);
       }
       await txn.update('mutashabihat_groups', {'user_status': 0});
