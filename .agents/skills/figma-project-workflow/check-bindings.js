@@ -55,6 +55,7 @@ async function checkBindings(frame, manifest) {
   const minLibraryInstances = typeof manifest.minLibraryInstances === 'number' ? manifest.minLibraryInstances : 0;
   const exceptions = manifest.exceptions || [];
   const variableCache = new Map();
+  const pixelNamed = new Map();
   const findings = [];
   const libraryComponentsUsed = new Set();
   let instanceCount = 0;
@@ -74,6 +75,9 @@ async function checkBindings(frame, manifest) {
     }
     const v = variableCache.get(alias.id);
     if (!v?.remote || !variables.has(v.key)) flag(node, field, 'Use the published variable key');
+    // A token named after a pixel value (spacing/px-9, size/px-12-5) is a raw value under a
+    // token name. It passes the binding check, so it is reported on its own list.
+    if (v?.name && /(?:^|\/)px-\d/.test(v.name)) pixelNamed.set(v.name, (pixelNamed.get(v.name) || 0) + 1);
   }
 
   if (frame.type === 'PAGE' || manifest.checkPageCanvas) {
@@ -220,6 +224,7 @@ async function checkBindings(frame, manifest) {
     instanceCount,
     uniqueLibraryComponents: [...libraryComponentsUsed].sort(),
     findings,
+    pixelNamedVariables: [...pixelNamed].map(([name, uses]) => ({ name, uses })).sort((x, y) => y.uses - x.uses),
     passed: checked > 0 && findings.length === 0,
   };
 }

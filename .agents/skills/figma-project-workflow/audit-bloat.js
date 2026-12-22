@@ -1,4 +1,15 @@
 // Run inside use_figma (or the Alphafoundr Figma Ops plugin) to detect file bloat and misplaced pages.
+function countDescendants(node) {
+  let count = 0;
+  const stack = 'children' in node && Array.isArray(node.children) ? [...node.children] : [];
+  while (stack.length) {
+    const n = stack.pop();
+    count++;
+    if ('children' in n && Array.isArray(n.children)) for (const c of n.children) stack.push(c);
+  }
+  return count;
+}
+
 async function auditBloat(options = {}) {
   const pageWarnThreshold = options.pageWarnThreshold ?? 15000;
   const fileWarnThreshold = options.fileWarnThreshold ?? 80000;
@@ -11,15 +22,23 @@ async function auditBloat(options = {}) {
   let totalLayers = 0;
 
   for (const page of figma.root.children) {
+    // Authored layers are the ones a person or agent placed. An instance counts as one
+    // authored layer; the layers inside it come from its main component and are counted
+    // separately as inherited, so a page of library instances is not reported as bloated.
     let layers = 0;
+    let inherited = 0;
     let instances = 0;
     let components = 0;
     const stack = [...(page.children || [])];
     while (stack.length) {
       const n = stack.pop();
       layers++;
-      if (n.type === 'INSTANCE') instances++;
       if (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET') components++;
+      if (n.type === 'INSTANCE') {
+        instances++;
+        inherited += countDescendants(n);
+        continue;
+      }
       if ('children' in n && Array.isArray(n.children)) {
         for (const c of n.children) stack.push(c);
       }
@@ -30,6 +49,7 @@ async function auditBloat(options = {}) {
       name: page.name,
       topLevelCount: (page.children || []).length,
       layers,
+      inherited,
       instances,
       components,
     };

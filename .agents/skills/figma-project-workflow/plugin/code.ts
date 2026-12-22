@@ -52,26 +52,32 @@ async function normalizePages(currentPageOnly: boolean) {
 async function auditBloat() {
   await figma.loadAllPagesAsync();
   const suspect = /\b(archive|old|backup|deprecated|copy|exploration|explorations|wip|scratch|drafts?)\b/i;
-  const pages: Array<{ id: string; name: string; layers: number; instances: number; components: number }> = [];
+  const pages: Array<{ id: string; name: string; layers: number; inherited: number; instances: number; components: number }> = [];
   const flags: Array<{ id: string; name: string; reason: string }> = [];
   let totalLayers = 0;
 
   for (const page of figma.root.children) {
+    // Authored layers only: an instance counts once, its internals count as inherited.
     let layers = 0;
+    let inherited = 0;
     let instances = 0;
     let components = 0;
     const stack: SceneNode[] = [...page.children];
     while (stack.length) {
       const n = stack.pop()!;
       layers++;
-      if (n.type === 'INSTANCE') instances++;
       if (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET') components++;
+      if (n.type === 'INSTANCE') {
+        instances++;
+        inherited += n.findAll(() => true).length;
+        continue;
+      }
       if ('children' in n) {
         for (const c of n.children) stack.push(c);
       }
     }
     totalLayers += layers;
-    pages.push({ id: page.id, name: page.name, layers, instances, components });
+    pages.push({ id: page.id, name: page.name, layers, inherited, instances, components });
     if (layers >= 15000) flags.push({ id: page.id, name: page.name, reason: `${layers.toLocaleString()} layers (over 15k budget)` });
     if (suspect.test(page.name)) flags.push({ id: page.id, name: page.name, reason: 'Archive or exploration page name' });
   }
@@ -159,6 +165,7 @@ async function auditBindings(rawManifest: string) {
   const checkEffects = Boolean(manifest.checkEffects || manifest.effectStyleKeys?.length);
 
   const varCache = new Map<string, Variable | null>();
+  const pixelNamed = new Map<string, number>();
   const findings: Array<{ id: string; name: string; field: string; reason: string }> = [];
   let checked = 0;
   let nodes = 0;
@@ -176,6 +183,8 @@ async function auditBindings(rawManifest: string) {
     if (!v?.remote || !variables.has(v.key)) {
       findings.push({ id: node.id, name: node.name, field, reason: 'Use published library variable' });
     }
+    // A token named after a pixel value is a raw value under a token name.
+    if (v?.name && /(?:^|\/)px-\d/.test(v.name)) pixelNamed.set(v.name, (pixelNamed.get(v.name) || 0) + 1);
   }
 
   const roots: BaseNode[] = figma.currentPage.selection.length
@@ -296,6 +305,7 @@ async function auditBindings(rawManifest: string) {
     passed: checked > 0 && findings.length === 0,
     findings: findings.slice(0, 200),
     totalFindings: findings.length,
+    pixelNamedVariables: [...pixelNamed].map(([name, uses]) => ({ name, uses })).sort((x, y) => y.uses - x.uses),
   };
 }
 
