@@ -36,12 +36,12 @@ Open for Control Plane decisions since Stage C began: merges, jawhar-api deploys
 
 | Thread | Module | Model | Database version | Thread id |
 |---|---|---|---|---|
-| M1 | Platform and release health | Opus 5.6 medium | none | filled at launch |
-| M2 | Design system and key screens in Figma | Sonnet 5.6 high | none | filled at launch |
-| M3 | Today and the session, engine | Opus 5.6 medium | 9 | filled at launch |
-| M4 | Mushaf and listening, offline data | Opus 5.6 medium | 10 | filled at launch |
-| M5 | Progress and measurement, engine and endpoint | Opus 5.6 medium | 11 | filled at launch |
-| M6 | Onboarding, account and sign-in | Opus 5.6 medium | none | filled at launch |
+| M1 | Platform and release health | Opus 5.6 medium | none | `mcp:launch:527e0591…` |
+| M2 | Design system and key screens in Figma | Sonnet 5.6 high | none | `mcp:launch:452ef8f2…` |
+| M3 | Today and the session, engine | Opus 5.6 medium | 9 | `mcp:launch:2a3b2244…` |
+| M4 | Mushaf and listening, offline data | Opus 5.6 medium | 10 | `mcp:launch:e3f53dd2…` |
+| M5 | Progress and measurement, engine and endpoint | Opus 5.6 medium | 11 | `mcp:launch:7218a027…` |
+| M6 | Onboarding, account and sign-in | Opus 5.6 medium | none | `mcp:launch:14119805…` |
 | M7 | Stores and website | starts in round 2 | none | |
 
 The local database is at version 8. A thread uses only its own number. No app release is cut from
