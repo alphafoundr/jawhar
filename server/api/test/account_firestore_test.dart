@@ -192,10 +192,9 @@ void main() {
     test(
         'a subcollection larger than one backend list page (>300 docs) is '
         'deleted COMPLETELY — not just the first page', () async {
-      // google_cloud_firestore 0.5.2's listDocuments() issues ONE
-      // ListDocumentsRequest and never follows nextPageToken; production
-      // caps a page at ~300 documents. deleteTree's delete-then-relist
-      // loop must therefore drain every page — a months-of-history facts
+      // Production caps a list page at ~300 documents, and
+      // google_cloud_firestore 0.5.2 returned only the first page. deleteTree
+      // must drain every page on any version — a months-of-history facts
       // log is exactly this shape, and a partial delete behind a 200
       // would orphan the remainder forever once the auth user is gone.
       const factCount = 350;
