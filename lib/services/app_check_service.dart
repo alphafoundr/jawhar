@@ -36,9 +36,9 @@ class AppCheckService {
     if (!isSupportedPlatform || _activated) return;
     try {
       await FirebaseAppCheck.instance.activate(
-        androidProvider: kReleaseMode
-            ? AndroidProvider.playIntegrity
-            : AndroidProvider.debug,
+        providerAndroid: kReleaseMode
+            ? const AndroidPlayIntegrityProvider()
+            : const AndroidDebugProvider(),
       );
       _activated = true;
       AppLogger.info(
