@@ -137,7 +137,8 @@ one above it is green. Steps 2 and 3 may run beside step 1.
    jawhar-api, one at a time.
 4. After the Windows tag: PR 20 (Flutter 3.50), with the `ci-jawhar` snapshot rebuilt from its branch
    first.
-5. PR 23 (session, database 9), then M4 (database 10), PR 22 (usage counts, off) and PR 26 (sign-in),
+5. PR 23 (session, database 9), then M4 (database 10), PR 22 (usage counts, off), PR 26 (sign-in) and
+   the profile guard stacked on it,
    each with the new `main` merged in.
 6. TestFlight from an `integrate/` branch that holds PR 26 and the merged iOS lane. Enable `ios.yml`
    for that run. Khalid then tries Sign in with Apple on a real iPhone.
