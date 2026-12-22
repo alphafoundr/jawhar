@@ -163,6 +163,9 @@ one above it is green. Steps 2 and 3 may run beside step 1.
   riwaya until restart.
 - M2 and M6: show which profile is saved on this device only (`HifzProfileProvider.isDeviceOnly`, text
   `profileDeviceOnly`). No screen says so yet.
+- M2: Today for a new user (PR 34) opens on "Set up a plan", but plan setup is optional and PR 26 gives
+  every new user a starter plan. Redraw it with the starter portion and "Begin today's session", and
+  setup as a smaller row below.
 - M3: add an optional `notes` to `VerseMeaning` when PR 23 is resumed. M4 then fills it, and the session
   opens the notes on a tap. Until then the notes follow the translation as plain text (PR 31).
 - Database numbers 10 and 11 are not used. The next migration after M3's 9 takes 10.

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "project": "Jawhar",
-  "updatedAt": "2026-12-22T10:57:29.214Z",
+  "updatedAt": "2026-12-22T11:16:33.133Z",
   "pageCanvasHex": "#1E1E1E",
   "files": {
     "app": "TpjkbwQH3b4DMi5AgE8G2h",
@@ -12,9 +12,9 @@
     "designSystem": "1RtgvABH48SE0smsaHi8sG"
   },
   "counts": {
-    "variables": 224,
-    "components": 319,
-    "componentSetsAndSingles": 85,
+    "variables": 227,
+    "components": 338,
+    "componentSetsAndSingles": 88,
     "paintStyles": 0,
     "textStyles": 16,
     "effectStyles": 0
@@ -28,6 +28,7 @@
     "4811cd0b8abf862992e1f6cd47afade0ba32a3f0",
     "f2c1fb6b4663f8c057aa9444653c6842b05752fd",
     "c56ed3ae40b074de9c651e453d9eaa6019c2f26e",
+    "30d7738b25cd599f1f64a12cc1d3878cc039ed36",
     "a330288b4e0ffce647072ba5d450408006bb50df",
     "20011558ae1b28c82dae6fda83a2e0ac6ccaf52e",
     "3b64d12433193cb19adbed7d2405a3b227d46c7b",
@@ -74,6 +75,8 @@
     "4c12292a0eb603c89979cd27834c0a46777dd3ae",
     "febd8d6b8683c08fe337c808cf1cb8d8ad25c61b",
     "308d2551213a7fa2951c6f630cad7377165591b7",
+    "524806c602c2f2113a450152bacf7097f44e9490",
+    "585344ee9a5a10c2e038c3a74a82e78aaa612fef",
     "80c4f6fa4aa028d8cbcea276198942ac37980895",
     "b4320295f3640e9954efa129c83fca32dce1c6db",
     "ef91d63efde9a4098ba7db887e945b8d65895d34",
@@ -248,11 +251,15 @@
   "componentKeys": [
     "41f39671b605fcb8216d5bbd6bd14f45dd991816",
     "87e0a694249d41a4cc7374227943827c0abb7eba",
+    "36b85c6b9f56ea95b315da440927960da7911568",
     "468ec276b9c6090ad5ea0080d500282f06939c09",
     "d24f8d4819798fe637d0806313e67cf243a84723",
+    "226d80d272466b376d605a0813763be56ba70f96",
     "c11cd857fa5bed1fb59610513418f3ff9208d089",
+    "ac994560ebfb28a87855a8d7b9949c2695595989",
     "a683038699c837019753512baf75e7a269e863e3",
     "2c76da509e5addbba98ccd1ec4346e8b3e796d08",
+    "63f2ed79a378e391564f56a486fc1c31f4ab55c8",
     "3e607686a3bbdce8a55894adb80df69f6e6be126",
     "67780262fc2c3a89afad21d05969140d9915c7ff",
     "bf6b960b9cb683bfd8e39c9e5a6235db39465d1c",
@@ -309,6 +316,14 @@
     "ff2b0ae62cccfca60ce82088cc8282dce45cbb5f",
     "338142ca6002254c7c7e2d59aa5b84abecbab432",
     "65ec1b6152be24ed6e9ee11c6f69e354c9d4204b",
+    "cbb4c165155833b2e4d911b374bbe6d2111845cd",
+    "00d5eb83d71dbcf4229988d32501f541526b0803",
+    "74387bf88faeac6f72861cb271d473cc6f1c8e0f",
+    "24c8e90211ce13b518535d2c88c6b622746061c3",
+    "ea9b3272580ef0943c356371551013726c211a7d",
+    "50059133561904d1df956d04821d074f94b60310",
+    "4293a8918d30d35c022b2bdb4a32023f6b6dee4c",
+    "8add4720f0fb1dbdf7c602878fa592c8d23eecea",
     "168c10c0bce2bf19fecd89343878166e68ee7c91",
     "3f177f5839bea9d4ca71bf6987efb8d52e9ed53a",
     "562241163d8ee11f11d1cc76d92a4830a53576d7",
@@ -373,6 +388,7 @@
     "ac71d1ae914a81ebe7317b4c677fc68821845adc",
     "d107eca32d1724e138f7e1b21b493f722c49cf27",
     "361386dd35ae1973322a35699a3cf689ee2ff282",
+    "c052558690762b49d2c3203a6060d6cf4975755b",
     "5d913fdeabb668fcdb0d433e27afc863fa5d1189",
     "552f30f54f5ff992658f040ccf62cc39fe153855",
     "05f4c83173d14308da4e0587377d22b06959a1bb",
@@ -535,7 +551,11 @@
     "6a281e7d084c31153d774d3601406072e7002797",
     "b709298d4d48c2a9a12f5c6c5a0fcca4ea83de35",
     "d0f7d5792d980379f46ae184f722c7557e67c4cd",
+    "0079963a77b70e3807be7f1328fd98436a265897",
+    "ae8bed68ad66c71631370178064b7c1c5637ae84",
     "a23fbf871e93249479a8358053f28e55959a0e7b",
+    "f18e87b2b237f307c661a67564cbd0712bdc14da",
+    "02fc26ad370592bd7284006bc41b0f87c874c118",
     "45b5e70c8ac3872d2f8663ab6ba1127aeb71f0e2",
     "fd819277906e617b19f334e5198644b1edc23657",
     "a9c198d4992a30bbdd4715dfe81b751b5a817b0a",
@@ -562,9 +582,11 @@
     "d32b818ff7128a75ceacba27558e69251d35eca5",
     "9c65f5ff00cc18cb972b01f87759a8ce2c4b2a1d",
     "389cbe2c59f397a2b6d827c0ca28d853583d80bf",
+    "f5b8705dba9a6a5b2eed28d63c7460ad229ce3ce",
     "e96602f2e85459e8178147048620c47619e5281d",
+    "0ba73ce7417f2ad79c5fdc65036a3a0ae7410ed3",
     "ad7dcc20e7cba7d106a4772026c02b1242efe887",
-    "e7629fa7d72edb6a78bed1c9edb44eb33f21dc2d"
+    "473d1c799386c1d1cbc5c82eba6068c5709db2cf"
   ],
   "paintStyleKeys": [],
   "textStyleKeys": [
@@ -716,6 +738,12 @@
     {
       "key": "c56ed3ae40b074de9c651e453d9eaa6019c2f26e",
       "name": "background/scrim",
+      "type": "COLOR",
+      "collection": "Colour"
+    },
+    {
+      "key": "30d7738b25cd599f1f64a12cc1d3878cc039ed36",
+      "name": "background/scrim-soft",
       "type": "COLOR",
       "collection": "Colour"
     },
@@ -992,6 +1020,18 @@
     {
       "key": "308d2551213a7fa2951c6f630cad7377165591b7",
       "name": "color/grey/1000",
+      "type": "COLOR",
+      "collection": "Primitives"
+    },
+    {
+      "key": "524806c602c2f2113a450152bacf7097f44e9490",
+      "name": "color/grey/1000-a12",
+      "type": "COLOR",
+      "collection": "Primitives"
+    },
+    {
+      "key": "585344ee9a5a10c2e038c3a74a82e78aaa612fef",
+      "name": "color/grey/1000-a32",
       "type": "COLOR",
       "collection": "Primitives"
     },
@@ -2023,10 +2063,26 @@
       "type": "COMPONENT_SET",
       "key": "41f39671b605fcb8216d5bbd6bd14f45dd991816",
       "id": "4:427",
-      "width": 1266,
+      "width": 2094,
       "height": 218,
-      "variantCount": 6,
+      "variantCount": 10,
       "sampleVariants": [
+        {
+          "name": "Direction=RTL, State=Unavailable",
+          "key": "63f2ed79a378e391564f56a486fc1c31f4ab55c8"
+        },
+        {
+          "name": "Direction=RTL, State=Loading",
+          "key": "ac994560ebfb28a87855a8d7b9949c2695595989"
+        },
+        {
+          "name": "Direction=LTR, State=Unavailable",
+          "key": "226d80d272466b376d605a0813763be56ba70f96"
+        },
+        {
+          "name": "Direction=LTR, State=Loading",
+          "key": "36b85c6b9f56ea95b315da440927960da7911568"
+        },
         {
           "name": "Direction=RTL, State=Downloading",
           "key": "c11cd857fa5bed1fb59610513418f3ff9208d089"
@@ -2042,14 +2098,6 @@
         {
           "name": "Direction=LTR, State=Downloading",
           "key": "87e0a694249d41a4cc7374227943827c0abb7eba"
-        },
-        {
-          "name": "Direction=LTR, State=Paused",
-          "key": "468ec276b9c6090ad5ea0080d500282f06939c09"
-        },
-        {
-          "name": "Direction=LTR, State=Playing",
-          "key": "d24f8d4819798fe637d0806313e67cf243a84723"
         }
       ]
     },
@@ -2154,6 +2202,54 @@
         {
           "name": "Direction=LTR, Style=Primary, State=Default, Size=Medium",
           "key": "87852e6039b8e7de9cb284e114aca94b52ca29bd"
+        }
+      ]
+    },
+    {
+      "page": "Components",
+      "name": "Device only label",
+      "type": "COMPONENT_SET",
+      "key": "cbb4c165155833b2e4d911b374bbe6d2111845cd",
+      "id": "28:2314",
+      "width": 390,
+      "height": 112,
+      "variantCount": 2,
+      "sampleVariants": [
+        {
+          "name": "Direction=RTL",
+          "key": "74387bf88faeac6f72861cb271d473cc6f1c8e0f"
+        },
+        {
+          "name": "Direction=LTR",
+          "key": "00d5eb83d71dbcf4229988d32501f541526b0803"
+        }
+      ]
+    },
+    {
+      "page": "Components",
+      "name": "Due row",
+      "type": "COMPONENT_SET",
+      "key": "24c8e90211ce13b518535d2c88c6b622746061c3",
+      "id": "28:2303",
+      "width": 756,
+      "height": 168,
+      "variantCount": 4,
+      "sampleVariants": [
+        {
+          "name": "Direction=RTL, Status=Slipping",
+          "key": "8add4720f0fb1dbdf7c602878fa592c8d23eecea"
+        },
+        {
+          "name": "Direction=RTL, Status=Due",
+          "key": "4293a8918d30d35c022b2bdb4a32023f6b6dee4c"
+        },
+        {
+          "name": "Direction=LTR, Status=Slipping",
+          "key": "50059133561904d1df956d04821d074f94b60310"
+        },
+        {
+          "name": "Direction=LTR, Status=Due",
+          "key": "ea9b3272580ef0943c356371551013726c211a7d"
         }
       ]
     },
@@ -2928,15 +3024,31 @@
       "key": "d0f7d5792d980379f46ae184f722c7557e67c4cd",
       "id": "11:4399",
       "width": 756,
-      "height": 200,
-      "variantCount": 2,
+      "height": 612,
+      "variantCount": 6,
       "sampleVariants": [
         {
-          "name": "Direction=RTL",
+          "name": "Direction=RTL, State=New user",
+          "key": "02fc26ad370592bd7284006bc41b0f87c874c118"
+        },
+        {
+          "name": "Direction=RTL, State=Done",
+          "key": "f18e87b2b237f307c661a67564cbd0712bdc14da"
+        },
+        {
+          "name": "Direction=LTR, State=New user",
+          "key": "ae8bed68ad66c71631370178064b7c1c5637ae84"
+        },
+        {
+          "name": "Direction=LTR, State=Done",
+          "key": "0079963a77b70e3807be7f1328fd98436a265897"
+        },
+        {
+          "name": "Direction=RTL, State=Ready",
           "key": "45b5e70c8ac3872d2f8663ab6ba1127aeb71f0e2"
         },
         {
-          "name": "Direction=LTR",
+          "name": "Direction=LTR, State=Ready",
           "key": "a23fbf871e93249479a8358053f28e55959a0e7b"
         }
       ]
@@ -3055,24 +3167,32 @@
       "type": "COMPONENT_SET",
       "key": "9c65f5ff00cc18cb972b01f87759a8ce2c4b2a1d",
       "id": "4:306",
-      "width": 1680,
-      "height": 650,
-      "variantCount": 4,
+      "width": 1266,
+      "height": 1146,
+      "variantCount": 6,
       "sampleVariants": [
         {
-          "name": "Direction=RTL, Tab=Tafsir",
+          "name": "Direction=RTL, Tab=Tafsir, Height=Half",
+          "key": "473d1c799386c1d1cbc5c82eba6068c5709db2cf"
+        },
+        {
+          "name": "Direction=LTR, Tab=Tafsir, Height=Half",
+          "key": "f5b8705dba9a6a5b2eed28d63c7460ad229ce3ce"
+        },
+        {
+          "name": "Direction=LTR, Tab=Translation, Height=Half",
+          "key": "0ba73ce7417f2ad79c5fdc65036a3a0ae7410ed3"
+        },
+        {
+          "name": "Direction=RTL, Tab=Tafsir, Height=Full",
           "key": "ad7dcc20e7cba7d106a4772026c02b1242efe887"
         },
         {
-          "name": "Direction=RTL, Tab=Translation",
-          "key": "e7629fa7d72edb6a78bed1c9edb44eb33f21dc2d"
-        },
-        {
-          "name": "Direction=LTR, Tab=Tafsir",
+          "name": "Direction=LTR, Tab=Tafsir, Height=Full",
           "key": "389cbe2c59f397a2b6d827c0ca28d853583d80bf"
         },
         {
-          "name": "Direction=LTR, Tab=Translation",
+          "name": "Direction=LTR, Tab=Translation, Height=Full",
           "key": "e96602f2e85459e8178147048620c47619e5281d"
         }
       ]
@@ -3596,6 +3716,17 @@
     },
     {
       "page": "Icons",
+      "name": "icon/smartphone",
+      "type": "COMPONENT",
+      "key": "c052558690762b49d2c3203a6060d6cf4975755b",
+      "id": "28:2246",
+      "width": 24,
+      "height": 24,
+      "variantCount": 0,
+      "sampleVariants": []
+    },
+    {
+      "page": "Icons",
       "name": "icon/sun",
       "type": "COMPONENT",
       "key": "5d913fdeabb668fcdb0d433e27afc863fa5d1189",
@@ -3680,7 +3811,7 @@
       "fullName": "Audio player",
       "type": "COMPONENT_SET",
       "page": "Components",
-      "width": 1266,
+      "width": 2094,
       "height": 218,
       "description": "Play starts from the first verse of the page when none is selected."
     },
@@ -3696,6 +3827,22 @@
       "variantProperties": {
         "Direction": "LTR",
         "State": "Downloading"
+      },
+      "width": 390,
+      "height": 73
+    },
+    {
+      "key": "36b85c6b9f56ea95b315da440927960da7911568",
+      "id": "28:2384",
+      "name": "Direction=LTR, State=Loading",
+      "fullName": "Audio player / Direction=LTR, State=Loading",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Audio player",
+      "componentSetId": "4:427",
+      "variantProperties": {
+        "Direction": "LTR",
+        "State": "Loading"
       },
       "width": 390,
       "height": 73
@@ -3733,6 +3880,22 @@
       "height": 73
     },
     {
+      "key": "226d80d272466b376d605a0813763be56ba70f96",
+      "id": "28:2402",
+      "name": "Direction=LTR, State=Unavailable",
+      "fullName": "Audio player / Direction=LTR, State=Unavailable",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Audio player",
+      "componentSetId": "4:427",
+      "variantProperties": {
+        "Direction": "LTR",
+        "State": "Unavailable"
+      },
+      "width": 390,
+      "height": 73
+    },
+    {
       "key": "c11cd857fa5bed1fb59610513418f3ff9208d089",
       "id": "4:426",
       "name": "Direction=RTL, State=Downloading",
@@ -3744,6 +3907,22 @@
       "variantProperties": {
         "Direction": "RTL",
         "State": "Downloading"
+      },
+      "width": 390,
+      "height": 73
+    },
+    {
+      "key": "ac994560ebfb28a87855a8d7b9949c2695595989",
+      "id": "28:2428",
+      "name": "Direction=RTL, State=Loading",
+      "fullName": "Audio player / Direction=RTL, State=Loading",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Audio player",
+      "componentSetId": "4:427",
+      "variantProperties": {
+        "Direction": "RTL",
+        "State": "Loading"
       },
       "width": 390,
       "height": 73
@@ -3776,6 +3955,22 @@
       "variantProperties": {
         "Direction": "RTL",
         "State": "Playing"
+      },
+      "width": 390,
+      "height": 73
+    },
+    {
+      "key": "63f2ed79a378e391564f56a486fc1c31f4ab55c8",
+      "id": "28:2448",
+      "name": "Direction=RTL, State=Unavailable",
+      "fullName": "Audio player / Direction=RTL, State=Unavailable",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Audio player",
+      "componentSetId": "4:427",
+      "variantProperties": {
+        "Direction": "RTL",
+        "State": "Unavailable"
       },
       "width": 390,
       "height": 73
@@ -4747,6 +4942,122 @@
       "height": 52
     },
     {
+      "key": "cbb4c165155833b2e4d911b374bbe6d2111845cd",
+      "id": "28:2314",
+      "name": "Device only label",
+      "fullName": "Device only label",
+      "type": "COMPONENT_SET",
+      "page": "Components",
+      "width": 390,
+      "height": 112,
+      "description": "Text of profileDeviceOnly. Shown only when the profile is saved on this device and not in the account."
+    },
+    {
+      "key": "00d5eb83d71dbcf4229988d32501f541526b0803",
+      "id": "28:2304",
+      "name": "Direction=LTR",
+      "fullName": "Device only label / Direction=LTR",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Device only label",
+      "componentSetId": "28:2314",
+      "variantProperties": {
+        "Direction": "LTR"
+      },
+      "width": 342,
+      "height": 18
+    },
+    {
+      "key": "74387bf88faeac6f72861cb271d473cc6f1c8e0f",
+      "id": "28:2309",
+      "name": "Direction=RTL",
+      "fullName": "Device only label / Direction=RTL",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Device only label",
+      "componentSetId": "28:2314",
+      "variantProperties": {
+        "Direction": "RTL"
+      },
+      "width": 342,
+      "height": 18
+    },
+    {
+      "key": "24c8e90211ce13b518535d2c88c6b622746061c3",
+      "id": "28:2303",
+      "name": "Due row",
+      "fullName": "Due row",
+      "type": "COMPONENT_SET",
+      "page": "Components",
+      "width": 756,
+      "height": 168,
+      "description": "A juz that is due or slipping, with its review action. At most three under \"Due now\"."
+    },
+    {
+      "key": "ea9b3272580ef0943c356371551013726c211a7d",
+      "id": "28:2247",
+      "name": "Direction=LTR, Status=Due",
+      "fullName": "Due row / Direction=LTR, Status=Due",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Due row",
+      "componentSetId": "28:2303",
+      "variantProperties": {
+        "Direction": "LTR",
+        "Status": "Due"
+      },
+      "width": 342,
+      "height": 56
+    },
+    {
+      "key": "50059133561904d1df956d04821d074f94b60310",
+      "id": "28:2262",
+      "name": "Direction=LTR, Status=Slipping",
+      "fullName": "Due row / Direction=LTR, Status=Slipping",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Due row",
+      "componentSetId": "28:2303",
+      "variantProperties": {
+        "Direction": "LTR",
+        "Status": "Slipping"
+      },
+      "width": 342,
+      "height": 56
+    },
+    {
+      "key": "4293a8918d30d35c022b2bdb4a32023f6b6dee4c",
+      "id": "28:2275",
+      "name": "Direction=RTL, Status=Due",
+      "fullName": "Due row / Direction=RTL, Status=Due",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Due row",
+      "componentSetId": "28:2303",
+      "variantProperties": {
+        "Direction": "RTL",
+        "Status": "Due"
+      },
+      "width": 342,
+      "height": 56
+    },
+    {
+      "key": "8add4720f0fb1dbdf7c602878fa592c8d23eecea",
+      "id": "28:2290",
+      "name": "Direction=RTL, Status=Slipping",
+      "fullName": "Due row / Direction=RTL, Status=Slipping",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Due row",
+      "componentSetId": "28:2303",
+      "variantProperties": {
+        "Direction": "RTL",
+        "Status": "Slipping"
+      },
+      "width": 342,
+      "height": 56
+    },
+    {
       "key": "168c10c0bce2bf19fecd89343878166e68ee7c91",
       "id": "4:571",
       "name": "Empty state",
@@ -5511,6 +5822,16 @@
       "description": "Lucide 1.95.0 `skip-forward`. Stroke bound to icon/primary; override with an icon/* variable."
     },
     {
+      "key": "c052558690762b49d2c3203a6060d6cf4975755b",
+      "id": "28:2246",
+      "name": "icon/smartphone",
+      "fullName": "icon/smartphone",
+      "type": "COMPONENT",
+      "page": "Icons",
+      "width": 24,
+      "height": 24
+    },
+    {
       "key": "5d913fdeabb668fcdb0d433e27afc863fa5d1189",
       "id": "1:556",
       "name": "icon/sun",
@@ -5612,7 +5933,7 @@
         "State": "Due"
       },
       "width": 62,
-      "height": 74
+      "height": 60
     },
     {
       "key": "34b1c62dce858bbcd18b27c23a214b210727ccd1",
@@ -5628,7 +5949,7 @@
         "State": "Learning"
       },
       "width": 62,
-      "height": 74
+      "height": 60
     },
     {
       "key": "acbdcc9b7376f23796d960da37d86c4f483d7065",
@@ -5644,7 +5965,7 @@
         "State": "Not started"
       },
       "width": 62,
-      "height": 74
+      "height": 60
     },
     {
       "key": "e094fd95298ef601fb9f13f775d883dafcb6da5b",
@@ -5660,7 +5981,7 @@
         "State": "Slipping"
       },
       "width": 62,
-      "height": 74
+      "height": 60
     },
     {
       "key": "9ceca76d7d0d5bba571661e90c00c173eaa71eed",
@@ -5676,7 +5997,7 @@
         "State": "Solid"
       },
       "width": 62,
-      "height": 74
+      "height": 60
     },
     {
       "key": "e77ce6362477a81b99065f4813bce6b113aa7823",
@@ -5692,7 +6013,7 @@
         "State": "Due"
       },
       "width": 62,
-      "height": 74
+      "height": 60
     },
     {
       "key": "09d23e96b0753e8f99ac7b11f6c382ef4f061683",
@@ -5708,7 +6029,7 @@
         "State": "Learning"
       },
       "width": 62,
-      "height": 74
+      "height": 60
     },
     {
       "key": "0aafeef467eeb21a494788e61a243f5b9709d9aa",
@@ -5724,7 +6045,7 @@
         "State": "Not started"
       },
       "width": 62,
-      "height": 74
+      "height": 60
     },
     {
       "key": "bf462f011ee73759581c6923cc3fa83bfd0ec268",
@@ -5740,7 +6061,7 @@
         "State": "Slipping"
       },
       "width": 62,
-      "height": 74
+      "height": 60
     },
     {
       "key": "b87278b5b02443b0886491c252f8513d63adb790",
@@ -5756,7 +6077,7 @@
         "State": "Solid"
       },
       "width": 62,
-      "height": 74
+      "height": 60
     },
     {
       "key": "2df469b6e588e68d90d2f4670fb3a5fe2bd2fadd",
@@ -7539,7 +7860,7 @@
         "Status": "Due",
         "Direction": "RTL"
       },
-      "width": 62,
+      "width": 60,
       "height": 18
     },
     {
@@ -7971,38 +8292,104 @@
       "type": "COMPONENT_SET",
       "page": "Components",
       "width": 756,
-      "height": 200,
+      "height": 612,
       "description": "Today's new portion on the black brand fill. Four segments are the four session steps."
+    },
+    {
+      "key": "0079963a77b70e3807be7f1328fd98436a265897",
+      "id": "28:2141",
+      "name": "Direction=LTR, State=Done",
+      "fullName": "Today card / Direction=LTR, State=Done",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Today card",
+      "componentSetId": "11:4399",
+      "variantProperties": {
+        "Direction": "LTR",
+        "State": "Done"
+      },
+      "width": 342,
+      "height": 140
+    },
+    {
+      "key": "ae8bed68ad66c71631370178064b7c1c5637ae84",
+      "id": "28:2154",
+      "name": "Direction=LTR, State=New user",
+      "fullName": "Today card / Direction=LTR, State=New user",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Today card",
+      "componentSetId": "11:4399",
+      "variantProperties": {
+        "Direction": "LTR",
+        "State": "New user"
+      },
+      "width": 342,
+      "height": 176
     },
     {
       "key": "a23fbf871e93249479a8358053f28e55959a0e7b",
       "id": "11:4381",
-      "name": "Direction=LTR",
-      "fullName": "Today card / Direction=LTR",
+      "name": "Direction=LTR, State=Ready",
+      "fullName": "Today card / Direction=LTR, State=Ready",
       "type": "COMPONENT",
       "page": "Components",
       "componentSetName": "Today card",
       "componentSetId": "11:4399",
       "variantProperties": {
-        "Direction": "LTR"
+        "Direction": "LTR",
+        "State": "Ready"
       },
       "width": 342,
-      "height": 134
+      "height": 196
+    },
+    {
+      "key": "f18e87b2b237f307c661a67564cbd0712bdc14da",
+      "id": "28:2177",
+      "name": "Direction=RTL, State=Done",
+      "fullName": "Today card / Direction=RTL, State=Done",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Today card",
+      "componentSetId": "11:4399",
+      "variantProperties": {
+        "Direction": "RTL",
+        "State": "Done"
+      },
+      "width": 342,
+      "height": 140
+    },
+    {
+      "key": "02fc26ad370592bd7284006bc41b0f87c874c118",
+      "id": "28:2190",
+      "name": "Direction=RTL, State=New user",
+      "fullName": "Today card / Direction=RTL, State=New user",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Today card",
+      "componentSetId": "11:4399",
+      "variantProperties": {
+        "Direction": "RTL",
+        "State": "New user"
+      },
+      "width": 342,
+      "height": 176
     },
     {
       "key": "45b5e70c8ac3872d2f8663ab6ba1127aeb71f0e2",
       "id": "11:4390",
-      "name": "Direction=RTL",
-      "fullName": "Today card / Direction=RTL",
+      "name": "Direction=RTL, State=Ready",
+      "fullName": "Today card / Direction=RTL, State=Ready",
       "type": "COMPONENT",
       "page": "Components",
       "componentSetName": "Today card",
       "componentSetId": "11:4399",
       "variantProperties": {
-        "Direction": "RTL"
+        "Direction": "RTL",
+        "State": "Ready"
       },
       "width": 342,
-      "height": 134
+      "height": 196
     },
     {
       "key": "fd819277906e617b19f334e5198644b1edc23657",
@@ -8289,7 +8676,7 @@
         "Verse": "1"
       },
       "width": 342,
-      "height": 243
+      "height": 265
     },
     {
       "key": "0ab1bc1d5c4bc33a59c191f14a173b418fd91bfb",
@@ -8305,7 +8692,7 @@
         "Verse": "2"
       },
       "width": 342,
-      "height": 243
+      "height": 265
     },
     {
       "key": "af02dee843d335f43c27b8b71601f253f1249d65",
@@ -8362,73 +8749,111 @@
       "fullName": "Verse sheet",
       "type": "COMPONENT_SET",
       "page": "Components",
-      "width": 1680,
-      "height": 650,
-      "description": "Bottom sheet over the mushaf: translation, tafsir and occasion for one verse."
+      "width": 1266,
+      "height": 1146,
+      "description": "Half height keeps the page and the selected verse in view above it, so the verse is not repeated. Drag up for long text: full height shows the verse again."
     },
     {
       "key": "389cbe2c59f397a2b6d827c0ca28d853583d80bf",
       "id": "4:235",
-      "name": "Direction=LTR, Tab=Tafsir",
-      "fullName": "Verse sheet / Direction=LTR, Tab=Tafsir",
+      "name": "Direction=LTR, Tab=Tafsir, Height=Full",
+      "fullName": "Verse sheet / Direction=LTR, Tab=Tafsir, Height=Full",
       "type": "COMPONENT",
       "page": "Components",
       "componentSetName": "Verse sheet",
       "componentSetId": "4:306",
       "variantProperties": {
         "Direction": "LTR",
-        "Tab": "Tafsir"
+        "Tab": "Tafsir",
+        "Height": "Full"
       },
       "width": 390,
-      "height": 548
+      "height": 556
+    },
+    {
+      "key": "f5b8705dba9a6a5b2eed28d63c7460ad229ce3ce",
+      "id": "28:2605",
+      "name": "Direction=LTR, Tab=Tafsir, Height=Half",
+      "fullName": "Verse sheet / Direction=LTR, Tab=Tafsir, Height=Half",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Verse sheet",
+      "componentSetId": "4:306",
+      "variantProperties": {
+        "Direction": "LTR",
+        "Tab": "Tafsir",
+        "Height": "Half"
+      },
+      "width": 390,
+      "height": 394
     },
     {
       "key": "e96602f2e85459e8178147048620c47619e5281d",
       "id": "4:200",
-      "name": "Direction=LTR, Tab=Translation",
-      "fullName": "Verse sheet / Direction=LTR, Tab=Translation",
+      "name": "Direction=LTR, Tab=Translation, Height=Full",
+      "fullName": "Verse sheet / Direction=LTR, Tab=Translation, Height=Full",
       "type": "COMPONENT",
       "page": "Components",
       "componentSetName": "Verse sheet",
       "componentSetId": "4:306",
       "variantProperties": {
         "Direction": "LTR",
-        "Tab": "Translation"
+        "Tab": "Translation",
+        "Height": "Full"
       },
       "width": 390,
-      "height": 602
+      "height": 610
+    },
+    {
+      "key": "0ba73ce7417f2ad79c5fdc65036a3a0ae7410ed3",
+      "id": "28:2572",
+      "name": "Direction=LTR, Tab=Translation, Height=Half",
+      "fullName": "Verse sheet / Direction=LTR, Tab=Translation, Height=Half",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Verse sheet",
+      "componentSetId": "4:306",
+      "variantProperties": {
+        "Direction": "LTR",
+        "Tab": "Translation",
+        "Height": "Half"
+      },
+      "width": 390,
+      "height": 448
     },
     {
       "key": "ad7dcc20e7cba7d106a4772026c02b1242efe887",
       "id": "4:305",
-      "name": "Direction=RTL, Tab=Tafsir",
-      "fullName": "Verse sheet / Direction=RTL, Tab=Tafsir",
+      "name": "Direction=RTL, Tab=Tafsir, Height=Full",
+      "fullName": "Verse sheet / Direction=RTL, Tab=Tafsir, Height=Full",
       "type": "COMPONENT",
       "page": "Components",
       "componentSetName": "Verse sheet",
       "componentSetId": "4:306",
       "variantProperties": {
         "Direction": "RTL",
-        "Tab": "Tafsir"
+        "Tab": "Tafsir",
+        "Height": "Full"
       },
       "width": 390,
-      "height": 516
+      "height": 542
     },
     {
-      "key": "e7629fa7d72edb6a78bed1c9edb44eb33f21dc2d",
-      "id": "4:270",
-      "name": "Direction=RTL, Tab=Translation",
-      "fullName": "Verse sheet / Direction=RTL, Tab=Translation",
+      "key": "473d1c799386c1d1cbc5c82eba6068c5709db2cf",
+      "id": "28:2637",
+      "name": "Direction=RTL, Tab=Tafsir, Height=Half",
+      "fullName": "Verse sheet / Direction=RTL, Tab=Tafsir, Height=Half",
       "type": "COMPONENT",
       "page": "Components",
       "componentSetName": "Verse sheet",
       "componentSetId": "4:306",
       "variantProperties": {
         "Direction": "RTL",
-        "Tab": "Translation"
+        "Tab": "Tafsir",
+        "Height": "Half"
       },
       "width": 390,
-      "height": 602
+      "height": 380
     }
   ],
   "screens": [
@@ -8664,6 +9089,96 @@
       "name": "Session · A · 1 Understand · notes open · light · en",
       "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
       "nodeId": "17:4274",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Today · A · done · light · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "24:4715",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Today · A · new user · light · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "24:4846",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Today · A · nothing due · light · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "24:4963",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Today · A · device only profile · light · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "24:5082",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Today · A · done · light · ar",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "24:5174",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Today · A · new user · light · ar",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "24:5305",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Today · A · nothing due · light · ar",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "24:5422",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Today · A · device only profile · light · ar",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "24:5541",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Mushaf · A · Reading · audio loading · light · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "24:5633",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Mushaf · A · Reading · offline without audio · light · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "24:5867",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Mushaf · A · Reading · audio loading · light · ar",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "24:6113",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Mushaf · A · Reading · offline without audio · light · ar",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "24:6347",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Mushaf · A · Verse sheet · dragged up · light · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "24:6593",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Progress · A · nothing due · light · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "24:6698",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Progress · A · nothing due · light · ar",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "24:6913",
       "status": "in_exploration"
     }
   ]
