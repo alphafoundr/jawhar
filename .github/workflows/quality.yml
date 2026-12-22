@@ -73,6 +73,9 @@ jobs:
           test -n "$ENV_FILE" || { echo "ERROR: ENV_FILE secret is missing"; exit 1; }
           printf '%s' "$ENV_FILE" > .env
 
+      - name: Reader text (verse references, Hafs and Warsh)
+        run: node scripts/ci/check-reader-text.mjs
+
       - name: Analyze
         run: flutter analyze lib test
 

@@ -1920,7 +1920,7 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
     } else if (baseLines >= 15) {
       return '1 page (15 lines)';
     } else {
-      return '$baseLines lines';
+      return '$baseLines ${baseLines == 1 ? 'line' : 'lines'}';
     }
   }
 
@@ -1989,7 +1989,8 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
     }
 
     if (months < 1.5) {
-      return 'At $_dailyMinutes min/day, you could complete $goalLabel in ~${(totalDays / 7).round()} weeks';
+      final weeks = (totalDays / 7).ceil();
+      return 'At $_dailyMinutes min/day, you could complete $goalLabel in ~$weeks ${weeks == 1 ? 'week' : 'weeks'}';
     } else if (months < 12) {
       return 'At $_dailyMinutes min/day, you could complete $goalLabel in ~${months.round()} months';
     } else {

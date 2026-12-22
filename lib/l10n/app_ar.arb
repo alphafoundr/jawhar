@@ -92,7 +92,6 @@
   "profileReplayOnboardingDesc": "تغيير اللغة والقراءة المفضلة",
   "readingRead": "القراءة",
   "readingTafsir": "التفسير",
-  "readingSelectVerse": "اختر آية",
   "themeAppearance": "المظهر",
   "themeLight": "فاتح",
   "themeDark": "داكن",
@@ -152,8 +151,8 @@
   "werd_1Page": "صفحة واحدة",
   "werd_30Pages": "30 صفحة",
   "werdSave": "حفظ الورد",
-  "werdSummaryFixed": "اقرأ {pages} صفحات يومياً (صفحات {start}–{end})",
-  "werdSummaryDaily": "اقرأ {pages} صفحات يومياً ≈ {days} أيام للإنهاء",
+  "werdSummaryFixed": "اقرأ {pages, plural, =1 {صفحة واحدة} =2 {صفحتين} few {{pages} صفحات} other {{pages} صفحة}} يومياً (صفحات {start}–{end})",
+  "werdSummaryDaily": "اقرأ {pages, plural, =1 {صفحة واحدة} =2 {صفحتين} few {{pages} صفحات} other {{pages} صفحة}} يومياً ≈ {days, plural, =1 {يوم واحد} =2 {يومان} few {{days} أيام} other {{days} يومًا}} للإنهاء",
   "werdErrorRange": "يجب أن تكون صفحة البداية قبل صفحة النهاية",
   "navIndex": "الفهرس",
   "navTabSurah": "سورة",
@@ -337,7 +336,7 @@
   "pracStrengthen": "عزز حفظك",
   "pracRegenCards": "إعادة إنشاء جميع البطاقات",
   "pracMixedReview": "مراجعة مختلطة",
-  "pracMixedReviewSubtitle": "{count} بطاقة · ~{minutes} دقيقة · جميع الأنواع",
+  "pracMixedReviewSubtitle": "{count, plural, =1 {بطاقة واحدة} =2 {بطاقتان} few {{count} بطاقات} other {{count} بطاقة}} · ~{minutes, plural, =1 {دقيقة واحدة} =2 {دقيقتان} few {{minutes} دقائق} other {{minutes} دقيقة}} · جميع الأنواع",
   "@pracMixedReviewSubtitle": {
     "placeholders": {
       "count": {
@@ -453,9 +452,6 @@
   "progAssOkay": "متوسط",
   "progAssNeedsWork": "يحتاج مراجعة",
   "homeReadyToStart": "مستعد للبدء، {name}؟",
-  "homeActiveDaysKeepItUp": "{days} أيام نشطة — واصل تقدمك!",
-  "homeSessionCompleted": "اليوم: تم إكمال {count} جلسة",
-  "homeSessionsCompleted": "اليوم: تم إكمال {count} جلسات",
   "planFullQuran": "القرآن كاملاً",
   "planTodaysPlan": "خطة اليوم",
   "planExtraSession": "جلسة إضافية #{count}",
@@ -489,15 +485,14 @@
       }
     }
   },
-  "planPagesCount": "{count} صفحات",
+  "planPagesCount": "{count, plural, =1 {صفحة واحدة} =2 {صفحتان} few {{count} صفحات} other {{count} صفحة}}",
   "planPagesList": "الصفحات {pages}",
   "planPagesListMore": "الصفحات {pages}… (+{more})",
-  "planJuzPages": "الجزء {juz} · {count} صفحات",
+  "planJuzPages": "الجزء {juz} · {count, plural, =1 {صفحة واحدة} =2 {صفحتان} few {{count} صفحات} other {{count} صفحة}}",
   "planEstimatedTotal": "~{minutes} دقيقة تقريباً",
   "planTimeNew": "{minutes}د جديد",
   "planTimeReview": "{minutes}د مراجعة",
   "planTimeRevision": "{minutes}د تلاوة",
-  "planFlashcardsDue": "{count} بطاقات مستحقة",
   "planSessionSteps": "خطوات الجلسة",
   "planStartSession": "بدء الجلسة",
   "planCompleted": "مكتملة",
@@ -525,7 +520,7 @@
   "completeTimeSpent": "الوقت المستغرق",
   "completeTotalReps": "إجمالي التكرار",
   "completeTomorrowsPreview": "معاينة الغد",
-  "completePracticeFlashcards": "تدرب على {count} بطاقات",
+  "completePracticeFlashcards": "تدرب على {count, plural, =1 {بطاقة واحدة} =2 {بطاقتين} few {{count} بطاقات} other {{count} بطاقة}}",
   "completeBackToDashboard": "العودة للرئيسية",
   "overlayNewMemorization": "حفظ جديد",
   "overlayReview": "مراجعة",
@@ -558,7 +553,7 @@
     }
   },
   "recipeDoneBadge": "✓ اكتمل",
-  "recipeTargetTimesLabel": "الهدف: {target} مرات",
+  "recipeTargetTimesLabel": "الهدف: {target, plural, =1 {مرة واحدة} =2 {مرتان} few {{target} مرات} other {{target} مرة}}",
   "@recipeTargetTimesLabel": {
     "placeholders": {
       "target": {
@@ -566,7 +561,7 @@
       }
     }
   },
-  "recipeTimes": "{count} مرات",
+  "recipeTimes": "{count, plural, =1 {مرة واحدة} =2 {مرتان} few {{count} مرات} other {{count} مرة}}",
   "@recipeTimes": {
     "placeholders": {
       "count": {
@@ -574,7 +569,7 @@
       }
     }
   },
-  "recipeTargetMinLabel": "الهدف: {target} دقيقة",
+  "recipeTargetMinLabel": "الهدف: {target, plural, =1 {دقيقة واحدة} =2 {دقيقتان} few {{target} دقائق} other {{target} دقيقة}}",
   "@recipeTargetMinLabel": {
     "placeholders": {
       "target": {
@@ -582,7 +577,7 @@
       }
     }
   },
-  "recipeMin": "{count} دقيقة",
+  "recipeMin": "{count, plural, =1 {دقيقة واحدة} =2 {دقيقتان} few {{count} دقائق} other {{count} دقيقة}}",
   "@recipeMin": {
     "placeholders": {
       "count": {
@@ -633,7 +628,6 @@
       }
     }
   },
-  "audioSelectVerse": "اختر آية للتشغيل",
   "assessmentPerformanceIn": "قيّم أداءك في {phase}",
   "@assessmentPerformanceIn": {
     "placeholders": {
@@ -648,10 +642,10 @@
   "khatmCongrats": "لقد ختمت القرآن!",
   "feedbackSabaqStrong": "ممتاز! تقييمك لهذه الصفحة ممتاز — أساس قوي!",
   "feedbackSabaqNeedsWork": "كل جلسة صعبة هي تقدم. الصفحات التي تتحداك اليوم ستكون الأقوى غدًا.",
-  "feedbackRepetition": "ما شاء الله! {reps} تكرار — تبني ذاكرة قوية كالصخر!",
+  "feedbackRepetition": "ما شاء الله! {reps, plural, =1 {تكرار واحد} =2 {تكراران} few {{reps} تكرارات} other {{reps} تكرارًا}} — تبني ذاكرة قوية كالصخر!",
   "feedbackFallback": "ما شاء الله! عمل رائع اليوم. كل جلسة تصنع الفرق!",
   "feedbackFallbackShort": "ما شاء الله! عمل رائع اليوم.",
-  "feedbackTime": "ما شاء الله! جلسة قوية مدتها {minutes} دقيقة. الاستمرارية تبني الجبال!",
+  "feedbackTime": "ما شاء الله! جلسة قوية مدتها {minutes, plural, =1 {دقيقة واحدة} =2 {دقيقتين} few {{minutes} دقائق} other {{minutes} دقيقة}}. الاستمرارية تبني الجبال!",
   "loadingPage": "جاري تحميل الصفحة {page}…",
   "failedToLoadPage": "فشل في تحميل الصفحة {page}",
   "hifzCtaTitle": "ابدأ رحلة حفظك",
@@ -664,7 +658,6 @@
   "undExploreDeeper": "اكتشف معاني القرآن العميقة",
   "undSearchSurahs": "ابحث عن سورة...",
   "undAllSurahs": "114 سورة",
-  "undResults": "نتيجة",
   "profileQfTitle": "مؤسسة القرآن",
   "profileQfConnected": "متصل · مزامنة العلامات والجلسات",
   "profileQfActive": "نشط",
@@ -693,7 +686,7 @@
   },
   "actionOpenPage": "فتح الصفحة",
   "actionResume": "متابعة",
-  "surahInfoLabel": "{name} · {type} · {count} آيات",
+  "surahInfoLabel": "{name} · {type} · {count, plural, =1 {آية واحدة} =2 {آيتان} few {{count} آيات} other {{count} آية}}",
   "@surahInfoLabel": {
     "placeholders": {
       "name": {
@@ -718,7 +711,7 @@
       }
     }
   },
-  "flashcardsDue": "مستحقة {count}",
+  "flashcardsDue": "{count, plural, =1 {بطاقة مستحقة} =2 {بطاقتان مستحقتان} few {{count} بطاقات مستحقة} other {{count} بطاقة مستحقة}}",
   "@flashcardsDue": {
     "placeholders": {
       "count": {
@@ -737,7 +730,7 @@
       }
     }
   },
-  "planMinDuration": "{min} دقيقة",
+  "planMinDuration": "{min, plural, =1 {دقيقة واحدة} =2 {دقيقتان} few {{min} دقائق} other {{min} دقيقة}}",
   "@planMinDuration": {
     "placeholders": {
       "min": {
@@ -768,7 +761,7 @@
   "pracSequenceSub": "رتب الآيات",
   "pracMutashabihatSub": "أي الآيتين من السورة الصحيحة؟",
   "dashboardExplore": "استكشف",
-  "topicSurahsCount": "{count} سور",
+  "topicSurahsCount": "{count, plural, =1 {سورة واحدة} =2 {سورتان} few {{count} سور} other {{count} سورة}}",
   "@topicSurahsCount": {
     "placeholders": {
       "count": {
@@ -776,23 +769,9 @@
       }
     }
   },
-  "progressStripInfo": "{pct}% · {pages} صفحة · الجزء {juz}",
-  "@progressStripInfo": {
-    "placeholders": {
-      "pct": {
-        "type": "String"
-      },
-      "pages": {
-        "type": "int"
-      },
-      "juz": {
-        "type": "int"
-      }
-    }
-  },
   "homeStatusFreshStart": "كل عودة هي بداية جديدة",
   "homeStatusWelcomeBack": "مرحباً بعودتك · جلسة المراجعة جاهزة",
-  "homeStatusDoneToday": "أنجزت اليوم · {activeDays} أيام نشطة",
+  "homeStatusDoneToday": "أنجزت اليوم · {activeDays, plural, =1 {يوم نشط واحد} =2 {يومان نشطان} few {{activeDays} أيام نشطة} other {{activeDays} يومًا نشطًا}}",
   "@homeStatusDoneToday": {
     "placeholders": {
       "activeDays": {
@@ -810,7 +789,7 @@
     }
   },
   "homeStatusSessionReady": "الجلسة جاهزة",
-  "homeStatusEstimate": "{info} · ~{minutes} دقيقة",
+  "homeStatusEstimate": "{info} · ~{minutes, plural, =1 {دقيقة واحدة} =2 {دقيقتان} few {{minutes} دقائق} other {{minutes} دقيقة}}",
   "@homeStatusEstimate": {
     "placeholders": {
       "info": {
@@ -821,7 +800,7 @@
       }
     }
   },
-  "surahSubtitle": "{revelationType} · {versesCount} آية · صفحة {page}",
+  "surahSubtitle": "{revelationType} · {versesCount, plural, =1 {آية واحدة} =2 {آيتان} few {{versesCount} آيات} other {{versesCount} آية}} · صفحة {page}",
   "@surahSubtitle": {
     "placeholders": {
       "revelationType": {
@@ -849,7 +828,7 @@
       }
     }
   },
-  "progressActiveDays": "{days} أيام",
+  "progressActiveDays": "{days, plural, =1 {يوم واحد} =2 {يومان} few {{days} أيام} other {{days} يومًا}}",
   "@progressActiveDays": {
     "placeholders": {
       "days": {
@@ -857,7 +836,7 @@
       }
     }
   },
-  "progressMemorized": "{count} محفوظة",
+  "progressMemorized": "{count, plural, =1 {صفحة محفوظة} =2 {صفحتان محفوظتان} few {{count} صفحات محفوظة} other {{count} صفحة محفوظة}}",
   "@progressMemorized": {
     "placeholders": {
       "count": {
@@ -873,7 +852,7 @@
       }
     }
   },
-  "progressEstWeeks": "{weeks} أسابيع",
+  "progressEstWeeks": "{weeks, plural, =1 {أسبوع واحد} =2 {أسبوعان} few {{weeks} أسابيع} other {{weeks} أسبوعًا}}",
   "@progressEstWeeks": {
     "placeholders": {
       "weeks": {
@@ -891,7 +870,7 @@
   },
   "progressComplete": "مكتمل!",
   "progressViewHistory": "عرض سجل الجلسات",
-  "progressSessionsCount": "{count} جلسات",
+  "progressSessionsCount": "{count, plural, =1 {جلسة واحدة} =2 {جلستان} few {{count} جلسات} other {{count} جلسة}}",
   "@progressSessionsCount": {
     "placeholders": {
       "count": {
@@ -951,10 +930,7 @@
   "undOverview": "نظرة عامة",
   "undKeyThemes": "المواضيع الرئيسية",
   "undReasonsOfRevelation": "أسباب النزول",
-  "undEntriesCount": "{count} إدخالات",
-  "undMoreEntries": "+ {count} إدخالات إضافية",
   "undIntroComingSoon": "مقدمة مفصلة قريباً.\nافتح السورة لاستكشاف التراجم والتفاسير.",
-  "undVersesCount": "{count} آيات",
   "undPagePrefix": "الصفحة {page}",
   "pracContextNeeded": "بحاجة لسياق",
   "pracNotStudied": "لم يُدرس",
@@ -1062,7 +1038,7 @@
   "planPhaseManzil": "منزل",
   "tafsirReadMore": "اقرأ المزيد",
   "tafsirShowLess": "إظهار أقل",
-  "tafsirSourceMukhtasar": "التفسير الميسر",
+  "tafsirSourceMukhtasar": "التفسير الميسر · مجمع الملك فهد · QuranEnc.com 1.0.1",
   "tafsirSourceIbnKathir": "تفسير ابن كثير",
   "sessionReviewCards": "مراجعة البطاقات",
   "coveragePagesCovered": "الصفحات المغطاة",
@@ -1088,10 +1064,10 @@
       }
     }
   },
-  "coverageConfirmPages": "تأكيد {count} صفحات",
+  "coverageConfirmPages": "تأكيد {count, plural, =1 {صفحة واحدة} =2 {صفحتين} few {{count} صفحات} other {{count} صفحة}}",
   "coverageVersesCoveredOnPage": "الآيات المغطاة في الصفحة {page}",
-  "coverageVersesOnPageStartFrom": "{total} آية في الصفحة، تبدأ من {start}",
-  "coverageVersesOnPage": "{total} آية في الصفحة",
+  "coverageVersesOnPageStartFrom": "{total, plural, =1 {آية واحدة} =2 {آيتان} few {{total} آيات} other {{total} آية}} في الصفحة، تبدأ من {start}",
+  "coverageVersesOnPage": "{total, plural, =1 {آية واحدة} =2 {آيتان} few {{total} آيات} other {{total} آية}} في الصفحة",
   "@coverageConfirmPages": {
     "placeholders": {
       "count": {
@@ -1123,7 +1099,7 @@
       }
     }
   },
-  "sessionPagesToReview": "{count} صفحات للمراجعة",
+  "sessionPagesToReview": "{count, plural, =1 {صفحة واحدة} =2 {صفحتان} few {{count} صفحات} other {{count} صفحة}} للمراجعة",
   "@sessionPagesToReview": {
     "placeholders": {
       "count": {
@@ -1131,7 +1107,7 @@
       }
     }
   },
-  "sessionJuzAndPages": "الجزء {juz} · {count} صفحات",
+  "sessionJuzAndPages": "الجزء {juz} · {count, plural, =1 {صفحة واحدة} =2 {صفحتان} few {{count} صفحات} other {{count} صفحة}}",
   "@sessionJuzAndPages": {
     "placeholders": {
       "juz": {
@@ -1173,7 +1149,7 @@
   "undSurahOverview": "نظرة عامة",
   "undSurahKeyThemes": "المواضيع الرئيسية",
   "undSurahReasonsOfRevelation": "أسباب النزول",
-  "undSurahEntriesCount": "{count} مواقف",
+  "undSurahEntriesCount": "{count, plural, =1 {موقف واحد} =2 {موقفان} few {{count} مواقف} other {{count} موقفًا}}",
   "@undSurahEntriesCount": {
     "placeholders": {
       "count": {
@@ -1181,7 +1157,7 @@
       }
     }
   },
-  "undSurahMoreEntriesCount": "+ {count} مواقف أخرى",
+  "undSurahMoreEntriesCount": "+ {count, plural, =1 {موقف آخر} =2 {موقفان آخران} few {{count} مواقف أخرى} other {{count} موقفًا آخر}}",
   "@undSurahMoreEntriesCount": {
     "placeholders": {
       "count": {
@@ -1190,7 +1166,7 @@
     }
   },
   "undSurahBegin": "ابدأ",
-  "undSurahVersesCount": "{count} آية",
+  "undSurahVersesCount": "{count, plural, =1 {آية واحدة} =2 {آيتان} few {{count} آيات} other {{count} آية}}",
   "@undSurahVersesCount": {
     "placeholders": {
       "count": {
@@ -1238,7 +1214,7 @@
     }
   },
   "topicComingSoon": "استكشاف مفصل قريباً.",
-  "topicMentionedIn": "مذكور في {count} سور",
+  "topicMentionedIn": "مذكور في {count, plural, =1 {سورة واحدة} =2 {سورتين} few {{count} سور} other {{count} سورة}}",
   "@topicMentionedIn": {
     "placeholders": {
       "count": { "type": "int" }
@@ -1267,9 +1243,9 @@
     }
   },
   "verseCopiedForSharing": "تم نسخ الآية للمشاركة",
-  "tafsirSourceMukhtasar": "التفسير المختصر",
-  "tafsirSourceIbnKathir": "تفسير ابن كثير",
-  "tafsirReadMore": "قراءة المزيد",
-  "tafsirShowLess": "عرض أقل",
-  "retry": "إعادة المحاولة"
+  "retry": "إعادة المحاولة",
+  "countReps": "{count, plural, =1 {تكرار واحد} =2 {تكراران} few {{count} تكرارات} other {{count} تكرارًا}}",
+  "undResultsCount": "{count, plural, =1 {نتيجة واحدة} =2 {نتيجتان} few {{count} نتائج} other {{count} نتيجة}}",
+  "minutesShort": "{minutes}د",
+  "planLines": "الأسطر {start}–{end}"
 }

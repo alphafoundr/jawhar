@@ -27,7 +27,9 @@ import 'package:jawhar/utils/app_logger.dart';
 /// No authentication required. Public API.
 ///
 /// Available keys:
-/// - `english_mokhtasar` — Al-Mukhtasar (concise EN tafsir)
+/// - `english_mokhtasar`: Al-Mukhtasar (concise EN tafsir). It answers 404
+///   since December 2026 or earlier, so the English Brief tab is empty. See
+///   `docs/decisions/2026-12-22-offline-content-sources.md`.
 /// - `arabic_moyassar` — Al-Muyassar (concise AR tafsir)
 class QuranEncService {
   static const String _baseUrl = 'https://quranenc.com/api/v1';

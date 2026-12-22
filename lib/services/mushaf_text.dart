@@ -11,7 +11,7 @@ import 'package:jawhar/utils/verse_ref_formatter.dart';
 /// Callers name a verse by its Hafs number, which is how the app stores every
 /// verse. In Warsh the answer is every Warsh verse that holds its words.
 /// Screens use this class instead of `quran.getVerse`, so that a Warsh reader
-/// never sees Hafs text. `test/reader_text_rules_test.dart` enforces it.
+/// never sees Hafs text. `scripts/ci/check-reader-text.mjs` enforces it.
 class MushafText {
   MushafText._();
 

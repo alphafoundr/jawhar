@@ -56,6 +56,8 @@ class SessionHistoryScreen extends StatelessWidget {
           // Compute weekly stats from all sessions
           final weekStats = _computeWeekStats(sessions);
 
+          final l10n = AppLocalizations.of(context)!;
+
           return SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -71,7 +73,7 @@ class SessionHistoryScreen extends StatelessWidget {
                   _buildDateHeader(theme, dates[i]),
                   const SizedBox(height: 8),
                   for (final session in grouped[dates[i]]!) ...[
-                    _buildSessionTile(theme, session),
+                    _buildSessionTile(l10n, theme, session),
                     const SizedBox(height: 8),
                   ],
                   const SizedBox(height: 16),
@@ -305,7 +307,11 @@ class SessionHistoryScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSessionTile(ThemeProvider theme, SessionRecord session) {
+  Widget _buildSessionTile(
+    AppLocalizations l,
+    ThemeProvider theme,
+    SessionRecord session,
+  ) {
     final time =
         '${session.date.hour.toString().padLeft(2, '0')}:'
         '${session.date.minute.toString().padLeft(2, '0')}';
@@ -327,7 +333,7 @@ class SessionHistoryScreen extends StatelessWidget {
               Icon(LucideIcons.clock, size: 14, color: theme.mutedText),
               const SizedBox(width: 6),
               Text(
-                '$time · ${session.durationMinutes} min',
+                '$time · ${l.planMinDuration(session.durationMinutes)}',
                 style: TextStyle(
                   fontFamily: GeistTypography.primaryFontFamily,
                   fontSize: 12,
@@ -337,7 +343,7 @@ class SessionHistoryScreen extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                '${session.repCount} reps',
+                l.countReps(session.repCount),
                 style: TextStyle(
                   fontFamily: GeistTypography.primaryFontFamily,
                   fontSize: 11,
@@ -361,7 +367,7 @@ class SessionHistoryScreen extends StatelessWidget {
               theme,
               LucideIcons.repeat,
               'Sabqi',
-              '${session.sabqiPages.length} pages',
+              l.planPagesCount(session.sabqiPages.length),
               session.sabqiAssessment,
             ),
           if (session.manzilCompleted)
@@ -369,7 +375,7 @@ class SessionHistoryScreen extends StatelessWidget {
               theme,
               LucideIcons.library,
               'Manzil',
-              '${session.manzilPages.length} pages',
+              l.planPagesCount(session.manzilPages.length),
               session.manzilAssessment,
             ),
           if (!session.sabaqCompleted &&

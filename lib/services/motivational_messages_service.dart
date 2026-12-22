@@ -196,7 +196,7 @@ class MotivationalMessagesService {
     }
     return MotivationalMessage(
       iconKey: 'sprout',
-      text: '$days days active. Every session plants a seed.',
+      text: '$days ${days == 1 ? 'day' : 'days'} active. Every session plants a seed.',
     );
   }
 
@@ -215,7 +215,7 @@ class MotivationalMessagesService {
     return MotivationalMessage(
       iconKey: 'pencil',
       text:
-          'You\'ve memorized $totalPages pages so far. Let\'s add more today!',
+          'You\'ve memorized $totalPages ${totalPages == 1 ? 'page' : 'pages'} so far. Let\'s add more today!',
     );
   }
 
@@ -246,7 +246,7 @@ class MotivationalMessagesService {
   String? _getProgressContext(int totalPages) {
     if (totalPages <= 0) return null;
     final percentage = ((totalPages / 604) * 100).toStringAsFixed(1);
-    return '$totalPages pages ($percentage% of the Quran)';
+    return '$totalPages ${totalPages == 1 ? 'page' : 'pages'} ($percentage% of the Quran)';
   }
 }
 

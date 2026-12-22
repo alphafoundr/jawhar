@@ -343,7 +343,9 @@ class _SessionScreenState extends State<SessionScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                '${(session.targetSeconds / 60).ceil()} min',
+                AppLocalizations.of(
+                  context,
+                )!.planMinDuration((session.targetSeconds / 60).ceil()),
                 style: TextStyle(
                   fontFamily: GeistTypography.primaryFontFamily,
                   fontSize: 12,
@@ -495,8 +497,7 @@ class _SessionScreenState extends State<SessionScreen> {
             ? AppLocalizations.of(
                 context,
               )!.sessionFromVerse(plan!.sabaqStartVerse!)
-            : AppLocalizations.of(context)!.planPageLines(
-                plan?.sabaqPage ?? 0,
+            : AppLocalizations.of(context)!.planLines(
                 plan?.sabaqLineStart ?? 1,
                 plan?.sabaqLineEnd ?? 15,
               );
@@ -614,9 +615,8 @@ class _SessionScreenState extends State<SessionScreen> {
 
     final plan = session.plan;
     final lineInfo = plan?.sabaqStartVerse != null
-        ? 'from verse ${plan!.sabaqStartVerse}'
-        : AppLocalizations.of(context)!.planPageLines(
-            plan?.sabaqPage ?? 0,
+        ? AppLocalizations.of(context)!.sessionFromVerse(plan!.sabaqStartVerse!)
+        : AppLocalizations.of(context)!.planLines(
             plan?.sabaqLineStart ?? 1,
             plan?.sabaqLineEnd ?? 15,
           );

@@ -202,6 +202,7 @@ class AsbabDetailScreen extends StatelessWidget {
                       onPressed: () {
                         final startAyah = entry.ayahs.first;
                         final page = quran.getPageNumber(surah.id, startAyah);
+                        // verse-key: looks the verse up, never shown
                         final verseKey = '${surah.id}:$startAyah';
 
                         context.read<BookmarkProvider>().setHighlight(verseKey);
