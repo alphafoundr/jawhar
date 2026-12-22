@@ -51,6 +51,7 @@ import 'package:jawhar/services/auth_sync_coordinator.dart';
 import 'package:jawhar/services/cloud_sync_service.dart';
 import 'package:jawhar/services/outbox_service.dart';
 import 'package:jawhar/services/sync_worker.dart';
+import 'package:jawhar/services/usage_counts_service.dart';
 import 'package:jawhar/services/write_path_store.dart';
 import 'package:jawhar/widgets/update_required_banner.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -83,6 +84,9 @@ Future<void> _bootstrap() async {
 
   // Initialize local storage
   final prefs = await SharedPreferences.getInstance();
+  // Read before anything below writes a preference: an install that already
+  // has some is not new.
+  final isNewInstall = prefs.getKeys().isEmpty;
   final storageService = LocalStorageService(prefs);
 
   // Create AudioProvider (works on all platforms for basic playback)
@@ -160,6 +164,10 @@ Future<void> _bootstrap() async {
 
   // App-start trigger: bootstrap meta (writePath/datasetEpoch) + drain.
   unawaited(syncWorker.start());
+
+  // Usage counts: off unless the build turns them on. Never awaited.
+  final usageCounts = UsageCountsService(prefs)
+    ..start(isNewInstall: isNewInstall);
 
   // Import mutashabihat dataset if needed (non-blocking)
   unawaited(MutashabihatImportService(hifzDb).importIfNeeded());
@@ -357,6 +365,7 @@ Future<void> _bootstrap() async {
                   cloudSyncService,
                   outbox: outboxService,
                   writePathStore: writePathStore,
+                  usageCounts: usageCounts,
                 ),
               ),
               ChangeNotifierProvider(
@@ -412,6 +421,7 @@ Future<void> _bootstrap() async {
               ChangeNotifierProvider.value(value: cloudSyncService),
               ChangeNotifierProvider.value(value: outboxService),
               ChangeNotifierProvider.value(value: syncWorker),
+              ChangeNotifierProvider.value(value: usageCounts),
               Provider.value(value: writePathStore),
               Provider(
                 create: (_) =>

@@ -18,6 +18,7 @@ import 'handlers/healthz.dart';
 import 'handlers/plan_enhance.dart';
 import 'handlers/plan_get.dart';
 import 'handlers/profiles.dart';
+import 'handlers/usage_counts.dart';
 import 'middleware/app_check.dart';
 import 'middleware/auth.dart';
 import 'middleware/body_limit.dart';
@@ -121,6 +122,11 @@ Handler buildHandler({
       '/admin/users/<targetUid>/writePath',
       adminWritePathHandler(gateway: gateway, config: config, nowUtc: nowUtc),
     );
+    // Usage counts per day, for admins (docs/privacy/usage-counts.md).
+    v1.get(
+      '/admin/usage',
+      adminUsageHandler(gateway: gateway, config: config, nowUtc: nowUtc),
+    );
     // §5 #11 — account + cascade delete (Firestore tree + Auth user).
     v1.delete(
       '/me',
@@ -141,21 +147,30 @@ Handler buildHandler({
   // registered for local/emulator use where no GFE sits in front.
   final root = Router(notFoundHandler: _notFound)
     ..get('/health', healthzHandler(config))
-    ..get('/healthz', healthzHandler(config))
-    ..mount(
-      '/v1',
-      Pipeline()
-          // App Check verdict BEFORE auth so the log-only soak also sees
-          // 401-bound traffic (JWKS is cached ~6h by the SDK, so verifying
-          // pre-auth is cheap). NEVER rejects — §8 Phase 8 task 3 ceiling.
-          .addMiddleware(appCheckLogOnly(appCheckVerifier))
-          .addMiddleware(firebaseAuthMiddleware(verifier))
-          .addMiddleware(perUidRateLimit(limiter))
-          // After auth + rate limit: junk traffic never makes us buffer a
-          // body; oversized authenticated bodies are 413'd before handlers.
-          .addMiddleware(bodySizeLimit())
-          .addHandler(v1.call),
+    ..get('/healthz', healthzHandler(config));
+  if (gateway != null) {
+    // Registered before the `/v1` mount, so it has no account auth: counts
+    // must work signed out and must never meet a uid. It brings its own
+    // off-switch, rate limits and body limit.
+    root.post(
+      '/v1/events',
+      usageEventsHandler(gateway: gateway, config: config, nowUtc: nowUtc),
     );
+  }
+  root.mount(
+    '/v1',
+    Pipeline()
+        // App Check verdict BEFORE auth so the log-only soak also sees
+        // 401-bound traffic (JWKS is cached ~6h by the SDK, so verifying
+        // pre-auth is cheap). NEVER rejects — §8 Phase 8 task 3 ceiling.
+        .addMiddleware(appCheckLogOnly(appCheckVerifier))
+        .addMiddleware(firebaseAuthMiddleware(verifier))
+        .addMiddleware(perUidRateLimit(limiter))
+        // After auth + rate limit: junk traffic never makes us buffer a
+        // body; oversized authenticated bodies are 413'd before handlers.
+        .addMiddleware(bodySizeLimit())
+        .addHandler(v1.call),
+  );
 
   return const Pipeline()
       .addMiddleware(jsonRequestLogger(sink: logSink))

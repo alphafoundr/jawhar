@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. Everything is backed up as before, except the usage
+     counts file: its random install number must not survive a reinstall. -->
+<full-backup-content>
+    <exclude domain="file" path="usage_counts.json" />
+</full-backup-content>

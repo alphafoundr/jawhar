@@ -51,13 +51,8 @@ Future<Response> Function(Request, String) adminWritePathHandler({
 }) {
   final now = nowUtc ?? _utcNow;
   return (Request request, String targetUid) async {
-    if (!config.adminUids.contains(request.uid)) {
-      return _error(
-        403,
-        'permission-denied',
-        'This endpoint requires an admin uid.',
-      );
-    }
+    final denied = denyNonAdmin(config, request);
+    if (denied != null) return denied;
     if (targetUid.isEmpty) {
       return _error(400, 'invalid-argument', 'Target uid must not be empty.');
     }
@@ -103,6 +98,17 @@ Future<Response> Function(Request, String) adminWritePathHandler({
     );
   };
 }
+
+/// The one admin check for `/v1/admin/*`: a 403 unless the caller's verified
+/// uid is in `Config.adminUids`, else null.
+Response? denyNonAdmin(Config config, Request request) =>
+    config.adminUids.contains(request.uid)
+        ? null
+        : _error(
+            403,
+            'permission-denied',
+            'This endpoint requires an admin uid.',
+          );
 
 /// Re-derives progress + streak from `users/{uid}/facts` (see handler docs).
 /// Returns a small summary for the admin response.

@@ -48,6 +48,11 @@ Source: "..\..\build\windows\x64\runner\Release\*"; Excludes: "quran_app.exe"; D
 [InstallDelete]
 Type: files; Name: "{app}\quran_app.exe"
 
+; The usage counts file holds a random install number, which must change on
+; reinstall. Everything else in that folder is the person's data and stays.
+[UninstallDelete]
+Type: files; Name: "{userappdata}\com.example\Jawhar\usage_counts.json"
+
 [Icons]
 Name: "{group}\Jawhar"; Filename: "{app}\jawhar.exe"; IconFilename: "{app}\jawhar.exe"
 Name: "{group}\{cm:UninstallProgram,Jawhar}"; Filename: "{uninstallexe}"
