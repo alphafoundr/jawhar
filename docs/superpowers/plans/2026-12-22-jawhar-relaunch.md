@@ -137,7 +137,8 @@ one above it is green. Steps 2 and 3 may run beside step 1.
    jawhar-api, one at a time.
 4. After the Windows tag: PR 20 (Flutter 3.50), with the `ci-jawhar` snapshot rebuilt from its branch
    first.
-5. PR 23 (session, database 9), then M4 (database 10), PR 22 (usage counts, off), PR 26 (sign-in) and
+5. PR 23 (session, database 9), then PR 29 (offline content, Warsh) with the English translation
+   change stacked on it, PR 22 (usage counts, off), PR 26 (sign-in) and
    the profile guard stacked on it,
    each with the new `main` merged in.
 6. TestFlight from an `integrate/` branch that holds PR 26 and the merged iOS lane. Enable `ios.yml`
@@ -149,6 +150,10 @@ one above it is green. Steps 2 and 3 may run beside step 1.
   `OutboxService.replaceRotationAndEnqueue`. Today nothing in the app writes that list.
 - M3: connect `sessionStarted()` and `sessionFinished()` to `onStarted` and `onFinished` of
   `DailySessionProvider` once PR 22 is merged.
+
+- M4: switches for mobile data and for clearing downloaded audio. Warsh pages are seen on a device and
+  read by someone who recites Warsh before 2.0.
+- Database numbers 10 and 11 are not used. The next migration after M3's 9 takes 10.
 
 ## Rules for every thread
 
