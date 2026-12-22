@@ -399,8 +399,12 @@ Future<void> _bootstrap() async {
                   );
                 },
               ),
-              ChangeNotifierProvider(
+              // Every screen reads texts in the app language, also before the
+              // reading screen was opened once.
+              ChangeNotifierProxyProvider<LocaleProvider, ContextProvider>(
                 create: (_) => ContextProvider(asbabService: asbabService),
+                update: (_, locale, texts) =>
+                    texts!..setLocale(locale.locale.languageCode),
               ),
               Provider.value(value: storageService),
               Provider.value(value: hifzDb),

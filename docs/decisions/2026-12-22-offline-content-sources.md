@@ -1,7 +1,7 @@
 # Decision record: where offline content comes from
 
-Date: 2026-12-22 (relaunch module M4, round 1). Status: accepted, except the English translation,
-which waits for Khalid.
+Date: 2026-12-22 (relaunch module M4, round 1). Status: accepted. The English translation and
+the English brief tafsir were decided by recommendation on 2026-12-22.
 
 ## What the app may keep on a device
 
@@ -9,14 +9,16 @@ which waits for Khalid.
 |---|---|---|---|
 | Recitations | mp3quran.net | Downloaded for today's pages | "we allow any visitor or developer to copy any material or use any link" (https://mp3quran.net/eng/privacy) |
 | Arabic meaning and brief tafsir | Al-Muyassar 1.0.1, King Fahd Complex, from QuranEnc.com | In the app | QuranEnc allows republishing under the conditions below (https://quranenc.com/en/home) |
-| English translation | Abdel Haleem, `en_85.json` | In the app since before this work | No permission found, see below |
-| English brief tafsir | None | No | No source found that allows it |
+| English translation | `english_rwwad` 1.0.22, Rowwad Translation Center, from QuranEnc.com | In the app, with its notes | The same QuranEnc conditions |
+| English brief tafsir | None, the tab is hidden | No | No source found that allows it |
 | Occasions of revelation | The dataset the app already used | Downloaded once, on Wi-Fi | Its MIT label does not cover the rights in the book it copies |
 | Warsh text, pages and font | King Fahd Complex 2.1 | In the app | See `assets/data/warsh/SOURCE.md` |
 
 QuranEnc asks for five things: do not modify the text, credit the publisher and QuranEnc.com, show
-the version, follow new versions, and show no unsuitable advertising. `tool/fetch_arabic_tafsir.py`
-copies the text unchanged and stops when QuranEnc has a newer version.
+the version, follow new versions, and show no unsuitable advertising. `tool/fetch_quranenc.py` copies
+a text unchanged, compares the file with a second download verse by verse, and stops when QuranEnc
+has a newer version. Its key and version are arguments. The credit with the version and a link to the
+text stands wherever a translation is read (`TafsirService.creditFor`, `TranslationCredit`).
 
 ## Sources that are not used
 
@@ -31,38 +33,38 @@ quranicaudio.com allows personal use only.
 
 ## The English translation
 
-`assets/data/translations/en_85.json` is *The Qur'an*, translated by M.A.S. Abdel Haleem, Oxford
-University Press. It is under copyright with all rights reserved. The Quran Foundation terms above
-do not allow it in a build or a public repository either. This repository is public and records no
-permission.
+The app shows `english_rwwad`, the translation of the Rowwad Translation Center, version 1.0.22 on
+QuranEnc.com. The center publishes its work together with QuranEnc, so the permission comes from the
+people who made the text.
 
-The recommended replacement is `english_rwwad`, the translation of the Rowwad Translation Center,
-version 1.0.22 on QuranEnc.com. QuranEnc's conditions allow it in the app. The center publishes its
-work together with QuranEnc, so the permission comes from the people who made the text.
+It replaces *The Qur'an*, translated by M.A.S. Abdel Haleem, Oxford University Press (`en_85.json`,
+resource 85 of the Quran Foundation). That text is under copyright with all rights reserved, this
+public repository records no permission, and the Quran Foundation terms above do not allow it in a
+build. The file is removed and the app no longer requests resource 85. An id of 85 that reaches
+`TafsirService` or `ContextProvider` selects the new text. The app never stored a chosen translation,
+and it kept translations in memory only, so no copy is left on a device. The old file stays in the
+git history.
 
-`english_saheeh` 1.1.2 (Saheeh International, issued by Noor International Center) is the second
+2217 verses have numbered notes, such as "[1]". QuranEnc asks for unmodified text, so they stay.
+`TranslationText` opens the notes from each number and from the count below the text. A Warsh verse
+that joins two Hafs verses keeps the notes of each apart, because the numbers start again at 1 in
+every verse. The daily session gets one plain text from `VerseMeaning`, so there the notes follow the
+translation.
+
+QuranEnc numbers the Hafs way. Its Arabic text was aligned with the Warsh text, letter by letter, and
+gives the same verse map as `assets/data/warsh/hafs_to_warsh.json` for every verse.
+
+`english_saheeh` 1.1.2 (Saheeh International, issued by Noor International Center) was the second
 choice. English readers know it better, but it also has other publishers, so its rights are less
 clear.
 
-The change takes these steps:
-
-1. Khalid chooses the wording that readers see.
-2. Give `tool/fetch_arabic_tafsir.py` the key and version as arguments, and fetch the text.
-3. Keep the footnotes. This text has numbered notes such as "[1]", and QuranEnc asks for unmodified
-   text, so the translation view must show them.
-4. Replace the bundled file and the credit in `offline_verse_content.dart` and `tafsir_service.dart`,
-   and remove resource 85 from the online requests.
-5. Remove `en_85.json`. It stays in the git history of this public repository. Rewriting that history
-   is a separate decision.
-
-If Khalid prefers to keep Abdel Haleem, the way is a written licence from Oxford University Press.
-
 ## The English brief tafsir
 
-The app asks QuranEnc for `english_mokhtasar`. That text now answers 404, so the English "Brief" tab
-is empty online as well. The terms of its publisher, mokhtasr.com, could not be found. Until a source
-is chosen, a session shows the translation and the occasions of revelation in English, without a
-brief tafsir.
+QuranEnc's `english_mokhtasar` answers 404, and the terms of its publisher, mokhtasr.com, could not
+be found. The "Brief" tab is hidden in English until a source exists
+(`ContextProvider.hasBriefTafsir`), and the tafsir sheet opens on "Detailed". That text, Ma'arif
+al-Qur'an, comes from the Quran Foundation and needs a connection. A session shows the translation
+and the occasions of revelation in English.
 
 ## How audio is stored
 

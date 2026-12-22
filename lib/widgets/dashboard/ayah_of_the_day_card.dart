@@ -5,14 +5,16 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/providers/context_provider.dart';
 import 'package:jawhar/services/mushaf_text.dart';
-import 'package:jawhar/services/tafsir_service.dart' show TafsirService;
+import 'package:jawhar/services/tafsir_service.dart'
+    show TafsirService, VerseText;
 import 'package:jawhar/utils/verse_ref_formatter.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/data/quran_topics.dart';
 import 'package:jawhar/data/topic_content.dart';
 import 'package:jawhar/screens/topic_detail_screen.dart';
 import 'package:jawhar/widgets/context/tafsir_sheet.dart'
-    show showTafsirSheet;
+    show TafsirTab, showTafsirSheet;
+import 'package:jawhar/widgets/context/translation_text.dart';
 
 /// An expanded and rich card showing the Ayah of the Day.
 /// Includes Uthmani text, translation, Tafsir sheet shortcuts,
@@ -32,7 +34,7 @@ class AyahOfDayCard extends StatefulWidget {
 }
 
 class _AyahOfDayCardState extends State<AyahOfDayCard> {
-  String? _translationText;
+  VerseText? _translation;
   bool _isLoading = true;
   bool _hasAsbab = false;
   List<QuranTopic> _connectedTopics = [];
@@ -78,7 +80,7 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
 
       if (mounted) {
         setState(() {
-          _translationText = trans?.text;
+          _translation = trans;
           _hasAsbab = hasAsbab;
           _connectedTopics = topics;
           _isLoading = false;
@@ -195,9 +197,9 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
           // ── Translation Segment ──
           if (_isLoading)
             _buildSkeletonLoader(theme)
-          else if (_translationText != null) ...[
-            Text(
-              _translationText!,
+          else if (_translation case final translation?) ...[
+            TranslationText(
+              translation: translation,
               textAlign: isAr ? TextAlign.right : TextAlign.left,
               textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
               style: isAr
@@ -213,7 +215,7 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
                       color: theme.secondaryText,
                     ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 10),
           ] else ...[
             Text(
               AppLocalizations.of(context)!.homeAyahSubtitle,
@@ -235,11 +237,7 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
                 label: AppLocalizations.of(context)!.contextTafsir,
                 theme: theme,
                 onTap: () {
-                  showTafsirSheet(
-                    context,
-                    verseKey: widget.verseKey,
-                    initialTabIndex: 0, // Tafsir tab
-                  );
+                  showTafsirSheet(context, verseKey: widget.verseKey);
                 },
               ),
               if (_hasAsbab) ...[
@@ -254,7 +252,7 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
                     showTafsirSheet(
                       context,
                       verseKey: widget.verseKey,
-                      initialTabIndex: 2, // Occasion of Revelation tab
+                      initialTab: TafsirTab.occasion,
                     );
                   },
                 ),

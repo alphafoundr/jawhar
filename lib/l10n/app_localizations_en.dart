@@ -2219,7 +2219,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tafsirEmptyBrief => 'No brief tafsir available for this verse.';
 
   @override
-  String get tafsirEmptyDetailed => 'Tap the Detailed tab to load.';
+  String get tafsirEmptyDetailed =>
+      'No detailed tafsir could be loaded. It needs an internet connection.';
 
   @override
   String get tafsirEmptyOccasion =>
@@ -2507,10 +2508,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tafsirShowLess => 'Show less';
 
   @override
-  String get tafsirSourceMukhtasar => 'Al-Mukhtasar fi Tafsir';
-
-  @override
-  String get tafsirSourceIbnKathir => 'Ibn Kathir';
+  String get tafsirSourceDetailed =>
+      'Ma\'arif al-Qur\'an · Mufti Muhammad Shafi';
 
   @override
   String get sessionReviewCards => 'Review Cards';
@@ -2795,5 +2794,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String planLines(int start, int end) {
     return 'Lines $start–$end';
+  }
+
+  @override
+  String translationNotesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes',
+      one: '1 note',
+    );
+    return '$_temp0';
   }
 }

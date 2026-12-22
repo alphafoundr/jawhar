@@ -27,26 +27,22 @@ class OfflineVerseMeanings implements VerseMeaningSource {
     for (final key in verseKeys) {
       final text = await _texts.bundledMeaning(key, languageCode);
       if (text == null) continue;
+      final credit = TafsirService.creditFor(text.resourceId)?.label;
       result[key] = VerseMeaning(
         verseKey: key,
-        translation: text,
+        // The session shows this as plain text, so the notes follow it.
+        translation: text.textWithNotes,
         // For Arabic, Al-Muyassar is itself the brief tafsir. For English, no
         // source found allows keeping a brief tafsir on the device. See
         // docs/decisions/2026-12-22-offline-content-sources.md.
-        briefTafsir: isArabic ? text : null,
+        briefTafsir: isArabic ? text.text : null,
         occasions: _occasions.getOccasionsByKey(key) ?? const [],
-        translationSource: isArabic
-            ? muyassarCredit
-            : 'M.A.S. Abdel Haleem, The Qur\'an, Oxford University Press',
-        tafsirSource: isArabic ? muyassarCredit : null,
+        translationSource: credit,
+        tafsirSource: isArabic ? credit : null,
       );
     }
     return result;
   }
-
-  /// QuranEnc asks for the publisher, the site and the version.
-  static const muyassarCredit =
-      'التفسير الميسر، مجمع الملك فهد لطباعة المصحف الشريف، QuranEnc.com، الإصدار 1.0.1';
 }
 
 /// The downloaded audio of verses for the daily session.

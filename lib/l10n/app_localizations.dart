@@ -4031,7 +4031,7 @@ abstract class AppLocalizations {
   /// No description provided for @tafsirEmptyDetailed.
   ///
   /// In en, this message translates to:
-  /// **'Tap the Detailed tab to load.'**
+  /// **'No detailed tafsir could be loaded. It needs an internet connection.'**
   String get tafsirEmptyDetailed;
 
   /// No description provided for @tafsirEmptyOccasion.
@@ -4544,17 +4544,11 @@ abstract class AppLocalizations {
   /// **'Show less'**
   String get tafsirShowLess;
 
-  /// No description provided for @tafsirSourceMukhtasar.
+  /// No description provided for @tafsirSourceDetailed.
   ///
   /// In en, this message translates to:
-  /// **'Al-Mukhtasar fi Tafsir'**
-  String get tafsirSourceMukhtasar;
-
-  /// No description provided for @tafsirSourceIbnKathir.
-  ///
-  /// In en, this message translates to:
-  /// **'Ibn Kathir'**
-  String get tafsirSourceIbnKathir;
+  /// **'Ma\'arif al-Qur\'an · Mufti Muhammad Shafi'**
+  String get tafsirSourceDetailed;
 
   /// No description provided for @sessionReviewCards.
   ///
@@ -4897,6 +4891,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Lines {start}–{end}'**
   String planLines(int start, int end);
+
+  /// No description provided for @translationNotesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1 {1 note} other {{count} notes}}'**
+  String translationNotesCount(int count);
 }
 
 class _AppLocalizationsDelegate

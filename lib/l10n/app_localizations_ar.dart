@@ -2314,7 +2314,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tafsirEmptyBrief => 'لا يوجد تفسير ميسر لهذه الآية.';
 
   @override
-  String get tafsirEmptyDetailed => 'انقر على التبويب المفصل للتحميل.';
+  String get tafsirEmptyDetailed =>
+      'تعذّر تحميل التفسير المفصل. يلزم الاتصال بالإنترنت.';
 
   @override
   String get tafsirEmptyOccasion => 'لا توجد أسباب نزول مسجلة لهذه الآية.';
@@ -2602,11 +2603,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tafsirShowLess => 'عرض أقل';
 
   @override
-  String get tafsirSourceMukhtasar =>
-      'التفسير الميسر · مجمع الملك فهد · QuranEnc.com 1.0.1';
-
-  @override
-  String get tafsirSourceIbnKathir => 'تفسير ابن كثير';
+  String get tafsirSourceDetailed => 'تفسير ابن كثير';
 
   @override
   String get sessionReviewCards => 'مراجعة البطاقات';
@@ -2913,5 +2910,18 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String planLines(int start, int end) {
     return 'الأسطر $start–$end';
+  }
+
+  @override
+  String translationNotesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ملاحظة',
+      few: '$count ملاحظات',
+      two: 'ملاحظتان',
+      one: 'ملاحظة واحدة',
+    );
+    return '$_temp0';
   }
 }

@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jawhar/data/surah_metadata.dart';
+import 'package:jawhar/providers/context_provider.dart';
 import 'package:jawhar/services/mushaf_text.dart';
+import 'package:jawhar/services/tafsir_service.dart';
 import 'package:jawhar/services/warsh_text_service.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
 import 'package:quran/quran.dart' as quran;
@@ -68,5 +70,19 @@ void main() {
     // "Alif Lam Mim" is not a verse of its own in Warsh.
     expect(MushafText.meaningKeys('2:2'), ['2:1', '2:2']);
     expect(MushafText.verse(2, 1), MushafText.verse(2, 2));
+  });
+
+  test('a Warsh verse gets the translation and notes of all it covers', () async {
+    MushafText.select(rewayaWarsh);
+    final both = await ContextProvider.loadAll(
+      '2:2',
+      TafsirService().getTranslation,
+    );
+    // Both Hafs verses have a note [1], and each stays with its own verse.
+    expect(both!.parts.map((p) => p.verseKey), ['2:1', '2:2']);
+    expect(both.parts.first.text, startsWith('Alif Lām Mīm[1]'));
+    expect(both.parts.last.text, startsWith('This is the Book'));
+    expect(both.parts.map((p) => p.notes), everyElement(startsWith('[1] ')));
+    expect(both.noteCount, 2);
   });
 }

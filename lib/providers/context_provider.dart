@@ -55,6 +55,9 @@ class ContextProvider extends ChangeNotifier {
   int get selectedDetailedTafsirId => _selectedDetailedTafsirId;
   String get locale => _locale;
 
+  /// Whether a brief tafsir exists in the reader's language.
+  bool get hasBriefTafsir => _locale == 'ar';
+
   String? get activeVerseKey => _activeVerseKey;
   VerseText? get activeTranslation => _activeTranslation;
   VerseText? get activeBriefTafsir => _activeBriefTafsir;
@@ -71,28 +74,25 @@ class ContextProvider extends ChangeNotifier {
   /// verses, and then it gets the translation of both.
   VerseText? translationFor(Verse verse, int pageNumber) {
     final page = getPageTranslations(pageNumber);
-    return _join(verse.verseKey, [for (final k in verse.coveredKeys) page[k]]);
+    return join(verse.verseKey, [for (final k in verse.coveredKeys) page[k]]);
   }
 
   /// Whether an occasion of revelation is recorded for a verse on a page.
   bool verseHasOccasion(Verse verse) =>
       verse.coveredKeys.any(_asbabService.hasOccasionByKey);
 
-  static VerseText? _join(String verseKey, List<VerseText?> parts) {
+  /// One text for the verses that the reader sees under one verse key.
+  static VerseText? join(String verseKey, List<VerseText?> parts) {
     final found = parts.nonNulls.toList();
     if (found.length < 2) return found.firstOrNull;
-    return VerseText(
-      verseKey: verseKey,
-      text: found.map((t) => t.text).join('\n\n'),
-      resourceId: found.first.resourceId,
-    );
+    return VerseText.join(verseKey, found);
   }
 
   /// Load a text for everything the reader sees under one verse key.
   static Future<VerseText?> loadAll(
     String verseKey,
     Future<VerseText?> Function(String key) load,
-  ) async => _join(
+  ) async => join(
     verseKey,
     await Future.wait(MushafText.meaningKeys(verseKey).map(load)),
   );
@@ -120,8 +120,7 @@ class ContextProvider extends ChangeNotifier {
 
   /// Set the locale and auto-switch all resource IDs accordingly.
   ///
-  /// English: translation=85, detailedTafsir=168
-  ///          (brief tafsir is handled by hybrid routing in TafsirService)
+  /// English: translation in the app bundle, detailedTafsir=168, no brief tafsir
   /// Arabic:  translation=1014, briefTafsir=16, detailedTafsir=14
   void setLocale(String locale) {
     final lang = locale.startsWith('ar') ? 'ar' : 'en';
@@ -133,9 +132,7 @@ class ContextProvider extends ChangeNotifier {
       _selectedBriefTafsirId = 16; // Muyassar
       _selectedDetailedTafsirId = 14; // Ibn Kathir Arabic
     } else {
-      _selectedTranslationId = 85; // Abdel Haleem (English)
-      // Brief tafsir for EN is routed through QuranEnc (Al-Mukhtasar)
-      // by TafsirService.getBriefTafsir() — ID is not used.
+      _selectedTranslationId = TafsirService.defaultTranslationId;
       _selectedBriefTafsirId = TafsirService.defaultBriefTafsirId;
       _selectedDetailedTafsirId = 168; // Ma'arif al-Qur'an (English)
     }
@@ -177,6 +174,7 @@ class ContextProvider extends ChangeNotifier {
 
   /// Set the translation resource ID.
   void setTranslationId(int id) {
+    id = TafsirService.currentTranslationId(id);
     if (_selectedTranslationId == id) return;
     _selectedTranslationId = id;
     // Clear cached page translations since the resource changed
@@ -210,7 +208,7 @@ class ContextProvider extends ChangeNotifier {
     for (final pageCache in _pageTranslationCache.values) {
       if (keys.every(pageCache.containsKey)) {
         _activeVerseKey = verseKey;
-        _activeTranslation = _join(verseKey, [
+        _activeTranslation = join(verseKey, [
           for (final k in keys) pageCache[k],
         ]);
         notifyListeners();
@@ -312,11 +310,7 @@ class ContextProvider extends ChangeNotifier {
     }
   }
 
-  /// Load brief tafsir for a verse.
-  ///
-  /// Uses the hybrid strategy:
-  /// - Arabic → Al-Muyassar from the app bundle
-  /// - English → QuranEnc API (Al-Mukhtasar)
+  /// Load brief tafsir for a verse. Only Arabic has one, see [hasBriefTafsir].
   Future<void> loadBriefTafsir(String verseKey) async {
     _isLoadingBriefTafsir = true;
     _activeVerseKey = verseKey;

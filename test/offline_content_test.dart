@@ -187,10 +187,39 @@ void main() {
       for (var surah = 1; surah <= quran.totalSurahCount; surah++) {
         for (var ayah = 1; ayah <= quran.getVerseCount(surah); ayah++) {
           final text = await texts.bundledMeaning('$surah:$ayah', language);
-          if (text == null || text.isEmpty) missing.add('$surah:$ayah');
+          if (text == null || text.text.isEmpty) missing.add('$surah:$ayah');
         }
       }
       expect(missing, isEmpty, reason: language);
     }
+  });
+
+  test('every note number in the translation has its note', () async {
+    final texts = TafsirService();
+    Iterable<String?> numbers(String? text) =>
+        VerseText.noteNumber.allMatches(text ?? '').map((m) => m[0]);
+    final wrong = <String>[];
+    var withNotes = 0;
+    for (var page = 1; page <= 604; page++) {
+      final verses = await texts.getTranslationsForPage(page);
+      for (final verse in verses.values) {
+        if (verse.notes != null) withNotes++;
+        if (numbers(verse.text).join() != numbers(verse.notes).join()) {
+          wrong.add(verse.verseKey);
+        }
+      }
+    }
+    expect(wrong, isEmpty);
+    expect(withNotes, 2217);
+  });
+
+  test('a reader who chose the retired translation gets the new one', () async {
+    final retired = await TafsirService().getTranslation(
+      '2:255',
+      translationId: 85,
+    );
+    expect(retired!.resourceId, TafsirService.defaultTranslationId);
+    expect(retired.text, startsWith('Allah: none has the right'));
+    expect(retired.noteCount, 8);
   });
 }

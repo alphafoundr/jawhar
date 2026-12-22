@@ -956,7 +956,7 @@
   "tafsirTabDetailed": "Detailed",
   "tafsirTabOccasion": "Occasion",
   "tafsirEmptyBrief": "No brief tafsir available for this verse.",
-  "tafsirEmptyDetailed": "Tap the Detailed tab to load.",
+  "tafsirEmptyDetailed": "No detailed tafsir could be loaded. It needs an internet connection.",
   "tafsirEmptyOccasion": "No occasion of revelation recorded for this verse.",
   "tafsirOccasionTitle": "Occasion of Revelation",
   "tafsirNarrationCount": "{count, plural, =1 {1 narration} other {{count} narrations}}",
@@ -1087,8 +1087,7 @@
   "planPhaseManzil": "Manzil",
   "tafsirReadMore": "Read more",
   "tafsirShowLess": "Show less",
-  "tafsirSourceMukhtasar": "Al-Mukhtasar fi Tafsir",
-  "tafsirSourceIbnKathir": "Ibn Kathir",
+  "tafsirSourceDetailed": "Ma'arif al-Qur'an · Mufti Muhammad Shafi",
   "sessionReviewCards": "Review Cards",
   "coveragePagesCovered": "Pages covered",
   "coveragePageXtoY": "Page {start} to {end}",
@@ -1316,6 +1315,12 @@
     "placeholders": {
       "start": { "type": "int" },
       "end": { "type": "int" }
+    }
+  },
+  "translationNotesCount": "{count, plural, =1 {1 note} other {{count} notes}}",
+  "@translationNotesCount": {
+    "placeholders": {
+      "count": { "type": "int" }
     }
   }
 }

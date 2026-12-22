@@ -6,18 +6,28 @@ import 'package:jawhar/services/tafsir_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
+import 'package:jawhar/widgets/context/translation_text.dart';
+
+/// The views of the tafsir sheet.
+enum TafsirTab {
+  /// A short tafsir. Left out in a language that has none, which is English.
+  brief,
+
+  /// A full scholarly tafsir, in the reader's language.
+  detailed,
+
+  /// Asbab al-nuzul, in Arabic only for now.
+  occasion,
+}
 
 /// Bottom sheet that shows tafsir (exegesis) for a selected verse.
 ///
-/// Supports three views:
-/// - **Brief** — Simplified tafsir (language-aware)
-/// - **Detailed** — Full scholarly tafsir (language-aware)
-/// - **Occasion** — Asbab al-nuzul (Arabic only for now)
+/// It opens on [initialTab], or on its first tab when that one is left out.
 void showTafsirSheet(
   BuildContext context, {
   required String verseKey,
   String? surahName,
-  int initialTabIndex = 0,
+  TafsirTab initialTab = TafsirTab.brief,
 }) {
   final theme = context.read<ThemeProvider>();
   // Capture the provider ONCE before opening the sheet.
@@ -34,7 +44,7 @@ void showTafsirSheet(
       surahName: surahName,
       theme: theme,
       contextProvider: contextProvider,
-      initialTabIndex: initialTabIndex,
+      initialTab: initialTab,
     ),
   );
 }
@@ -44,14 +54,14 @@ class _TafsirSheetContent extends StatefulWidget {
   final String? surahName;
   final ThemeProvider theme;
   final ContextProvider contextProvider;
-  final int initialTabIndex;
+  final TafsirTab initialTab;
 
   const _TafsirSheetContent({
     required this.verseKey,
     this.surahName,
     required this.theme,
     required this.contextProvider,
-    this.initialTabIndex = 0,
+    required this.initialTab,
   });
 
   @override
@@ -60,7 +70,8 @@ class _TafsirSheetContent extends StatefulWidget {
 
 class _TafsirSheetContentState extends State<_TafsirSheetContent>
     with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+  late final List<TafsirTab> _tabs;
+  late final TabController _tabController;
 
   // Local state — populated by listening to the provider manually
   VerseText? _briefTafsir;
@@ -69,36 +80,51 @@ class _TafsirSheetContentState extends State<_TafsirSheetContent>
   bool _isLoadingBrief = false;
   bool _isLoadingDetailed = false;
   bool _isArabic = false;
+  bool _detailedRequested = false;
 
   @override
   void initState() {
     super.initState();
+    _tabs = [
+      for (final tab in TafsirTab.values)
+        if (tab != TafsirTab.brief || widget.contextProvider.hasBriefTafsir)
+          tab,
+    ];
+    final initialIndex = _tabs.indexOf(widget.initialTab);
     _tabController = TabController(
-      length: 3,
+      length: _tabs.length,
       vsync: this,
-      initialIndex: widget.initialTabIndex,
+      initialIndex: initialIndex < 0 ? 0 : initialIndex,
     );
     _isArabic = widget.contextProvider.locale == 'ar';
 
     // Listen to provider changes manually — no context.watch needed
     widget.contextProvider.addListener(_onProviderChanged);
 
-    // Load brief tafsir + asbab immediately
+    // Load brief tafsir + asbab immediately, and the detailed tafsir when the
+    // sheet opens on it
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      widget.contextProvider.loadBriefTafsir(widget.verseKey);
+      if (_tabs.contains(TafsirTab.brief)) {
+        widget.contextProvider.loadBriefTafsir(widget.verseKey);
+      }
       widget.contextProvider.loadAsbabNuzul(widget.verseKey);
+      _loadDetailedIfShown();
     });
 
     // Load detailed tafsir on demand
-    _tabController.addListener(() {
-      if (!mounted) return;
-      if (_tabController.index == 1 &&
-          _detailedTafsir == null &&
-          !_isLoadingDetailed) {
-        widget.contextProvider.loadDetailedTafsir(widget.verseKey);
-      }
-    });
+    _tabController.addListener(_loadDetailedIfShown);
+  }
+
+  void _loadDetailedIfShown() {
+    if (!mounted || _tabs[_tabController.index] != TafsirTab.detailed) return;
+    // The provider can still hold the tafsir of the verse opened before.
+    if (_detailedRequested &&
+        (_detailedTafsir != null || _isLoadingDetailed)) {
+      return;
+    }
+    _detailedRequested = true;
+    widget.contextProvider.loadDetailedTafsir(widget.verseKey);
   }
 
   void _onProviderChanged() {
@@ -237,9 +263,14 @@ class _TafsirSheetContentState extends State<_TafsirSheetContent>
                     fontWeight: FontWeight.w500,
                   ),
                   tabs: [
-                    Tab(text: l.tafsirTabBrief),
-                    Tab(text: l.tafsirTabDetailed),
-                    Tab(text: l.tafsirTabOccasion),
+                    for (final tab in _tabs)
+                      Tab(
+                        text: switch (tab) {
+                          TafsirTab.brief => l.tafsirTabBrief,
+                          TafsirTab.detailed => l.tafsirTabDetailed,
+                          TafsirTab.occasion => l.tafsirTabOccasion,
+                        },
+                      ),
                   ],
                 ),
               ),
@@ -251,23 +282,42 @@ class _TafsirSheetContentState extends State<_TafsirSheetContent>
                 child: TabBarView(
                   controller: _tabController,
                   children: [
-                    _TafsirTextView(
-                      text: _briefTafsir?.text,
-                      isLoading: _isLoadingBrief,
-                      isArabic: _isArabic,
-                      emptyMessage: l.tafsirEmptyBrief,
-                      theme: theme,
-                      sourceName: l.tafsirSourceMukhtasar,
-                    ),
-                    _TafsirTextView(
-                      text: _detailedTafsir?.text,
-                      isLoading: _isLoadingDetailed,
-                      isArabic: _isArabic,
-                      emptyMessage: l.tafsirEmptyDetailed,
-                      theme: theme,
-                      sourceName: l.tafsirSourceIbnKathir,
-                    ),
-                    _OccasionView(occasions: _occasions, theme: theme),
+                    for (final tab in _tabs)
+                      switch (tab) {
+                        TafsirTab.brief => _TafsirTextView(
+                          text: _briefTafsir?.text,
+                          isLoading: _isLoadingBrief,
+                          isArabic: _isArabic,
+                          emptyMessage: l.tafsirEmptyBrief,
+                          theme: theme,
+                          source: _briefTafsir == null
+                              ? null
+                              : TranslationCredit(
+                                  resourceId: _briefTafsir!.resourceId,
+                                ),
+                        ),
+                        TafsirTab.detailed => _TafsirTextView(
+                          text: _detailedRequested
+                              ? _detailedTafsir?.text
+                              : null,
+                          isLoading: !_detailedRequested || _isLoadingDetailed,
+                          isArabic: _isArabic,
+                          emptyMessage: l.tafsirEmptyDetailed,
+                          theme: theme,
+                          source: Text(
+                            l.tafsirSourceDetailed,
+                            style: GoogleFonts.ibmPlexSansArabic(
+                              fontSize: 11,
+                              color: theme.mutedText,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        TafsirTab.occasion => _OccasionView(
+                          occasions: _occasions,
+                          theme: theme,
+                        ),
+                      },
                   ],
                 ),
               ),
@@ -286,7 +336,7 @@ class _TafsirTextView extends StatefulWidget {
   final bool isArabic;
   final String emptyMessage;
   final ThemeProvider theme;
-  final String? sourceName;
+  final Widget? source;
 
   const _TafsirTextView({
     required this.text,
@@ -294,7 +344,7 @@ class _TafsirTextView extends StatefulWidget {
     required this.isArabic,
     required this.emptyMessage,
     required this.theme,
-    this.sourceName,
+    this.source,
   });
 
   @override
@@ -374,7 +424,7 @@ class _TafsirTextViewState extends State<_TafsirTextView> {
               ),
             ),
           // Source attribution
-          if (widget.sourceName != null)
+          if (widget.source case final source?)
             Padding(
               padding: const EdgeInsets.only(top: 16),
               child: Row(
@@ -385,14 +435,7 @@ class _TafsirTextViewState extends State<_TafsirTextView> {
                     color: theme.mutedText,
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    widget.sourceName!,
-                    style: GoogleFonts.ibmPlexSansArabic(
-                      fontSize: 11,
-                      color: theme.mutedText,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
+                  Flexible(child: source),
                 ],
               ),
             ),

@@ -921,7 +921,7 @@
   "tafsirTabDetailed": "مفصل",
   "tafsirTabOccasion": "أسباب النزول",
   "tafsirEmptyBrief": "لا يوجد تفسير ميسر لهذه الآية.",
-  "tafsirEmptyDetailed": "انقر على التبويب المفصل للتحميل.",
+  "tafsirEmptyDetailed": "تعذّر تحميل التفسير المفصل. يلزم الاتصال بالإنترنت.",
   "tafsirEmptyOccasion": "لا توجد أسباب نزول مسجلة لهذه الآية.",
   "tafsirOccasionTitle": "سبب النزول",
   "tafsirNarrationCount": "{count, plural, =1 {رواية واحدة} =2 {روايتان} few {{count} روايات} other {{count} رواية}}",
@@ -1038,8 +1038,7 @@
   "planPhaseManzil": "منزل",
   "tafsirReadMore": "اقرأ المزيد",
   "tafsirShowLess": "إظهار أقل",
-  "tafsirSourceMukhtasar": "التفسير الميسر · مجمع الملك فهد · QuranEnc.com 1.0.1",
-  "tafsirSourceIbnKathir": "تفسير ابن كثير",
+  "tafsirSourceDetailed": "تفسير ابن كثير",
   "sessionReviewCards": "مراجعة البطاقات",
   "coveragePagesCovered": "الصفحات المغطاة",
   "coveragePageXtoY": "الصفحة {start} إلى {end}",
@@ -1247,5 +1246,6 @@
   "countReps": "{count, plural, =1 {تكرار واحد} =2 {تكراران} few {{count} تكرارات} other {{count} تكرارًا}}",
   "undResultsCount": "{count, plural, =1 {نتيجة واحدة} =2 {نتيجتان} few {{count} نتائج} other {{count} نتيجة}}",
   "minutesShort": "{minutes}د",
-  "planLines": "الأسطر {start}–{end}"
+  "planLines": "الأسطر {start}–{end}",
+  "translationNotesCount": "{count, plural, =1 {ملاحظة واحدة} =2 {ملاحظتان} few {{count} ملاحظات} other {{count} ملاحظة}}"
 }

@@ -12,6 +12,7 @@ import 'package:jawhar/providers/context_provider.dart';
 import 'package:jawhar/screens/reading_screen.dart';
 import 'package:jawhar/services/tafsir_service.dart';
 import 'package:jawhar/theme/geist_tokens.dart';
+import 'package:jawhar/widgets/context/translation_text.dart';
 import 'package:provider/provider.dart';
 
 /// A collapsible card showing one surah's contribution to a topic.
@@ -42,7 +43,7 @@ class _TopicSectionCardState extends State<TopicSectionCard>
   late Animation<double> _expandAnimation;
 
   // Verse translation loading state
-  final Map<String, String?> _translations = {};
+  final Map<String, VerseText?> _translations = {};
   bool _isLoadingTranslations = false;
   bool _loadedOnce = false;
 
@@ -108,7 +109,7 @@ class _TopicSectionCardState extends State<TopicSectionCard>
           translationId: translationId,
         );
         if (mounted) {
-          setState(() => _translations[key] = result?.text);
+          setState(() => _translations[key] = result);
         }
       } catch (_) {
         if (mounted) {
@@ -318,8 +319,9 @@ class _TopicSectionCardState extends State<TopicSectionCard>
 
     // Translation (loaded async)
     final keys = MushafText.meaningKeys(verseKey);
-    final texts = [for (final key in keys) ?_translations[key]];
-    final translation = texts.isEmpty ? null : texts.join('\n\n');
+    final translation = ContextProvider.join(verseKey, [
+      for (final key in keys) _translations[key],
+    ]);
     final isLoading =
         _isLoadingTranslations && !keys.every(_translations.containsKey);
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -371,8 +373,8 @@ class _TopicSectionCardState extends State<TopicSectionCard>
           if (isLoading)
             _buildShimmer(borderColor)
           else if (translation != null)
-            Text(
-              translation,
+            TranslationText(
+              translation: translation,
               style: TextStyle(
                 fontFamily: isArabic ? null : 'Geist',
                 fontSize: 13,
