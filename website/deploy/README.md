@@ -44,4 +44,4 @@ This runs `npm run build:cf` and `npx wrangler deploy`, attaching the custom dom
 
 ## Legacy container deploy (`apex-temp`)
 
-`deploy.sh` and `compose.yml` remain in this directory for the previous Node Docker deployment on `apex-temp` until the Cloudflare Workers cutover is verified and the legacy tunnel is retired.
+`deploy.sh` and `compose.yml` belong to the previous Node Docker deployment on `apex-temp`. That server was shut down on 2026-12-21 and the site runs on Cloudflare Workers since 2026-12-13, so do not run them.

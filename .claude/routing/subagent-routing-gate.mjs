@@ -155,13 +155,74 @@ function gateLane(input) {
   process.exit(0);
 }
 
+// The Workflow tool sends `script`, or `scriptPath`, which wins over it. A saved workflow called by
+// `name` alone is not read here.
+function workflowSource(call) {
+  if (call.scriptPath) {
+    try { return readFileSync(call.scriptPath, "utf8"); } catch { return ""; }
+  }
+  return String(call.script || call.code || call.source || "");
+}
+
+// The index of the character that closes the string opening at `i`, following template nesting.
+// Returns source.length when nothing closes it.
+function stringEnd(source, i) {
+  const quote = source[i];
+  for (i++; i < source.length; i++) {
+    if (source[i] === "\\") i++;
+    else if (source[i] === quote) return i;
+    else if (quote === "`" && source[i] === "$" && source[i + 1] === "{") {
+      let depth = 1;
+      for (i += 2; i < source.length; i++) {
+        if (/["'`]/.test(source[i])) i = stringEnd(source, i);
+        else if (source[i] === "{") depth++;
+        else if (source[i] === "}" && --depth === 0) break;
+      }
+    }
+  }
+  return source.length;
+}
+
+// The arguments of every agent() call, with comments dropped and string contents emptied, so a
+// prompt holding brackets, quotes or the word "model:" cannot change the result. Only the literal
+// after `model:` or `effort:` is kept. A script that calls agent() and cannot be read to its end
+// yields one empty call, which the caller refuses.
+function agentCalls(source) {
+  let code = "", unread = false;
+  for (let i = 0; i < source.length; i++) {
+    const c = source[i];
+    if (c === "/" && source[i + 1] === "/") {
+      while (i < source.length && source[i] !== "\n") i++;
+      code += "\n";
+    } else if (c === "/" && source[i + 1] === "*") {
+      const end = source.indexOf("*/", i + 2);
+      i = end < 0 ? source.length : end + 1;
+    } else if (c === "/" && /(?:^|[(,=:[!&|?{};>]|\breturn)\s*$/.test(code)) {
+      const regex = source.slice(i).match(/^\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\//);
+      if (regex) i += regex[0].length - 1;
+      code += "/";
+    } else if (c === '"' || c === "'" || c === "`") {
+      const end = stringEnd(source, i);
+      if (end === source.length) unread = true;
+      code += /\b(?:model|effort)\s*:\s*$/.test(code) ? source.slice(i, end + 1) : c + c;
+      i = end;
+    } else code += c;
+  }
+  if (unread && /\bagent\s*\(/.test(source)) return [""];
+  return [...code.matchAll(/\bagent\s*\(/g)].map((match) => {
+    const start = match.index + match[0].length;
+    let depth = 1, end = start;
+    for (; end < code.length && depth; end++) depth += code[end] === "(" ? 1 : code[end] === ")" ? -1 : 0;
+    return code.slice(start, end - 1);
+  });
+}
+
 // Workflow is code: require literal pins on every agent() call, never inherited
 // or computed model settings. Non-agent workflows need no model selection.
 function gateWorkflow(input) {
   const call = input.tool_input || {};
-  const source = String(call.code || call.source || "");
-  const agents = [...source.matchAll(/\bagent\s*\(([^)]*)\)/g)];
-  const refused = agents.some(([, args]) =>
+  const agents = agentCalls(workflowSource(call));
+  const refused = agents.some((args) =>
     !/\bmodel\s*:\s*["']claude-sonnet-5-6["']/.test(args) ||
     !/\beffort\s*:\s*["']high["']/.test(args) ||
     (args.match(/\bmodel\s*:/g) || []).length !== 1 ||

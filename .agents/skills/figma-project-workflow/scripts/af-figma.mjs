@@ -7,6 +7,9 @@
 //   audit-folder <projectId> <projectName> - check 5-file Alphafoundr split completeness
 //   comments <fileKey> [--unresolved]      - read file comments before archiving frames
 //   export <fileKey> <idsCsv> [--scale 2] [--format png] [--out-dir <dir>]
+//   manifest <designSystemKey> --out <path> [--project <name>] - write the library manifest
+//   verify-copy <backupKey> <destKeysCsv> --for <fileKey> [--pages a,b] [--map <json file>] [--out-dir <dir>] [--layers-only]
+//   accept-difference <fileKey> <frameIdsCsv> --reason "<why>"   - close verify-copy items
 //
 // Auth: pass FIGMA_TOKEN via Alphafoundr vault:
 //   node ~/alphafoundr-skills/vault/vault.mjs run --env FIGMA_TOKEN=figma-personal-access-token -- node af-figma.mjs <cmd>
@@ -14,6 +17,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+import { buildManifest } from './library-manifest.mjs';
+import { acceptDifference, verifyCopy } from './verify-copy.mjs';
 
 const API_V1 = 'https://api.figma.com/v1';
 const API_V2 = 'https://api.figma.com/v2';
@@ -119,6 +125,9 @@ export async function runCli(argv, { env = process.env, fetchImpl = fetch } = {}
         'af-figma audit-folder <folderId> <projectName> [--website]',
         'af-figma comments <fileKey> [--unresolved]',
         'af-figma export <fileKey> <nodeIdsCsv> [--scale 2] [--format png] [--out-dir <dir>]',
+        'af-figma manifest <designSystemKey> --out platform/design/figma-manifest.json [--project <name>]',
+        'af-figma verify-copy <backupKey> <destKeysCsv> --for <fileKey> [--pages a,b] [--map <json file>] [--out-dir <dir>] [--layers-only]',
+        'af-figma accept-difference <fileKey> <frameIdsCsv> --reason "<why>"',
       ],
     };
   }
@@ -206,6 +215,42 @@ export async function runCli(argv, { env = process.env, fetchImpl = fetch } = {}
       }
     }
     return { fileKey, format, scale, images, saved };
+  }
+
+  if (command === 'manifest') {
+    const key = args[0];
+    if (!key || typeof flags.out !== 'string') throw new Error('Pass <designSystemKey> --out <path>.');
+    const existing = await fs.readFile(flags.out, 'utf8').then(JSON.parse).catch(err => {
+      if (err.code === 'ENOENT') return {};
+      throw new Error(`Cannot read the existing manifest at ${flags.out}: ${err.message}`);
+    });
+    const file = await figmaFetch(`/files/${encodeURIComponent(key)}?plugin_data=shared`, { token, fetchImpl });
+    const manifest = buildManifest(file, key, existing, { project: flags.project });
+    await fs.mkdir(path.dirname(flags.out), { recursive: true });
+    await fs.writeFile(flags.out, JSON.stringify(manifest, null, 2) + '\n');
+    return { out: flags.out, project: manifest.project, counts: manifest.counts };
+  }
+
+  if (command === 'verify-copy') {
+    const [sourceKey, destCsv] = args;
+    if (!sourceKey || !destCsv) throw new Error('Pass <sourceKey> <destKeysCsv>.');
+    return verifyCopy({
+      sourceKey,
+      receiptKey: typeof flags.for === 'string' ? flags.for : sourceKey,
+      destKeys: destCsv.split(','),
+      pages: typeof flags.pages === 'string' ? flags.pages.split(',').map(s => s.trim()) : null,
+      map: flags.map ? JSON.parse(await fs.readFile(flags.map, 'utf8')) : {},
+      outDir: flags['out-dir'],
+      layersOnly: Boolean(flags['layers-only']),
+      token,
+      fetchImpl,
+    });
+  }
+
+  if (command === 'accept-difference') {
+    const [receiptKey, idsCsv] = args;
+    if (!receiptKey || !idsCsv) throw new Error('Pass <fileKey> <frameIdsCsv> --reason "<why>".');
+    return acceptDifference({ receiptKey, frameIds: idsCsv.split(','), reason: typeof flags.reason === 'string' ? flags.reason : '' });
   }
 
   throw new Error(`Unknown command: ${command}`);

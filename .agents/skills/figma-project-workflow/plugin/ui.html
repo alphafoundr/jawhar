@@ -192,7 +192,7 @@
         } else if (action === 'audit-bloat') {
           statusEl.className = result.overBudget ? 'status fail' : 'status pass';
           statusEl.textContent = `${result.totalPages} pages, ${result.totalLayers.toLocaleString()} layers. Flags: ${result.flags.length}.`;
-          renderRows(result.pages.map(p => ({ id: p.id, title: p.name, sub: `${p.instances} instances, ${p.components} components`, right: p.layers.toLocaleString() })));
+          renderRows(result.pages.map(p => ({ id: p.id, title: p.name, sub: `${p.instances} instances (${p.inherited.toLocaleString()} inherited layers), ${p.components} components`, right: p.layers.toLocaleString() })));
         } else if (action === 'export-manifest') {
           const json = JSON.stringify(result, null, 2);
           manifestEl.value = json;
@@ -201,7 +201,7 @@
           listEl.hidden = true;
         } else if (action === 'audit-bindings') {
           statusEl.className = result.passed ? 'status pass' : 'status fail';
-          statusEl.textContent = `${result.scope}: ${result.checked} checks across ${result.nodes} nodes. Findings: ${result.totalFindings}.`;
+          statusEl.textContent = `${result.scope}: ${result.checked} checks across ${result.nodes} nodes. Findings: ${result.totalFindings}.` + (result.pixelNamedVariables.length ? ` Tokens named after a pixel value: ${result.pixelNamedVariables.length} (${result.pixelNamedVariables.slice(0, 3).map(v => v.name).join(', ')}).` : '');
           renderRows(result.findings.map(f => ({ id: f.id, title: `${f.name} (${f.field})`, sub: f.reason, right: 'Select' })));
         }
       }
