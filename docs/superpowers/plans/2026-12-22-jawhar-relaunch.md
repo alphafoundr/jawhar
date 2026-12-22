@@ -123,6 +123,13 @@ back from Figma character by character. It is never typed or generated.
 4. Account deletion from the app to the server, checked end to end against the emulator.
 5. A TestFlight build with the fix, and a five-minute test script for a real iPhone.
 
+### Round 2 additions found in round 1
+
+- M6: the optional plan setup asks which juz the person already knows and stores them through
+  `OutboxService.replaceRotationAndEnqueue`. Today nothing in the app writes that list.
+- M3: connect `sessionStarted()` and `sessionFinished()` to `onStarted` and `onFinished` of
+  `DailySessionProvider` once PR 22 is merged.
+
 ## Rules for every thread
 
 - Read `AGENTS.md`, the spec, this plan and `docs/delegation.md` in the skills library first. Start
