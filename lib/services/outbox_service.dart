@@ -90,7 +90,12 @@ class OutboxService extends ChangeNotifier {
 
   final HifzDatabaseService _db;
 
-  OutboxService(this._db);
+  /// Whether the data on this device belongs to a uid. Between a sign-in and
+  /// the change to that account's data, a new row still belongs to the previous
+  /// one, so it is stored without a uid in that account's database.
+  final bool Function(String uid)? _holds;
+
+  OutboxService(this._db, {bool Function(String uid)? holds}) : _holds = holds;
 
   bool _disposed = false;
 
@@ -106,7 +111,7 @@ class OutboxService extends ChangeNotifier {
   }
 
   Map<String, dynamic> _rowFor(Fact fact, String? uid) => {
-    'uid': uid,
+    'uid': uid != null && (_holds?.call(uid) ?? true) ? uid : null,
     'kind': fact.kind,
     'entity_id': fact.id,
     'payload': jsonEncode(fact.toJson()),

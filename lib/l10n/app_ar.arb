@@ -1277,5 +1277,6 @@
   "accountNotDeleted": "لم يُحذف حسابك. تحقق من اتصالك وحاول مرة أخرى.",
   "accountLoginRemains": "حُذفت بياناتك السحابية، لكن تسجيل الدخول لم يُحذف. سجّل الدخول واحذف الحساب مرة أخرى لإتمام الحذف.",
   "accountDeviceNotErased": "تعذر مسح البيانات على هذا الجهاز.",
-  "starterProfileName": "صديقي"
+  "starterProfileName": "صديقي",
+  "profileDeviceOnly": "هذا الملف الشخصي محفوظ على هذا الجهاز فقط"
 }

@@ -2676,4 +2676,8 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get starterProfileName => 'صديقي';
+
+  @override
+  String get profileDeviceOnly =>
+      'هذا الملف الشخصي محفوظ على هذا الجهاز فقط';
 }

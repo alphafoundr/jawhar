@@ -606,13 +606,16 @@ class SessionProvider extends ChangeNotifier {
         !(_writePathStore?.isFactsUser(_auth.uid) ?? false)) {
       final uid = _auth.uid!;
       unawaited(_sync.syncSession(uid, record));
-      unawaited(_sync.syncStreak(uid, await _db.getStreak(_plan!.profileId)));
+      final profileId = _plan!.profileId;
+      unawaited(
+        _sync.syncStreak(uid, profileId, await _db.getStreak(profileId)),
+      );
       // Sync all progress pages involved
-      final allProgress = await _db.getAllPageProgress(_plan!.profileId);
+      final allProgress = await _db.getAllPageProgress(profileId);
       for (final page in coveredPages) {
         final p = allProgress[page];
         if (p != null) {
-          unawaited(_sync.syncProgress(uid, page, p.toMap()));
+          unawaited(_sync.syncProgress(uid, p));
         }
       }
     }

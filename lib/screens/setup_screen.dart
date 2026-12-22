@@ -128,8 +128,6 @@ class _SetupScreenState extends State<SetupScreen>
         if (_flow.plan == null) {
           await storage.saveGeneratedStarter(starterFingerprint(profile));
         }
-        final uid = auth.uid;
-        if (uid != null) unawaited(sync.syncProfile(uid, profile));
       },
       waitForCloud: () async {
         final uid = auth.uid;

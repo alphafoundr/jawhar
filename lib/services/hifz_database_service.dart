@@ -13,21 +13,38 @@ import 'package:jawhar/utils/persisted_data_parser.dart';
 /// Manages profiles, page progress, session history, daily plans,
 /// flashcards, and mutashabihat groups.
 class HifzDatabaseService {
-  static const _dbName = 'hifz_data.db';
+  /// The file every install starts with. `DeviceAccount` gives each further
+  /// account on the device a file of its own.
+  static const firstFile = 'hifz_data.db';
   static const _dbVersion = 8;
 
-  Database? _db;
+  final Map<String, Future<Database>> _open = {};
+  String _file = firstFile;
 
   /// Get or initialize the database.
-  Future<Database> get database async {
-    _db ??= await _initDatabase();
-    return _db!;
+  Future<Database> get database => prepare(_file);
+
+  /// Opens a file without using it yet. An opened file stays open, so that a
+  /// write that began before a switch still ends in its own file.
+  Future<Database> prepare(String file) {
+    final opened = _open[file];
+    if (opened != null) return opened;
+    final opening = _openFile(file);
+    _open[file] = opening;
+    // A failure must not stay, or every later call would fail with it.
+    opening.then<void>((_) {}, onError: (Object _) {
+      _open.remove(file);
+    });
+    return opening;
   }
 
-  Future<Database> _initDatabase() async {
+  /// From now on every call works on [file]. [prepare] it first.
+  void use(String file) => _file = file;
+
+  Future<Database> _openFile(String file) async {
     if (kIsWeb) {
       return webDatabaseFactory.openDatabase(
-        _dbName,
+        file,
         options: OpenDatabaseOptions(
           version: _dbVersion,
           onCreate: _onCreate,
@@ -37,7 +54,7 @@ class HifzDatabaseService {
     }
 
     final dbPath = await _databaseDirectory();
-    final path = join(dbPath, _dbName);
+    final path = join(dbPath, file);
 
     return openDatabase(
       path,
@@ -1121,7 +1138,8 @@ class HifzDatabaseService {
     ];
   }
 
-  /// Erases everything the person did on this device, in one transaction.
+  /// Erases everything the person did on this device, in one transaction. The
+  /// files of other accounts are not touched.
   ///
   /// It empties every table of [_userTables], so a table added later is erased
   /// without a change here. The bundled list carries the person's mastery
@@ -1138,10 +1156,10 @@ class HifzDatabaseService {
 
   /// Close the database.
   Future<void> close() async {
-    final db = _db;
-    if (db != null) {
-      await db.close();
-      _db = null;
+    final opened = _open.values.toList();
+    _open.clear();
+    for (final db in opened) {
+      await (await db).close();
     }
   }
 

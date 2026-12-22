@@ -18,6 +18,7 @@ import 'package:jawhar/widgets/sheets/reciter_menu_sheet.dart';
 import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/models/hifz_models.dart';
 import 'package:jawhar/services/local_storage_service.dart';
+import 'package:jawhar/services/device_account.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
 import 'package:jawhar/screens/api_debug_screen.dart';
 import 'package:jawhar/screens/splash_screen.dart';
@@ -1005,6 +1006,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     // Signed-out state: sign-in buttons (Google everywhere, Apple on iOS/macOS)
     Future<void> handleSignIn(Future<bool> Function() signIn) async {
+      final deviceAccount = context.read<DeviceAccount>();
+      final fileBefore = deviceAccount.databaseFile;
       final success = await signIn();
       if (success && auth.uid != null && context.mounted) {
         // Trigger initial sync
@@ -1012,10 +1015,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final profiles = context.read<HifzProfileProvider>();
         final plans = context.read<PlanProvider>();
         final session = context.read<SessionProvider>();
+        final reading = context.read<QuranReadingProvider>();
+        final storage = context.read<LocalStorageService>();
         final profileBefore = profiles.activeProfile?.id;
+        final uid = auth.uid!;
         unawaited(
-          syncService.performInitialSync(auth.uid!).then((_) async {
+          Future(() async {
+            final merge = syncService.performInitialSync(uid);
+            // The merge reports a failure of this step.
+            await deviceAccount.claim(uid).catchError((Object _) {});
+            final otherPerson = deviceAccount.databaseFile != fileBefore;
+            if (otherPerson) {
+              // An open plan or session of the previous person must not be
+              // saved into this one's data.
+              session.clearSession();
+              plans.clearPlan();
+            }
+            await merge;
             await profiles.refresh();
+            if (otherPerson) {
+              final riwaya = storage.savedRewaya;
+              if (riwaya != null) {
+                reading.setRewaya(riwaya);
+              } else if (syncService.status == SyncStatus.synced) {
+                reading.setRewaya(1);
+              }
+              return;
+            }
             // The cloud profile replaced an unused starter. Today's plan
             // still belongs to the starter, so Today must load a new one.
             if (profiles.activeProfile?.id != profileBefore &&

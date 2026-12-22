@@ -148,6 +148,13 @@ Read live state before acting; the ledger `docs/ledger.md` records the latest ce
    never run `ios.yml` on a ref older than that change. A plain `v*` tag
    starts it too.
 
+10. **One cloud slot per account, one data set per account.** The client writes
+   to `users/{uid}` only through `AccountSlot`, which refuses every profile but
+   the slot's owner. `DeviceAccount` decides whose data is on the device: each
+   account has its own database file, and preferences are set aside on a
+   switch. A new preference key is set aside too, unless
+   `LocalStorageService` lists it as a device setting.
+
 ## 4. Testing & CI map
 
 | Suite | Command | Gate |

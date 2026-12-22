@@ -31,7 +31,22 @@ class HifzProfileProvider extends ChangeNotifier {
     WritePathStore? writePathStore,
   }) : _writePathStore = writePathStore {
     _sync.localDataChanged.addListener(_onLocalDataChanged);
+    _sync.addListener(_onSyncChanged);
     unawaited(_init());
+  }
+
+  String? _shownSlotOwner;
+
+  void _onSyncChanged() {
+    final owner = _slotOwner;
+    if (owner == _shownSlotOwner) return;
+    _shownSlotOwner = owner;
+    _safeNotify();
+  }
+
+  String? get _slotOwner {
+    final uid = _auth.uid;
+    return uid == null ? null : _sync.slotOwner(uid);
   }
 
   void _onLocalDataChanged() => unawaited(refresh());
@@ -52,6 +67,20 @@ class HifzProfileProvider extends ChangeNotifier {
 
   /// All profiles on this device.
   List<MemoryProfile> get allProfiles => _allProfiles;
+
+  /// Whether a profile is saved on this device only, because the account's
+  /// cloud copy belongs to another profile. False while signed out, and while
+  /// the owner is not known. The text for it is `profileDeviceOnly`.
+  bool isDeviceOnly(String profileId) {
+    final owner = _slotOwner;
+    return owner != null && owner != profileId;
+  }
+
+  /// [isDeviceOnly] for the active profile.
+  bool get activeProfileIsDeviceOnly {
+    final id = _activeProfile?.id;
+    return id != null && isDeviceOnly(id);
+  }
 
   /// Streak data for the active profile.
   StreakData get streak => _streakData;
@@ -110,6 +139,11 @@ class HifzProfileProvider extends ChangeNotifier {
     _allProfiles = profiles;
     _streakData = const StreakData();
     _safeNotify();
+
+    // On an account without a profile, this one takes the cloud slot.
+    if (_auth.isSignedIn) {
+      unawaited(_sync.syncProfile(_auth.uid!, profile));
+    }
   }
 
   /// Switch to a different profile.
@@ -189,7 +223,7 @@ class HifzProfileProvider extends ChangeNotifier {
     // stays in the optimistic local counter only.
     if (_auth.isSignedIn &&
         !(_writePathStore?.isFactsUser(_auth.uid) ?? false)) {
-      unawaited(_sync.syncStreak(_auth.uid!, _streakData));
+      unawaited(_sync.syncStreak(_auth.uid!, profile.id, _streakData));
     }
   }
 
@@ -226,6 +260,7 @@ class HifzProfileProvider extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _sync.localDataChanged.removeListener(_onLocalDataChanged);
+    _sync.removeListener(_onSyncChanged);
     _profileGen++;
     super.dispose();
   }

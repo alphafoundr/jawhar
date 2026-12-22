@@ -317,7 +317,9 @@ class FlashcardProvider extends ChangeNotifier {
       if (_auth.isSignedIn &&
           !(_writePathStore?.isFactsUser(_auth.uid) ?? false)) {
         unawaited(_sync.syncFlashcard(_auth.uid!, updated));
-        unawaited(_sync.syncFlashcardReview(_auth.uid!, review));
+        unawaited(
+          _sync.syncFlashcardReview(_auth.uid!, updated.profileId, review),
+        );
       }
     }
 

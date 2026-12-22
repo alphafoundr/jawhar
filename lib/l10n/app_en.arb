@@ -1347,5 +1347,6 @@
   "accountNotDeleted": "Your account was not deleted. Check your connection and try again.",
   "accountLoginRemains": "Your cloud data is deleted, but your login is not. Sign in and delete the account again to finish.",
   "accountDeviceNotErased": "The data on this device could not be erased.",
-  "starterProfileName": "Friend"
+  "starterProfileName": "Friend",
+  "profileDeviceOnly": "This profile is saved on this device only"
 }

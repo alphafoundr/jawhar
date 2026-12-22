@@ -2697,4 +2697,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get starterProfileName => 'Friend';
+
+  @override
+  String get profileDeviceOnly => 'This profile is saved on this device only';
 }

@@ -4975,6 +4975,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Friend'**
   String get starterProfileName;
+
+  /// No description provided for @profileDeviceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile is saved on this device only'**
+  String get profileDeviceOnly;
 }
 
 class _AppLocalizationsDelegate

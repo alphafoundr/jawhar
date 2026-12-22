@@ -142,6 +142,7 @@ class BookmarkProvider extends ChangeNotifier {
 
   void removeBookmark(String id) {
     _bookmarks.removeWhere((b) => b.id == id);
+    _storage.noteBookmarkDeleted(id);
     _save();
     notifyListeners();
   }
@@ -274,6 +275,7 @@ class BookmarkProvider extends ChangeNotifier {
 
   void deleteCollection(String id) {
     _collections.removeWhere((c) => c.id == id);
+    _storage.noteCollectionDeleted(id);
     // Un-assign bookmarks from the deleted collection
     for (int i = 0; i < _bookmarks.length; i++) {
       if (_bookmarks[i].collectionId == id) {

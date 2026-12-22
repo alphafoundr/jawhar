@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:jawhar/models/werd_models.dart';
+import 'package:jawhar/services/cloud_settings.dart';
 
 /// Persists user reading state using SharedPreferences.
 class LocalStorageService {
@@ -175,6 +176,13 @@ class LocalStorageService {
 
   String? getCollections() => _prefs.getString(_keyBookmarkCollections);
 
+  /// Remembers a deletion, so that the next merge does not bring the item back
+  /// from the account.
+  void noteBookmarkDeleted(String id) => noteDeleted(_prefs, 'bookmarks', id);
+
+  void noteCollectionDeleted(String id) =>
+      noteDeleted(_prefs, 'bookmark_collections', id);
+
   // ── Starter profile ──
 
   /// The starter profile exactly as the first open generated it, or null when
@@ -208,12 +216,34 @@ class LocalStorageService {
     'spotlight_',
   ];
 
+  static bool _isDeviceSetting(String key) =>
+      _deviceSettings.contains(key) ||
+      _deviceSettingPrefixes.any(key.startsWith);
+
+  /// Device settings that also travel with the account. Someone else's sign-in
+  /// must not send them to the wrong one.
+  static const _accountSettings = {
+    _keyRewaya,
+    _keyOnboardingComplete,
+    _keyReadingMode,
+    _keyCenterLock,
+    _keyAutoScrollSpeed,
+  };
+
+  /// Whether a value is set aside when another account takes over this device.
+  /// A key added later is, unless it is listed as a device setting.
+  static bool belongsToAccount(String key) {
+    if (key.startsWith('account.')) return false;
+    // These carry their account's uid, except the edits of a profile.
+    if (key.startsWith('sync.')) return key.startsWith('sync.profileEdited.');
+    return _accountSettings.contains(key) || !_isDeviceSetting(key);
+  }
+
   /// Removes what the person did or saved on this device: reading position,
-  /// bookmarks, werd and sync markers.
+  /// bookmarks, werd and sync markers. What is kept for other accounts stays.
   Future<void> eraseUserData() async {
     for (final key in _prefs.getKeys().toList()) {
-      if (_deviceSettings.contains(key)) continue;
-      if (_deviceSettingPrefixes.any(key.startsWith)) continue;
+      if (_isDeviceSetting(key) || key.startsWith('account.')) continue;
       await _prefs.remove(key);
     }
   }

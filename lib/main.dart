@@ -46,10 +46,12 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:jawhar/services/account_api.dart';
 import 'package:jawhar/services/account_deletion.dart';
+import 'package:jawhar/services/account_slot.dart';
 import 'package:jawhar/services/app_check_service.dart';
 import 'package:jawhar/services/auth_service.dart';
 import 'package:jawhar/services/auth_sync_coordinator.dart';
 import 'package:jawhar/services/cloud_sync_service.dart';
+import 'package:jawhar/services/device_account.dart';
 import 'package:jawhar/services/outbox_service.dart';
 import 'package:jawhar/services/sync_worker.dart';
 import 'package:jawhar/services/write_path_store.dart';
@@ -99,8 +101,10 @@ Future<void> _bootstrap() async {
 
   // Initialize Hifz database
   final hifzDb = HifzDatabaseService();
-  // Trigger DB creation/migration early
-  await hifzDb.database;
+  // Opens the database of the account that this device belongs to, which also
+  // creates or migrates it early.
+  final deviceAccount = DeviceAccount(prefs, hifzDb);
+  await deviceAccount.open();
 
   // Initialize Firebase (guarded so a startup retry doesn't hit duplicate-app)
   if (Firebase.apps.isEmpty) {
@@ -116,10 +120,8 @@ Future<void> _bootstrap() async {
 
   // Initialize auth service
   final authService = AuthService();
-  // Before `init`, which may finish a web sign-in. Until the first merge, no
-  // push may replace what the account already has.
-  authService.onSignedIn = (uid) =>
-      prefs.setBool(CloudSyncService.mergePendingKey(uid), true);
+  // Before `init`, which may finish a web sign-in.
+  authService.onSignedIn = deviceAccount.noteSignIn;
   authService.init();
 
   // Per-user sync flags + the §5 force-update gate. The build number feeds
@@ -139,23 +141,35 @@ Future<void> _bootstrap() async {
       FirebaseAuth.instance.currentUser?.getIdToken(forceRefresh);
 
   // Facts write path (roadmap §7): uid-partitioned outbox + drain worker.
-  final outboxService = OutboxService(hifzDb);
+  final outboxService = OutboxService(hifzDb, holds: deviceAccount.holds);
+
+  // Initialize cloud sync service (legacy direct-Firestore mirror, kept
+  // compiled-in as the Phase 4 rollback target).
+  final cloudSyncService = CloudSyncService(
+    hifzDb,
+    deviceAccount,
+    prefs,
+    writePathStore: writePathStore,
+  );
+
   final syncWorker = SyncWorker(
     outbox: outboxService,
     store: writePathStore,
-    authChanges: authService,
-    uidProvider: () => authService.uid,
+    authChanges: Listenable.merge([deviceAccount, cloudSyncService]),
+    // Null until the account's own data is in place on this device.
+    uidProvider: () {
+      final uid = deviceAccount.readyUid;
+      return uid != null && cloudSyncService.mayUpload(uid) ? uid : null;
+    },
     idTokenProvider: idTokenProvider,
     appCheckTokenProvider: AppCheckService.getToken,
     connectivityChanges: Connectivity().onConnectivityChanged,
   );
 
-  // Initialize cloud sync service (legacy direct-Firestore mirror — kept
-  // compiled-in as the Phase 4 rollback target).
-  final cloudSyncService = CloudSyncService(
-    hifzDb,
-    writePathStore: writePathStore,
-  );
+  deviceAccount
+    ..pauseUploads = syncWorker.quiesceForAccountDeletion
+    ..resumeUploads = syncWorker.resumeAfterFailedAccountDeletion
+    ..follow(authService, () => authService.uid);
 
   final accountDeletion = AccountDeletion(
     deleteOnServer: AccountApi(
@@ -170,10 +184,16 @@ Future<void> _bootstrap() async {
       await outboxService.clearForUid(uid);
       await writePathStore.clearBackfillMarkerFor(uid);
       await writePathStore.setPathFor(uid, WritePathStore.legacy);
-      await prefs.remove(CloudSyncService.mergePendingKey(uid));
+      await deviceAccount.setMergePending(uid, false);
+      await prefs.remove(AccountSlot.ownerKey(uid));
     },
     deleteLogin: authService.deleteLogin,
-    signOut: authService.signOut,
+    signOut: () async {
+      final uid = authService.uid;
+      await authService.signOut();
+      // The account is gone. What the person kept waits for the next sign-in.
+      if (uid != null) await deviceAccount.release(uid);
+    },
     eraseDevice: () async {
       await hifzDb.eraseUserData();
       await storageService.eraseUserData();
@@ -183,8 +203,16 @@ Future<void> _bootstrap() async {
   // App-start trigger: bootstrap meta (writePath/datasetEpoch) + drain.
   unawaited(syncWorker.start());
 
-  // Import mutashabihat dataset if needed (non-blocking)
-  unawaited(MutashabihatImportService(hifzDb).importIfNeeded());
+  // Import mutashabihat dataset if needed (non-blocking). Each account's
+  // database has its own copy, with that person's marks.
+  final mutashabihatImport = MutashabihatImportService(hifzDb);
+  unawaited(mutashabihatImport.importIfNeeded());
+  var importedInto = deviceAccount.databaseFile;
+  deviceAccount.addListener(() {
+    if (importedInto == deviceAccount.databaseFile) return;
+    importedInto = deviceAccount.databaseFile;
+    unawaited(mutashabihatImport.importIfNeeded());
+  });
 
   // Import asbab al-nuzul dataset if needed (non-blocking)
   final asbabService = AsbabNuzulService();
@@ -435,6 +463,7 @@ Future<void> _bootstrap() async {
               Provider.value(value: motivationalService),
               ChangeNotifierProvider.value(value: authService),
               ChangeNotifierProvider.value(value: cloudSyncService),
+              ChangeNotifierProvider.value(value: deviceAccount),
               Provider.value(value: accountDeletion),
               ChangeNotifierProvider.value(value: outboxService),
               ChangeNotifierProvider.value(value: syncWorker),
