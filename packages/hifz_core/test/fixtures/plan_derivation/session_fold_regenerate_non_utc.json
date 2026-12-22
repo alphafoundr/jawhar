@@ -1,5 +1,5 @@
 {
-  "description": "Regenerate-after-session with sabaq carry-over, non-UTC: a UTC-7 user completes a session at 19:30 local on 2026-06-10, so recordedAtUtc is 2026-06-11T02:30Z. The regenerated plan must key to the CLIENT-LOCAL date (id/date 2026-06-10, manzil rotation day 891 -> juz 29 of [28,29]); a UTC-date fold would key 2026-06-11 and rotate to juz 28. Carry-over: previous plan covered lines 1-4, next revision continues 5-8; the just-promoted sabaq page enters the sabqi window (lastReviewedAt == now is not 'future').",
+  "description": "Regenerate-after-session with sabaq carry-over, non-UTC: a UTC-7 user completes a session at 19:30 local on 2026-06-10, so recordedAtUtc is 2026-06-11T02:30Z. The regenerated plan must key to the CLIENT-LOCAL date (id/date 2026-06-10, manzil rotation day 891 -> juz 29 of [28,29]); a UTC-date fold would key 2026-06-11 and rotate to juz 28. Carry-over: previous plan covered lines 1-4, next revision continues 5-8; the just-promoted sabaq page enters sabqi (lastReviewedAt == now is not 'future'), after page 581, which was last reviewed 40 days ago.",
   "profile": {
     "id": "p1",
     "name": "Test",
@@ -98,7 +98,7 @@
         "sabaqStartVerse": null,
         "sabaqTargetMinutes": 14,
         "sabaqRepetitionTarget": 20,
-        "sabqiPages": "580,582",
+        "sabqiPages": "581,580,582",
         "sabqiTargetMinutes": 9,
         "manzilJuz": 29,
         "manzilPages": "562,563,564,565,566",

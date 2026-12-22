@@ -79,36 +79,41 @@ void main() {
       expect(plan.manzilPages.first, QuranMeta.juzStartPage(10));
     });
 
-    test('manzil brings back every memorized page and no other, across rest '
-        'days and a changed rotation', () {
-      List<int> pagesOf(int juz) => [
-        for (
-          var page = QuranMeta.juzStartPage(juz);
-          page <= QuranMeta.juzEndPage(juz);
-          page++
-        )
-          page,
-      ];
+    test('review brings back every learned page and no other, within the '
+        'daily time', () {
       const lastLearned = 590; // Juz 30 is learned up to here.
+      // Juz 24 to 29 are learned, and pages 522 to 531 were left at their
+      // first stage two months ago. One of those has no review date.
       final progress = <int, PageProgress>{
         for (var page = QuranMeta.juzStartPage(24); page <= lastLearned; page++)
           page: PageProgress(
             pageNumber: page,
             profileId: 'p1',
-            status: PageStatus.memorized,
+            status: page >= 522 && page <= 531
+                ? PageStatus.learning
+                : page.isEven
+                ? PageStatus.reviewing
+                : PageStatus.memorized,
+            lastReviewedAt: page == 525 ? null : DateTime(2026, 4, 1),
           ),
       };
-      // Seven juz with one rest day a week, then juz 1 joins. It has no page
-      // progress: the person knew it before using the app.
+      // Seven juz with one rest day a week, and no stored rotation. Then the
+      // person adds juz 1, which they knew before using the app.
       final profile = _profile(activeDays: const [0, 1, 2, 3, 4, 5]);
+      final learned = {...progress.keys};
       var day = DateTime(2026, 6, 1, 9);
       for (final rotation in const [
-        [24, 25, 26, 27, 28, 29, 30],
-        [1, 24, 25, 26, 27, 28, 29, 30],
+        <int>[],
+        [1],
       ]) {
+        if (rotation.isNotEmpty) {
+          learned.addAll([
+            for (var page = 1; page <= QuranMeta.juzEndPage(1); page++) page,
+          ]);
+        }
         final seen = <int>{};
-        // At most 21 pages of a juz are known here: five visits of five.
-        for (var session = 0; session < rotation.length * 5; session++) {
+        // At most 21 pages of a juz are learned: five visits of five pages.
+        for (var i = 0; i < (7 + rotation.length) * 5; i++) {
           while (day.weekday == DateTime.sunday) {
             day = DateTime(day.year, day.month, day.day + 1, 9);
           }
@@ -118,8 +123,9 @@ void main() {
             rotationJuz: rotation,
             now: day,
           );
-          seen.addAll(plan.manzilPages);
-          for (final page in plan.manzilPages) {
+          expect(plan.estimatedMinutes, profile.dailyTimeMinutes);
+          for (final page in [...plan.sabqiPages, ...plan.manzilPages]) {
+            seen.add(page);
             progress[page] = PageProgress(
               pageNumber: page,
               profileId: 'p1',
@@ -129,11 +135,7 @@ void main() {
           }
           day = DateTime(day.year, day.month, day.day + 1, 9);
         }
-        expect(seen, {
-          for (final juz in rotation)
-            for (final page in pagesOf(juz))
-              if (page <= lastLearned) page,
-        });
+        expect(seen, learned);
       }
     });
 

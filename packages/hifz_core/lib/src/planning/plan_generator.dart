@@ -27,10 +27,9 @@ class PlanGenerator {
   /// so its date components ARE the local day and its epoch IS the true
   /// instant — one value serves both. A server folding facts on a UTC host
   /// has no such DateTime: it passes the fact's `recordedAtUtc` as [now]
-  /// (exact instant comparisons for the sabqi window and future-date
-  /// guard) and the fact's client-local `date` here (plan id/date and
-  /// manzil rotation day). When null, the historical behavior is
-  /// byte-identical: the day is taken from [now]'s own components.
+  /// (exact instant comparisons for the sabqi future-date guard) and the
+  /// fact's client-local `date` here (plan id/date and manzil turn). When
+  /// null, the day is taken from [now]'s own components.
   static DailyPlan generate({
     required MemoryProfile profile,
     required Map<int, PageProgress> progress,
@@ -60,7 +59,7 @@ class PlanGenerator {
     // Generate sabqi (recent review) — only pages we've actually studied
     final sabqiPages = _getSabqiPages(progress, params, localNow);
 
-    // Generate manzil (long-term review) — only if user has memorized juz
+    // Generate manzil (long-term review) — only pages held in memory
     final manzilData = _getManzilAssignment(
       profile,
       progress,
@@ -237,43 +236,51 @@ class PlanGenerator {
     );
   }
 
-  /// Get pages that need sabqi (recent review).
-  /// These are pages marked as "learning" in the last 7-10 days.
+  /// Get pages that need sabqi (recent review): the pages still marked as
+  /// learning, reviewed longest ago first. There is no age limit, because
+  /// manzil takes no learning page, so one that left this list would never
+  /// come back.
   static List<int> _getSabqiPages(
     Map<int, PageProgress> progress,
     _FrameworkParams params,
     DateTime now,
   ) {
-    final cutoff = now.subtract(Duration(days: params.sabqiDaysBack));
+    final candidates = [
+      for (final p in progress.values)
+        if (p.status == PageStatus.learning &&
+            // A future date is clock skew or multi-device sync. The page
+            // returns when that date has passed.
+            !(p.lastReviewedAt?.isAfter(now) ?? false))
+          p.pageNumber,
+    ]..sort(_longestUnreviewedFirst(progress));
 
-    final candidates =
-        progress.values
-            .where(
-              (p) =>
-                  p.status == PageStatus.learning &&
-                  p.lastReviewedAt != null &&
-                  p.lastReviewedAt!.isAfter(cutoff) &&
-                  // Exclude future-dated progress (clock skew / multi-device sync).
-                  !p.lastReviewedAt!.isAfter(now),
-            )
-            .toList()
-          ..sort(
-            (a, b) =>
-                (a.lastReviewedAt ?? now).compareTo(b.lastReviewedAt ?? now),
-          );
-
-    return candidates
-        .take(params.sabqiMaxPages)
-        .map((p) => p.pageNumber)
-        .toList();
+    return candidates.take(params.sabqiMaxPages).toList();
   }
 
-  /// Get manzil assignment from the rotation. [localToday] is the user-local
-  /// calendar day as a naive midnight (already resolved by [generate]).
+  /// Orders page numbers by last review, never reviewed first. The page number
+  /// breaks ties, so the app and the server agree.
+  static int Function(int, int) _longestUnreviewedFirst(
+    Map<int, PageProgress> progress,
+  ) => (a, b) {
+    final lastA = progress[a]?.lastReviewedAt;
+    final lastB = progress[b]?.lastReviewedAt;
+    if (lastA != null && lastB != null) {
+      final byDate = lastA.compareTo(lastB);
+      if (byDate != 0) return byDate;
+    } else if (lastA != null || lastB != null) {
+      return lastA == null ? -1 : 1;
+    }
+    return a.compareTo(b);
+  };
+
+  /// Get the manzil (long-term review) assignment. [localToday] is the
+  /// user-local calendar day as a naive midnight (already resolved by
+  /// [generate]).
   ///
-  /// The juz take turns by active day. Within a juz the pages reviewed
-  /// longest ago come first, so each page returns however the rotation
-  /// changes or days are missed.
+  /// The juz that take turns are the stored rotation, then every other juz
+  /// with a page in long-term memory. They take turns by active day. Within a
+  /// juz the pages reviewed longest ago come first, so each page returns
+  /// however the list changes or days are missed.
   static _ManzilData _getManzilAssignment(
     MemoryProfile profile,
     Map<int, PageProgress> progress,
@@ -282,28 +289,28 @@ class PlanGenerator {
     _FrameworkParams params,
     DateTime localToday,
   ) {
-    final memorized = [
-      for (final juz in rotationJuz)
-        (juz: juz, pages: _memorizedPages(juz, progress, sabaqPage)),
-    ].where((entry) => entry.pages.isNotEmpty).toList();
-    if (memorized.isEmpty) {
+    final turns = [
+      for (final juz in {
+        ...rotationJuz,
+        for (var juz = 1; juz <= QuranMeta.totalJuz; juz++) juz,
+      })
+        (
+          juz: juz,
+          pages: _longTermPages(
+            juz,
+            progress,
+            sabaqPage,
+            isDeclaredKnown: rotationJuz.contains(juz),
+          ),
+        ),
+    ].where((turn) => turn.pages.isNotEmpty).toList();
+    if (turns.isEmpty) {
       return _ManzilData(juz: 0, pages: []);
     }
 
-    final turn = _activeDayIndex(localToday, profile.activeDays);
-    final (:juz, :pages) = memorized[turn % memorized.length];
-
-    pages.sort((a, b) {
-      final lastA = progress[a]?.lastReviewedAt;
-      final lastB = progress[b]?.lastReviewedAt;
-      if (lastA != null && lastB != null) {
-        final byDate = lastA.compareTo(lastB);
-        if (byDate != 0) return byDate;
-      } else if (lastA != null || lastB != null) {
-        return lastA == null ? -1 : 1;
-      }
-      return a.compareTo(b);
-    });
+    final today = _activeDayIndex(localToday, profile.activeDays);
+    final (:juz, :pages) = turns[today % turns.length];
+    pages.sort(_longestUnreviewedFirst(progress));
 
     return _ManzilData(
       juz: juz,
@@ -311,16 +318,18 @@ class PlanGenerator {
     );
   }
 
-  /// The pages of [juz] the person holds in memory.
+  /// The pages of [juz] the person has learned, without today's sabaq page.
   ///
-  /// A page with no progress counts as known, because the person put its juz
-  /// in the rotation. That stops being true while the juz is being learned:
-  /// then the pages without progress are the ones still ahead.
-  static List<int> _memorizedPages(
+  /// [isDeclaredKnown] says the juz is in the stored rotation: the person knew
+  /// it before Jawhar, so a page with no progress counts as learned. That
+  /// stops being true while the juz is being learned here: then the pages
+  /// without progress are the ones still ahead.
+  static List<int> _longTermPages(
     int juz,
     Map<int, PageProgress> progress,
-    int sabaqPage,
-  ) {
+    int sabaqPage, {
+    required bool isDeclaredKnown,
+  }) {
     final pages = [
       for (
         var page = QuranMeta.juzStartPage(juz);
@@ -329,18 +338,20 @@ class PlanGenerator {
       )
         page,
     ];
-    final isBeingLearned =
-        pages.contains(sabaqPage) ||
-        pages.any((page) => progress[page]?.status == PageStatus.learning);
-    return pages
-        .where(
-          (page) => switch (progress[page]?.status) {
-            PageStatus.reviewing || PageStatus.memorized => true,
-            PageStatus.learning || PageStatus.notStarted => false,
-            null => !isBeingLearned,
-          },
-        )
-        .toList();
+    final isKnownWithoutProgress =
+        isDeclaredKnown &&
+        !pages.contains(sabaqPage) &&
+        !pages.any((page) => progress[page]?.status == PageStatus.learning);
+    return [
+      for (final page in pages)
+        if (page != sabaqPage &&
+            switch (progress[page]?.status) {
+              PageStatus.reviewing || PageStatus.memorized => true,
+              PageStatus.learning || PageStatus.notStarted => false,
+              null => isKnownWithoutProgress,
+            })
+          page,
+    ];
   }
 
   /// How many of the person's active days lie between 2024-01-01, a Monday,
@@ -371,7 +382,6 @@ class PlanGenerator {
 
     // Determine parameters based on profile
     int minReps;
-    int sabqiDaysBack;
     int sabqiMaxPages;
     int manzilPagesPerDay;
 
@@ -389,17 +399,14 @@ class PlanGenerator {
 
     switch (retention) {
       case RetentionStrength.strong:
-        sabqiDaysBack = 5;
         sabqiMaxPages = 3;
         manzilPagesPerDay = 4;
         break;
       case RetentionStrength.moderate:
-        sabqiDaysBack = 7;
         sabqiMaxPages = 5;
         manzilPagesPerDay = 5;
         break;
       case RetentionStrength.fragile:
-        sabqiDaysBack = 10;
         sabqiMaxPages = 7;
         manzilPagesPerDay = 6;
         break;
@@ -485,7 +492,6 @@ class PlanGenerator {
 
     return _FrameworkParams(
       minRepetitions: minReps,
-      sabqiDaysBack: sabqiDaysBack,
       sabqiMaxPages: sabqiMaxPages,
       manzilPagesPerDay: manzilPagesPerDay,
       linesPerSession: linesPerSession,
@@ -709,7 +715,6 @@ class PlanGenerator {
 
 class _FrameworkParams {
   final int minRepetitions;
-  final int sabqiDaysBack;
   final int sabqiMaxPages;
   final int manzilPagesPerDay;
   final int linesPerSession;
@@ -719,7 +724,6 @@ class _FrameworkParams {
 
   const _FrameworkParams({
     required this.minRepetitions,
-    required this.sabqiDaysBack,
     required this.sabqiMaxPages,
     required this.manzilPagesPerDay,
     required this.linesPerSession,
