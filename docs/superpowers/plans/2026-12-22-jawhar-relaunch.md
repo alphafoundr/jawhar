@@ -69,8 +69,9 @@ its migration. M1's Windows build is cut before them.
    `Jawhar · Design system`, `Jawhar · App`, `Jawhar · Explorations`. The six older files stay
    untouched. Their research pages (`Jawhar App`, page `UX Research`) are input, their look is not.
 2. Variables: primitives, semantic colour with light and dark modes, spacing, radius, size, type.
-   Values come from `docs/design/directions/2026-12-10/paper-margin/`. Everything is bound, so a
-   switch to Cut Stone changes values and not screens.
+   Values and rules come from `docs/design/directions/2026-12-22-black-and-four/` (Khalid,
+   2026-12-22: Cadence's black, white and grey with four own colours, HealsFit's button in black).
+   Everything is bound, so a change of value never changes a screen.
 3. Core components with their states, and Lucide icons: buttons, top bar, three-tab bar, plan row,
    session steps, Quran frame, verse block, audio player, page strip, segmented control, switch,
    field, sheet, banner, skeleton, empty state, juz cell, session-done moment.
