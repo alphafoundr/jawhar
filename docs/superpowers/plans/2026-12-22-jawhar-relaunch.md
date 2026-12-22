@@ -28,6 +28,7 @@ working assumptions, so building can start. These steps stay closed until he say
 | Turning usage counts on for real users (the code ships switched off) | 6 |
 | Moving existing users to the new sync path, deleting the legacy functions, the deny-all rules | 10 |
 | Submitting 2.0 to the App Store or Google Play, and replying to App Review | 12 |
+| Children's profiles. The privacy page says the app is not directed at children under 13, but profiles offer ages 7 to 12. Recommended: keep those profiles, never record usage counts for them, and correct the privacy page. Settle before 2.0 is submitted | none, found by M5 |
 
 Open for Control Plane decisions since Stage C began: merges, jawhar-api deploys that pass their
 `/health` check, the site, a Windows 1.9.0 fix build, a TestFlight build for testing.
