@@ -129,6 +129,93 @@ class CardGenerationService {
     return createdCards.length;
   }
 
+  /// Builds the card that asks [type] about one verse. The id is the same
+  /// every time, so a verse never gets two cards of one type.
+  static Flashcard buildCard(
+    FlashcardType type, {
+    required String profileId,
+    required int surah,
+    required int verse,
+    required int page,
+  }) {
+    final verseText = quran.getVerse(surah, verse);
+    final surahName = quran.getSurahNameArabic(surah);
+    final place = {'surah': surah, 'verse': verse};
+    final String code;
+    final Map<String, dynamic> question;
+    final Map<String, dynamic> answer;
+
+    switch (type) {
+      case FlashcardType.nextVerse:
+      case FlashcardType.previousVerse:
+        final isNext = type == FlashcardType.nextVerse;
+        final other = isNext ? verse + 1 : verse - 1;
+        code = isNext ? 'nv' : 'pv';
+        question = {
+          'instruction': isNext ? 'ما الآية التالية؟' : 'ما الآية السابقة؟',
+          'verseText': verseText,
+          ...place,
+          'surahName': surahName,
+          'page': page,
+        };
+        answer = {
+          'verseText': quran.getVerse(surah, other),
+          'surah': surah,
+          'verse': other,
+          'surahName': surahName,
+        };
+      case FlashcardType.surahDetective:
+        code = 'sd';
+        question = {
+          'instruction': 'من أي سورة هذه الآية؟',
+          'verseText': verseText,
+          ...place,
+          'page': page,
+        };
+        answer = {
+          ...place,
+          'surahName': surahName,
+          'surahNameEn': quran.getSurahNameEnglish(surah),
+          'surahNumber': surah,
+        };
+      case FlashcardType.verseCompletion:
+        final words = verseText.split(' ');
+        // Blank out last ~30% of words
+        final visibleCount = (words.length * 0.7).round().clamp(
+          2,
+          words.length - 1,
+        );
+        final visibleText = words.sublist(0, visibleCount).join(' ');
+        code = 'vc';
+        question = {
+          'instruction': 'أكمل الآية',
+          'blankedText':
+              '$visibleText ${'___ ' * (words.length - visibleCount)}'.trim(),
+          ...place,
+          'surahName': surahName,
+          'page': page,
+        };
+        answer = {
+          'verseText': verseText,
+          ...place,
+          'surahName': surahName,
+        };
+      case FlashcardType.connectSequence:
+      case FlashcardType.mutashabihatDuel:
+        throw ArgumentError.value(type, 'type', 'needs more than one verse');
+    }
+
+    return Flashcard(
+      id: '${profileId}_${code}_${surah}_$verse',
+      type: type,
+      profileId: profileId,
+      verseKey: '$surah:$verse',
+      questionData: question,
+      answerData: answer,
+      dueDate: DateTime.now(),
+    );
+  }
+
   /// Next Verse: show a verse, ask what comes after it.
   Future<List<Flashcard>> _generateNextVerseCards(
     String profileId,
@@ -161,30 +248,12 @@ class CardGenerationService {
         if (exists) continue;
       }
 
-      final questionText = quran.getVerse(v.surah, v.verse);
-      final answerText = quran.getVerse(v.surah, v.verse + 1);
-      final surahName = quran.getSurahNameArabic(v.surah);
-
-      final card = Flashcard(
-        id: '${profileId}_nv_${v.surah}_${v.verse}',
-        type: FlashcardType.nextVerse,
+      final card = buildCard(
+        FlashcardType.nextVerse,
         profileId: profileId,
-        verseKey: verseKey,
-        questionData: {
-          'instruction': 'ما الآية التالية؟',
-          'verseText': questionText,
-          'surah': v.surah,
-          'verse': v.verse,
-          'surahName': surahName,
-          'page': v.page,
-        },
-        answerData: {
-          'verseText': answerText,
-          'surah': v.surah,
-          'verse': v.verse + 1,
-          'surahName': surahName,
-        },
-        dueDate: DateTime.now(),
+        surah: v.surah,
+        verse: v.verse,
+        page: v.page,
       );
 
       created.add(card);
@@ -219,30 +288,12 @@ class CardGenerationService {
         if (exists) continue;
       }
 
-      final verseText = quran.getVerse(v.surah, v.verse);
-      final surahName = quran.getSurahNameArabic(v.surah);
-      final surahNameEn = quran.getSurahNameEnglish(v.surah);
-
-      final card = Flashcard(
-        id: '${profileId}_sd_${v.surah}_${v.verse}',
-        type: FlashcardType.surahDetective,
+      final card = buildCard(
+        FlashcardType.surahDetective,
         profileId: profileId,
-        verseKey: verseKey,
-        questionData: {
-          'instruction': 'من أي سورة هذه الآية؟',
-          'verseText': verseText,
-          'surah': v.surah,
-          'verse': v.verse,
-          'page': v.page,
-        },
-        answerData: {
-          'surah': v.surah,
-          'verse': v.verse,
-          'surahName': surahName,
-          'surahNameEn': surahNameEn,
-          'surahNumber': v.surah,
-        },
-        dueDate: DateTime.now(),
+        surah: v.surah,
+        verse: v.verse,
+        page: v.page,
       );
 
       created.add(card);
@@ -361,38 +412,12 @@ class CardGenerationService {
         if (exists) continue;
       }
 
-      final fullText = quran.getVerse(v.surah, v.verse);
-      final words = fullText.split(' ');
-      // Blank out last ~30% of words
-      final visibleCount = (words.length * 0.7).round().clamp(
-        2,
-        words.length - 1,
-      );
-      final visibleText = words.sublist(0, visibleCount).join(' ');
-      final blankedText =
-          '$visibleText ${'___ ' * (words.length - visibleCount)}'.trim();
-      final surahName = quran.getSurahNameArabic(v.surah);
-
-      final card = Flashcard(
-        id: '${profileId}_vc_${v.surah}_${v.verse}',
-        type: FlashcardType.verseCompletion,
+      final card = buildCard(
+        FlashcardType.verseCompletion,
         profileId: profileId,
-        verseKey: verseKey,
-        questionData: {
-          'instruction': 'أكمل الآية',
-          'blankedText': blankedText,
-          'surah': v.surah,
-          'verse': v.verse,
-          'surahName': surahName,
-          'page': v.page,
-        },
-        answerData: {
-          'verseText': fullText,
-          'surah': v.surah,
-          'verse': v.verse,
-          'surahName': surahName,
-        },
-        dueDate: DateTime.now(),
+        surah: v.surah,
+        verse: v.verse,
+        page: v.page,
       );
 
       created.add(card);
@@ -431,30 +456,12 @@ class CardGenerationService {
         if (exists) continue;
       }
 
-      final questionText = quran.getVerse(v.surah, v.verse);
-      final answerText = quran.getVerse(v.surah, v.verse - 1);
-      final surahName = quran.getSurahNameArabic(v.surah);
-
-      final card = Flashcard(
-        id: '${profileId}_pv_${v.surah}_${v.verse}',
-        type: FlashcardType.previousVerse,
+      final card = buildCard(
+        FlashcardType.previousVerse,
         profileId: profileId,
-        verseKey: verseKey,
-        questionData: {
-          'instruction': 'ما الآية السابقة؟',
-          'verseText': questionText,
-          'surah': v.surah,
-          'verse': v.verse,
-          'surahName': surahName,
-          'page': v.page,
-        },
-        answerData: {
-          'verseText': answerText,
-          'surah': v.surah,
-          'verse': v.verse - 1,
-          'surahName': surahName,
-        },
-        dueDate: DateTime.now(),
+        surah: v.surah,
+        verse: v.verse,
+        page: v.page,
       );
 
       created.add(card);
