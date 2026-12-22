@@ -120,7 +120,7 @@ class AsbabDetailScreen extends StatelessWidget {
                                 child: Text(
                                   versesArabic,
                                   style: MushafText.style(
- plain: true,
+                                    plain: true,
                                     fontSize: 20,
                                     fontWeight: FontWeight.w400,
                                     color: theme.primaryText,

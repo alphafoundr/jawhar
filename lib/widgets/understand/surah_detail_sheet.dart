@@ -213,11 +213,11 @@ class SurahDetailSheet extends StatelessWidget {
                     const SizedBox(height: 8),
                     ...asbabEntries.take(5).map((entry) {
                       final verseRef = VerseRefFormatter.versesLabel(
-      l10n,
-      surah.id,
-      entry.ayahs.first,
-      entry.ayahs.last,
-    );
+                        l10n,
+                        surah.id,
+                        entry.ayahs.first,
+                        entry.ayahs.last,
+                      );
 
                       final versesArabic = MushafText.passage(surah.id, entry.ayahs);
 
@@ -285,7 +285,7 @@ class SurahDetailSheet extends StatelessWidget {
                                     child: Text(
                                       versesArabic,
                                       style: MushafText.style(
- plain: true,
+                                        plain: true,
                                         fontSize: 14,
                                         height: 1.6,
                                         color: theme.primaryText,

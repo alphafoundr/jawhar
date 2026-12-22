@@ -1060,13 +1060,13 @@ class AudioProvider extends ChangeNotifier {
       timings: [
         for (final m in clip.marks)
           if (m.ayah > 0 || (chapter == 1 && _recitesWarsh))
-          _VerseTiming(
-            verseKey: '$chapter:${m.ayah}',
-            timestampFrom: m.start,
-            timestampTo: m.end,
-            duration: m.end - m.start,
-            firstSegmentMs: m.start,
-          ),
+            _VerseTiming(
+              verseKey: '$chapter:${m.ayah}',
+              timestampFrom: m.start,
+              timestampTo: m.end,
+              duration: m.end - m.start,
+              firstSegmentMs: m.start,
+            ),
       ],
     );
   }

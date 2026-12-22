@@ -5,6 +5,10 @@ the Printing of the Holy Quran (KFGQPC), developer files, version 2.1
 (`UthmanicWarsh_v2-1.zip`, https://qurancomplex.gov.sa/techquran/dev/). Both are copied byte for
 byte. The Quran text is never edited, normalised or regenerated.
 
+The Complex's own download address answered 404 in December 2026. The zip was therefore taken from
+the copy in https://github.com/quran-ws/quran-text (`sources/kfgqpc/`). Its MD5,
+`4701e8bbf053098220cf2cf4cda206a1`, is the one recorded there as published by the Complex.
+
 | File | SHA-256 |
 |---|---|
 | `UthmanicWarsh_v2-1.zip` | `d847a7e7002dfbed5d28db6684fd1d9c3d50b8bb63ad64cb38a46b9dad788b47` |

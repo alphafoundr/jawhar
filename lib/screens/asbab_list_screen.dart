@@ -69,11 +69,11 @@ class AsbabListScreen extends StatelessWidget {
               itemBuilder: (context, index) {
                 final entry = entries[index];
                 final verseRef = VerseRefFormatter.versesLabel(
-      l10n,
-      surah.id,
-      entry.ayahs.first,
-      entry.ayahs.last,
-    );
+                  l10n,
+                  surah.id,
+                  entry.ayahs.first,
+                  entry.ayahs.last,
+                );
 
                 // Join Arabic verse texts with end symbols
                 final versesArabic = MushafText.passage(surah.id, entry.ayahs);
@@ -139,7 +139,7 @@ class AsbabListScreen extends StatelessWidget {
                             child: Text(
                               versesArabic,
                               style: MushafText.style(
- plain: true,
+                                plain: true,
                                 fontSize: 16,
                                 height: 1.8,
                                 color: theme.primaryText,
