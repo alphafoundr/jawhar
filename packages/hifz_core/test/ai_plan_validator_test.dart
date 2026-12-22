@@ -371,4 +371,31 @@ void main() {
       expect(plan.isManzilDone, isTrue);
     });
   });
+
+  test('an AI recipe is kept only when it names no page the plan does not '
+      'assign', () {
+    bool fits(String instruction, {List<int> written = const [580, 581]}) =>
+        AiRecipeCheck.fits(
+          {
+            'steps': [
+              {'instruction': instruction},
+            ],
+            'tips': <String>[],
+          },
+          assigned: const [580, 581],
+          written: written,
+        );
+
+    expect(fits('Recite pages 580–581 from memory, 3 times.'), isTrue);
+    expect(fits('Recite pages 580-583 from memory.'), isFalse);
+    expect(fits('Recite 583 from memory.'), isFalse);
+    expect(fits('Recite pages 580 and 12.'), isFalse);
+    expect(fits('اقرأ الصفحات ٥٨٠ و٥٨٣ غيبًا.'), isFalse);
+    expect(fits('اقرأ الصفحات ٥٨٠ إلى ٥٨١ غيبًا.'), isTrue);
+
+    // Written for other pages: it must not point anywhere in the Quran.
+    expect(fits('Recite from memory.', written: const [1]), isTrue);
+    expect(fits('Recite Surah Al-Fatihah.', written: const [1]), isFalse);
+    expect(fits('Recite Juz 1.', written: const [1]), isFalse);
+  });
 }

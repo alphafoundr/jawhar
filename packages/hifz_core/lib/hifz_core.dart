@@ -23,6 +23,7 @@ export 'src/models/session_recipe_models.dart';
 export 'src/parsing/id_generator.dart';
 export 'src/parsing/persisted_data_parser.dart';
 export 'src/planning/ai_plan_validator.dart';
+export 'src/planning/ai_recipe_check.dart';
 export 'src/planning/plan_generator.dart';
 export 'src/quran_meta/quran_meta.dart';
 export 'src/srs/srs_engine.dart';
