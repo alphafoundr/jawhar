@@ -1,13 +1,19 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:jawhar/providers/hifz_profile_provider.dart';
 import 'package:jawhar/providers/locale_provider.dart';
+import 'package:jawhar/providers/navigation_provider.dart';
 import 'package:jawhar/providers/quran_reading_provider.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/screens/app_shell.dart';
 import 'package:jawhar/services/auth_service.dart';
+import 'package:jawhar/services/cloud_sync_service.dart';
+import 'package:jawhar/services/first_open_flow.dart';
+import 'package:jawhar/services/hifz_database_service.dart';
 import 'package:jawhar/services/local_storage_service.dart';
 import 'package:jawhar/theme/geist_tokens.dart';
 import 'package:jawhar/theme/geist_typography.dart';
@@ -33,6 +39,8 @@ class _SetupScreenState extends State<SetupScreen>
   int _selectedRewaya = 1; // 1 = Hafs, 2 = Warsh
   late AppTheme _selectedTheme;
 
+  late final FirstOpenFlow _flow;
+
   // Sign-in state
   bool _isSigningIn = false;
   String? _signInError;
@@ -49,6 +57,8 @@ class _SetupScreenState extends State<SetupScreen>
     // Detect system language
     final systemLang = ui.PlatformDispatcher.instance.locale.languageCode;
     _selectedLang = systemLang == 'ar' ? 'ar' : 'en';
+
+    _flow = _buildFlow(_selectedLang);
 
     // Detect system theme — fallback to light
     try {
@@ -78,6 +88,7 @@ class _SetupScreenState extends State<SetupScreen>
   @override
   void dispose() {
     _entranceController.dispose();
+    _flow.dispose();
     super.dispose();
   }
 
@@ -88,26 +99,59 @@ class _SetupScreenState extends State<SetupScreen>
     context.read<ThemeProvider>().setTheme(theme);
   }
 
-  void _completeSetup() {
-    final storage = context.read<LocalStorageService>();
+  FirstOpenFlow _buildFlow(String deviceLanguage) {
+    final locale = context.read<LocaleProvider>();
     final reading = context.read<QuranReadingProvider>();
-    final themeProvider = context.read<ThemeProvider>();
+    final storage = context.read<LocalStorageService>();
+    final db = context.read<HifzDatabaseService>();
+    final profiles = context.read<HifzProfileProvider>();
+    final auth = context.read<AuthService>();
+    final sync = context.read<CloudSyncService>();
 
-    // Apply language
-    context.read<LocaleProvider>().setLocale(Locale(_selectedLang));
+    return FirstOpenFlow(
+      deviceLanguage: deviceLanguage,
+      applyLanguage: (code) => locale.setLocale(Locale(code)),
+      applyRiwaya: reading.setRewaya,
+      hasProfile: () async => (await db.getAllProfiles()).isNotEmpty,
+      createProfile: (profile) async {
+        await profiles.createProfile(profile);
+        final uid = auth.uid;
+        if (uid != null) unawaited(sync.syncProfile(uid, profile));
+      },
+      waitForCloud: () async {
+        final uid = auth.uid;
+        if (uid == null) return false;
+        await sync.performInitialSync(uid);
+        // Also when the flow stopped waiting: Today then shows the profile.
+        await profiles.refresh();
+        return sync.status == SyncStatus.synced;
+      },
+      markComplete: storage.setOnboardingComplete,
+      starterName: (code) =>
+          lookupAppLocalizations(Locale(code)).starterProfileName,
+    );
+  }
 
-    // Apply rewaya
-    reading.setRewaya(_selectedRewaya);
+  Future<void> _completeSetup({bool signedIn = false}) async {
+    if (_flow.isFinishing || _flow.step == FirstOpenStep.done) return;
 
     // Apply theme (may already be set from live preview)
-    themeProvider.setTheme(_selectedTheme);
+    context.read<ThemeProvider>().setTheme(_selectedTheme);
+    _flow
+      ..chooseLanguage(_selectedLang)
+      ..chooseRiwaya(_selectedRewaya);
+    await _flow.finish(
+      signedIn: signedIn,
+      accountName: signedIn ? context.read<AuthService>().displayName : null,
+    );
+    if (!mounted) return;
 
-    // Mark onboarding complete
-    storage.setOnboardingComplete();
-
-    Navigator.of(
-      context,
-    ).pushReplacement(MaterialPageRoute(builder: (_) => const AppShell()));
+    context.read<NavigationProvider>().setTab(0);
+    unawaited(
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute(builder: (_) => const AppShell())),
+    );
   }
 
   Future<void> _signIn({bool apple = false}) async {
@@ -126,14 +170,16 @@ class _SetupScreenState extends State<SetupScreen>
           : await auth.signInWithGoogle();
       if (mounted) {
         if (success) {
-          await Future.delayed(const Duration(milliseconds: 500));
-          if (mounted) _completeSetup();
+          await _completeSetup(signedIn: true);
         } else {
+          final l10n = AppLocalizations.of(context)!;
           setState(() {
             _isSigningIn = false;
-            _signInError = AppLocalizations.of(
-              context,
-            )!.onboardingSignInCancelled;
+            _signInError = auth.appleNotFinished
+                ? l10n.appleSignInNotFinished
+                : auth.error != null
+                ? l10n.onboardingSignInError
+                : l10n.onboardingSignInCancelled;
           });
         }
       }

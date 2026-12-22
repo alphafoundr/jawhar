@@ -1317,7 +1317,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileDeleteAccountDialogDesc =>
-      'This will permanently delete your cloud data and Google account link. Your local data will remain on this device.';
+      'This permanently deletes your Jawhar account and everything it keeps in the cloud: your profile, page progress, sessions, plans, flashcards, active days, bookmarks and settings. Your Google or Apple account is not affected. The data on this device stays unless you choose to erase it.';
 
   @override
   String get profileSignInGoogle => 'Sign in with Google';
@@ -2675,4 +2675,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retry => 'Retry';
+
+  @override
+  String get appleSignInNotFinished =>
+      'Apple did not finish the sign-in. Try again, use Google, or continue without an account.';
+
+  @override
+  String get accountEraseDevice => 'Also erase my data on this device';
+
+  @override
+  String get accountNotDeleted =>
+      'Your account was not deleted. Check your connection and try again.';
+
+  @override
+  String get accountLoginRemains =>
+      'Your cloud data is deleted, but your login is not. Sign in and delete the account again to finish.';
+
+  @override
+  String get accountDeviceNotErased =>
+      'The data on this device could not be erased.';
+
+  @override
+  String get starterProfileName => 'Friend';
 }

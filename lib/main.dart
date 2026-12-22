@@ -45,6 +45,7 @@ import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:jawhar/services/account_api.dart';
+import 'package:jawhar/services/account_deletion.dart';
 import 'package:jawhar/services/app_check_service.dart';
 import 'package:jawhar/services/auth_service.dart';
 import 'package:jawhar/services/auth_sync_coordinator.dart';
@@ -146,16 +147,32 @@ Future<void> _bootstrap() async {
   );
 
   // Initialize cloud sync service (legacy direct-Firestore mirror — kept
-  // compiled-in as the Phase 4 rollback target). Account deletion goes
-  // through `DELETE /v1/me` first (§5 #11), legacy cascade as fallback;
-  // the worker + outbox are quiesced before the deletion so a racing
-  // drain cannot recreate orphaned docs under the deleted uid.
+  // compiled-in as the Phase 4 rollback target).
   final cloudSyncService = CloudSyncService(
     hifzDb,
     writePathStore: writePathStore,
-    accountApi: AccountApi(idTokenProvider: idTokenProvider),
-    syncWorker: syncWorker,
-    outbox: outboxService,
+  );
+
+  final accountDeletion = AccountDeletion(
+    deleteOnServer: AccountApi(
+      idTokenProvider: idTokenProvider,
+      // A long history takes the server longer than an ordinary request.
+      requestTimeout: const Duration(seconds: 60),
+    ).deleteAccount,
+    revokeApple: authService.revokeAppleAccess,
+    pauseSync: syncWorker.quiesceForAccountDeletion,
+    resumeSync: syncWorker.resumeAfterFailedAccountDeletion,
+    forgetAccount: (uid) async {
+      await outboxService.clearForUid(uid);
+      await writePathStore.clearBackfillMarkerFor(uid);
+      await writePathStore.setPathFor(uid, WritePathStore.legacy);
+    },
+    deleteLogin: authService.deleteLogin,
+    signOut: authService.signOut,
+    eraseDevice: () async {
+      await hifzDb.eraseUserData();
+      await storageService.eraseUserData();
+    },
   );
 
   // App-start trigger: bootstrap meta (writePath/datasetEpoch) + drain.
@@ -410,6 +427,7 @@ Future<void> _bootstrap() async {
               Provider.value(value: motivationalService),
               ChangeNotifierProvider.value(value: authService),
               ChangeNotifierProvider.value(value: cloudSyncService),
+              Provider.value(value: accountDeletion),
               ChangeNotifierProvider.value(value: outboxService),
               ChangeNotifierProvider.value(value: syncWorker),
               Provider.value(value: writePathStore),

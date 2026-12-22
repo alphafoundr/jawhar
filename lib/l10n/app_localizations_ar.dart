@@ -1303,7 +1303,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get profileDeleteAccountDialogDesc =>
-      'سيؤدي هذا إلى حذف بياناتك السحابية وارتباط حساب Google نهائياً. ستبقى بياناتك المحلية على هذا الجهاز.';
+      'سيؤدي هذا إلى حذف حسابك في جوهر وكل ما يحفظه في السحابة نهائياً: ملفك الشخصي وتقدم الصفحات والجلسات والخطط والبطاقات وأيام النشاط والعلامات المرجعية والإعدادات. لن يتأثر حسابك في Google أو Apple. ستبقى البيانات على هذا الجهاز ما لم تختر مسحها.';
 
   @override
   String get profileSignInGoogle => 'تسجيل الدخول باستخدام Google';
@@ -2654,4 +2654,26 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get retry => 'إعادة المحاولة';
+
+  @override
+  String get appleSignInNotFinished =>
+      'لم تُكمل Apple تسجيل الدخول. حاول مرة أخرى، أو استخدم Google، أو تابع دون حساب.';
+
+  @override
+  String get accountEraseDevice => 'امسح بياناتي على هذا الجهاز أيضاً';
+
+  @override
+  String get accountNotDeleted =>
+      'لم يُحذف حسابك. تحقق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get accountLoginRemains =>
+      'حُذفت بياناتك السحابية، لكن تسجيل الدخول لم يُحذف. سجّل الدخول واحذف الحساب مرة أخرى لإتمام الحذف.';
+
+  @override
+  String get accountDeviceNotErased =>
+      'تعذر مسح البيانات على هذا الجهاز.';
+
+  @override
+  String get starterProfileName => 'صديقي';
 }

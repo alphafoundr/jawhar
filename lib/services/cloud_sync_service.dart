@@ -2,15 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:jawhar/models/hifz_models.dart';
 import 'package:jawhar/models/flashcard_models.dart';
-import 'package:jawhar/services/account_api.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
 import 'package:jawhar/services/local_storage_service.dart';
-import 'package:jawhar/services/outbox_service.dart';
-import 'package:jawhar/services/sync_worker.dart';
 import 'package:jawhar/services/write_path_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:jawhar/utils/app_logger.dart';
@@ -29,9 +25,6 @@ class CloudSyncService extends ChangeNotifier {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final HifzDatabaseService _db;
   final WritePathStore? _writePathStore;
-  final AccountApi? _accountApi;
-  final SyncWorker? _syncWorker;
-  final OutboxService? _outbox;
 
   SyncStatus _status = SyncStatus.idle;
   DateTime? _lastSyncTime;
@@ -44,30 +37,16 @@ class CloudSyncService extends ChangeNotifier {
   String? get lastError => _lastError;
   bool get isSyncing => _status == SyncStatus.syncing;
 
-  /// [writePathStore] backs the §5 force-update gate (see [_syncGated]);
-  /// [accountApi] is the `DELETE /v1/me` client used by [deleteAccount]
-  /// (API first, legacy client-side cascade as the unreachable-fallback).
-  /// [syncWorker] + [outbox] are quiesced by [deleteAccount] BEFORE the
-  /// API call — a drain racing the server-side tree deletion would
-  /// recreate permanently orphaned docs under the deleted uid (the ID
-  /// token outlives `auth.deleteUser`).
-  CloudSyncService(
-    this._db, {
-    WritePathStore? writePathStore,
-    AccountApi? accountApi,
-    SyncWorker? syncWorker,
-    OutboxService? outbox,
-  }) : _writePathStore = writePathStore,
-       _accountApi = accountApi,
-       _syncWorker = syncWorker,
-       _outbox = outbox;
+  /// [writePathStore] backs the §5 force-update gate (see [_syncGated]).
+  CloudSyncService(this._db, {WritePathStore? writePathStore})
+    : _writePathStore = writePathStore;
 
   /// §5 force-update gate, legacy half: when the running build is below the
   /// server's `minSupportedBuild`, every legacy Firestore push/pull is a
   /// silent no-op (sync is blocked; the local SQLite write the caller
   /// already made — the offline core loop — is untouched, and the outbox
-  /// keeps enqueueing for the post-update drain). [deleteAccount] is
-  /// deliberately NOT gated: account deletion must always work.
+  /// keeps enqueueing for the post-update drain). Account deletion
+  /// (`AccountDeletion`) does not pass through here and is never gated.
   bool get _syncGated => _writePathStore?.updateRequired ?? false;
 
   /// Reference to the user's root document.
@@ -109,7 +88,12 @@ class CloudSyncService extends ChangeNotifier {
 
       // Check if local profile exists
       final localProfile = await _db.getActiveProfile();
-      final hasLocalData = localProfile != null;
+      // A starter profile that was never used does not count. It has its own
+      // id, so merging it would leave it active and hide the cloud profile of
+      // someone who skipped the sign-in on a new phone and signed in later.
+      final hasLocalData =
+          localProfile != null &&
+          !(hasCloudData && await _isUnusedStarter(localProfile, cloudProfile));
 
       if (hasCloudData && !hasLocalData) {
         // New device: pull everything from cloud
@@ -147,6 +131,19 @@ class CloudSyncService extends ChangeNotifier {
     } finally {
       _syncOperationActive = false;
     }
+  }
+
+  /// Whether [local] is a profile without any memorisation, on a device that
+  /// has never seen the account's own profile.
+  Future<bool> _isUnusedStarter(
+    MemoryProfile local,
+    DocumentSnapshot cloudProfile,
+  ) async {
+    final cloudId = (cloudProfile.data() as Map<String, dynamic>?)?['id'];
+    if (cloudId == null) return false;
+    final profiles = await _db.getAllProfiles();
+    if (profiles.any((p) => p.id == cloudId)) return false;
+    return !await _db.hasMemorization(local.id);
   }
 
   /// Manual full sync with retry — pushes everything to cloud.
@@ -752,145 +749,6 @@ class CloudSyncService extends ChangeNotifier {
       await _writeStreak(uid, mergedStreak);
     } else {
       await _writeStreak(uid, localStreak);
-    }
-  }
-
-  // ════════════════════════════════════════════
-  // ACCOUNT DELETION
-  // ════════════════════════════════════════════
-
-  /// Delete all user data from Firestore and Firebase Auth.
-  ///
-  /// Use when user wants to completely remove their cloud account.
-  ///
-  /// Path order (§5 #11 / §8 Phase 8 task 2):
-  /// 1. **`DELETE /v1/me` first** — the server recursively deletes the whole
-  ///    `users/{uid}` tree (including server-only docs the rules never let
-  ///    this client see: facts log, SRS placeholders, plural profiles,
-  ///    `meta/server`...) AND the Firebase Auth user via the Admin SDK.
-  ///    This is the only path that survives the Phase 8 deny-all rules flip.
-  /// 2. **Legacy client-side cascade as fallback** when the API is
-  ///    unreachable/refuses — byte-for-byte the pre-§5#11 behavior.
-  ///
-  /// Deliberately NOT gated by [_syncGated]: account deletion must always
-  /// work, force-update gate or not.
-  Future<void> deleteAccount(String uid) async {
-    _setStatus(SyncStatus.syncing);
-
-    // Quiesce the facts write path FIRST (§5 #11): a drain in flight — or
-    // one scheduled by the 2s enqueue debounce ("finish session, delete
-    // account" is a realistic sequence) — could POST /v1/me/facts while
-    // the server deletes the tree. The deletion is not transactional and
-    // the ID token stays valid for its remaining lifetime even after
-    // `auth.deleteUser`, so a late flush would recreate docs under the
-    // deleted uid, permanently orphaned (no client can ever authenticate
-    // as that uid again). Stop new drains, await any in-flight one, then
-    // drop the uid's queued rows.
-    await _syncWorker?.quiesceForAccountDeletion();
-    await _outbox?.clearForUid(uid);
-
-    var dataDeleted = false;
-    try {
-      final outcome = await _accountApi?.deleteAccount();
-      if (outcome != null && outcome.deleted) {
-        dataDeleted = true;
-        AppLogger.info(
-          'Sync',
-          '[SYNC] Account deleted via DELETE /v1/me '
-              '(authUserDeleted=${outcome.authUserDeleted})',
-        );
-        if (!outcome.authUserDeleted) {
-          // Server deployment without the auth half — keep the original
-          // client-side step two (its requires-recent-login error surfaces
-          // to the caller exactly as before).
-          try {
-            await FirebaseAuth.instance.currentUser?.delete();
-          } catch (e) {
-            AppLogger.info('Sync', '[SYNC] Auth user deletion error: $e');
-            _lastError = e.toString();
-            _setStatus(SyncStatus.error);
-            rethrow;
-          }
-        }
-        _setStatus(SyncStatus.idle);
-        return;
-      }
-
-      // Fallback: the API was unreachable (offline, outage, no token) —
-      // legacy client-side cascade. It can only touch what the rules let
-      // THIS client touch: server-only collections (facts,
-      // srs_placeholders, plural profiles, meta/manzil_rotation,
-      // meta/server) are denied and stay behind — only the API path is a
-      // complete deletion (operator cleanup: docs/PHASE8_LOCKDOWN_RUNBOOK.md).
-      AppLogger.info(
-        'Sync',
-        '[SYNC] DELETE /v1/me unavailable — falling back to client-side '
-            'cascade deletion',
-      );
-      // Subcollections the rules allow this client to LIST. `meta` is NOT
-      // listable at all ("rules are not filters": a collection query must
-      // be provable for every possible doc, and meta reads are allowed
-      // only for the ids 'settings'/'streak') — its two reachable docs
-      // are deleted directly below. A permission-denied collection is
-      // skipped, never fatal: `user.delete()` must always be reached.
-      for (final collection in [
-        'progress',
-        'sessions',
-        'plans',
-        'flashcards',
-        'flashcard_reviews',
-      ]) {
-        try {
-          final snap = await _userDoc(uid).collection(collection).get();
-          for (final doc in snap.docs) {
-            await doc.reference.delete();
-          }
-        } on FirebaseException catch (e) {
-          if (e.code != 'permission-denied') rethrow;
-          AppLogger.warn(
-            'Sync',
-            '[SYNC] fallback cascade: "$collection" denied — skipped',
-          );
-        }
-      }
-      for (final docId in ['settings', 'streak']) {
-        try {
-          await _userDoc(uid).collection('meta').doc(docId).delete();
-        } on FirebaseException catch (e) {
-          if (e.code != 'permission-denied') rethrow;
-        }
-      }
-      // Delete user root document.
-      try {
-        await _userDoc(uid).delete();
-      } on FirebaseException catch (e) {
-        if (e.code != 'permission-denied') rethrow;
-        AppLogger.warn('Sync', '[SYNC] fallback cascade: root doc denied');
-      }
-      AppLogger.info('Sync', '[SYNC] Client-deletable cloud data deleted '
-          'for $uid');
-
-      // Delete Firebase Auth user
-      final user = FirebaseAuth.instance.currentUser;
-      if (user != null) {
-        await user.delete();
-        AppLogger.info('Sync', '[SYNC] Firebase Auth user deleted');
-      }
-      dataDeleted = true;
-
-      _setStatus(SyncStatus.idle);
-    } catch (e) {
-      AppLogger.info('Sync', '[SYNC] Account deletion error: $e');
-      _lastError = e.toString();
-      _setStatus(SyncStatus.error);
-      rethrow;
-    } finally {
-      // Deletion failed and the account survives → sync must come back.
-      // On success the quiesce holds until sign-out clears it (the
-      // profile-screen flow signs out immediately after).
-      if (!dataDeleted) {
-        _syncWorker?.resumeAfterFailedAccountDeletion();
-      }
     }
   }
 

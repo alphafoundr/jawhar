@@ -11,7 +11,7 @@ class AccountDeleteOutcome {
   final bool deleted;
 
   /// The server also deleted the Firebase Auth user. When false the client
-  /// must keep its own `user.delete()` as step two (§5 #11 fallback split).
+  /// deletes the login itself as step two.
   final bool authUserDeleted;
 
   const AccountDeleteOutcome({
@@ -21,13 +21,13 @@ class AccountDeleteOutcome {
 }
 
 /// Thin client for `DELETE /v1/me` (roadmap §5 #11) — account + cascade
-/// deletion moves server-side, where it survives the Phase 8 deny-all rules
-/// flip that kills the legacy client-side Firestore cascade.
+/// deletion is server-side, because the Firestore rules hide some of the
+/// account's documents from the client.
 ///
-/// Deliberately returns **null** (instead of throwing) on every "the API
-/// path is not available" condition — no base URL, no token, network error,
-/// timeout, non-200 — so the caller's contract is a simple
-/// "null → fall back to the legacy client-side deletion".
+/// Returns **null** (instead of throwing) whenever the server did not confirm
+/// that the data is gone: no base URL, no token, network error, timeout, or
+/// an error status. The account then still exists and the call can be
+/// repeated.
 class AccountApi {
   final String _baseUrl;
   final http.Client? _injectedClient;
@@ -48,9 +48,9 @@ class AccountApi {
       raw.endsWith('/') ? raw.substring(0, raw.length - 1) : raw;
 
   /// Attempts the server-side account deletion. Returns the parsed outcome
-  /// on HTTP 200, null when the API was unreachable or refused (caller
-  /// falls back to the legacy client-side cascade). A 401 is retried once
-  /// with a force-refreshed ID token (§5 error rules).
+  /// on HTTP 200, and also on the one error that comes after the data is
+  /// gone (502 `auth-delete-failed`). Returns null otherwise. A 401 is
+  /// retried once with a force-refreshed ID token (§5 error rules).
   Future<AccountDeleteOutcome?> deleteAccount() async {
     if (_baseUrl.isEmpty) return null;
     var token = await _token();
@@ -68,9 +68,14 @@ class AccountApi {
       if (response.statusCode != 200) {
         AppLogger.warn(
           'Account',
-          'DELETE /v1/me -> HTTP ${response.statusCode}; '
-              'falling back to client-side deletion',
+          'DELETE /v1/me -> HTTP ${response.statusCode}',
         );
+        if (_errorCode(response.body) == 'auth-delete-failed') {
+          return const AccountDeleteOutcome(
+            deleted: true,
+            authUserDeleted: false,
+          );
+        }
         return null;
       }
 
@@ -81,11 +86,22 @@ class AccountApi {
         authUserDeleted: decoded['authUserDeleted'] == true,
       );
     } catch (e) {
-      // Network / timeout / parse — API unreachable, use the fallback.
+      // Network, timeout or parse error: nothing is confirmed.
       AppLogger.warn('Account', 'DELETE /v1/me failed: $e');
       return null;
     } finally {
       if (_injectedClient == null) client.close();
+    }
+  }
+
+  static String? _errorCode(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      final error = decoded is Map ? decoded['error'] : null;
+      final code = error is Map ? error['code'] : null;
+      return code is String ? code : null;
+    } on FormatException {
+      return null;
     }
   }
 

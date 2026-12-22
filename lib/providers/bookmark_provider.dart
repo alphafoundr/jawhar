@@ -326,6 +326,12 @@ class BookmarkProvider extends ChangeNotifier {
 
   // ── Persistence ──
 
+  /// Reads the bookmarks again, after the device data was erased.
+  void reload() {
+    _load();
+    _safeNotify();
+  }
+
   void _load() {
     _bookmarks = Bookmark.decodeList(_storage.getBookmarks());
     _collections = BookmarkCollection.decodeList(_storage.getCollections());

@@ -19,6 +19,12 @@ class WerdProvider extends ChangeNotifier {
   /// Whether the user has a werd configured.
   bool get hasWerd => _config != null && _config!.isEnabled;
 
+  /// Reads the werd again, after the device data was erased.
+  void reload() {
+    _load();
+    notifyListeners();
+  }
+
   /// Load from storage and auto-reset if the day has changed.
   void _load() {
     _config = _storage.getWerdConfig();

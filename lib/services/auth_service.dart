@@ -1,12 +1,11 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:math';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sentry_flutter/sentry_flutter.dart' show Sentry, SentryLevel;
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'package:jawhar/services/apple_sign_in.dart';
 import 'package:jawhar/services/desktop_google_auth.dart';
 import 'package:jawhar/utils/app_logger.dart';
 
@@ -33,6 +32,7 @@ class AuthService extends ChangeNotifier {
   User? _user;
   bool _isLoading = false;
   String? _error;
+  bool _appleNotFinished = false;
   StreamSubscription<User?>? _authStateSubscription;
 
   /// Current Firebase user (null if signed out).
@@ -58,6 +58,10 @@ class AuthService extends ChangeNotifier {
 
   /// Last error message.
   String? get error => _error;
+
+  /// True when the last sign-in ended because Apple closed its sheet without
+  /// a credential. See [AppleSignInStatus.notFinished].
+  bool get appleNotFinished => _appleNotFinished;
 
   /// Whether we're on a desktop platform (Windows/macOS/Linux).
   bool get _isDesktop =>
@@ -112,6 +116,7 @@ class AuthService extends ChangeNotifier {
   Future<bool> signInWithGoogle() async {
     _isLoading = true;
     _error = null;
+    _appleNotFinished = false;
     notifyListeners();
 
     try {
@@ -201,84 +206,67 @@ class AuthService extends ChangeNotifier {
     return true;
   }
 
-  /// Sign in with Apple (iOS/macOS only).
+  /// Sign in with Apple (iOS/macOS only). The steps are in [AppleSignIn].
   ///
-  /// Uses a SHA-256 nonce so the Apple identity token is bound to this
-  /// Firebase sign-in request (replay protection, required by Firebase).
-  ///
-  /// Returns true if sign-in was successful, false if cancelled or failed.
+  /// Returns true if sign-in was successful. Otherwise [appleNotFinished] or
+  /// [error] says why.
   Future<bool> signInWithApple() async {
     _isLoading = true;
     _error = null;
+    _appleNotFinished = false;
     notifyListeners();
 
-    try {
-      final rawNonce = _generateNonce();
-      final appleCredential = await SignInWithApple.getAppleIDCredential(
+    final result = await AppleSignIn(
+      requestCredential: (hashedNonce) => SignInWithApple.getAppleIDCredential(
         scopes: [
           AppleIDAuthorizationScopes.email,
           AppleIDAuthorizationScopes.fullName,
         ],
-        nonce: sha256.convert(utf8.encode(rawNonce)).toString(),
-      );
+        nonce: hashedNonce,
+      ),
+      signInToFirebase: ({required idToken, required rawNonce}) async {
+        final credential = OAuthProvider(
+          'apple.com',
+        ).credential(idToken: idToken, rawNonce: rawNonce);
+        final signedIn = await _auth.signInWithCredential(credential);
+        return signedIn.user?.displayName;
+      },
+      saveName: (name) async {
+        await _auth.currentUser?.updateDisplayName(name);
+        await _auth.currentUser?.reload();
+        _user = _auth.currentUser;
+      },
+      report: _reportAppleSignIn,
+    ).run();
 
-      final credential = OAuthProvider('apple.com').credential(
-        idToken: appleCredential.identityToken,
-        rawNonce: rawNonce,
-      );
-      final userCredential = await _auth.signInWithCredential(credential);
-
-      // Apple provides the name only on the FIRST authorization; persist it
-      // to the Firebase profile since the identity token never carries it.
-      final user = userCredential.user;
-      if (user != null &&
-          (user.displayName == null || user.displayName!.isEmpty)) {
-        final name = [
-          appleCredential.givenName,
-          appleCredential.familyName,
-        ].whereType<String>().join(' ').trim();
-        if (name.isNotEmpty) {
-          await user.updateDisplayName(name);
-          await user.reload();
-          _user = _auth.currentUser;
-        }
-      }
-
-      _isLoading = false;
-      notifyListeners();
-      return true;
-    } on SignInWithAppleAuthorizationException catch (e) {
-      if (e.code != AuthorizationErrorCode.canceled) {
-        AppLogger.info('Auth', '[AUTH] Apple sign-in error: ${e.code} - $e');
-        _error = 'Sign-in failed';
-      }
-      _isLoading = false;
-      notifyListeners();
-      return false;
-    } on FirebaseAuthException catch (e) {
-      AppLogger.info('Auth', '[AUTH] Firebase error: ${e.code} - ${e.message}');
-      _error = e.message ?? 'Sign-in failed';
-      _isLoading = false;
-      notifyListeners();
-      return false;
-    } catch (e) {
-      AppLogger.info('Auth', '[AUTH] Apple sign-in error: $e');
-      _error = 'Sign-in failed: $e';
-      _isLoading = false;
-      notifyListeners();
-      return false;
-    }
+    _appleNotFinished = result.status == AppleSignInStatus.notFinished;
+    if (result.status == AppleSignInStatus.failed) _error = 'Sign-in failed';
+    _isLoading = false;
+    notifyListeners();
+    return result.status == AppleSignInStatus.signedIn;
   }
 
-  /// Cryptographically secure random nonce for Apple/Firebase token binding.
-  String _generateNonce([int length = 32]) {
-    const charset =
-        '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-._';
-    final random = Random.secure();
-    return List.generate(
-      length,
-      (_) => charset[random.nextInt(charset.length)],
-    ).join();
+  /// Sends the error code and the time Apple took, and nothing about the
+  /// person. A failure on Apple's side and a tap on Cancel share one code, so
+  /// the elapsed time is the only hint that separates them.
+  void _reportAppleSignIn(AppleSignInResult result, Duration elapsed) {
+    AppLogger.warn(
+      'Auth',
+      '[AUTH] Apple sign-in ${result.status.name}: ${result.code} '
+          'after ${elapsed.inMilliseconds} ms',
+    );
+    unawaited(
+      Sentry.captureMessage(
+        'Apple sign-in ${result.status.name}',
+        level: SentryLevel.warning,
+        withScope: (scope) {
+          scope.setTag('apple.code', result.code ?? 'none');
+          scope.setContexts('apple_sign_in', {
+            'elapsed_ms': elapsed.inMilliseconds,
+          });
+        },
+      ),
+    );
   }
 
   /// Sign out from both Firebase and Google.
@@ -288,7 +276,12 @@ class AuthService extends ChangeNotifier {
 
     try {
       if (!_isDesktop) {
-        await _googleSignIn.signOut();
+        try {
+          await _googleSignIn.signOut();
+        } catch (e) {
+          // It must not keep the person signed in to Firebase.
+          AppLogger.info('Auth', '[AUTH] Google sign-out error: $e');
+        }
       }
       await _auth.signOut();
     } catch (e) {
@@ -299,42 +292,20 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Delete the user's account (Firebase Auth only).
-  /// Cloud data deletion is handled by CloudSyncService.
-  Future<bool> deleteAccount() async {
-    try {
-      await _revokeAppleTokenIfNeeded();
-      await _user?.delete();
-      return true;
-    } on FirebaseAuthException catch (e) {
-      if (e.code == 'requires-recent-login') {
-        _error = 'Please sign in again before deleting your account';
-      } else {
-        _error = e.message ?? 'Account deletion failed';
-      }
-      notifyListeners();
-      return false;
-    }
-  }
+  /// Deletes the Firebase login from the client. Throws when Firebase refuses,
+  /// for example because the last sign-in is too old.
+  Future<void> deleteLogin() async => _auth.currentUser?.delete();
 
   /// App Store Guideline 5.1.1(v): apps must revoke Sign in with Apple
-  /// tokens when the user deletes their account. Requires a fresh Apple
-  /// authorization to obtain the code; best-effort — a failure here must
-  /// not strand the user in a half-deleted state.
-  Future<void> _revokeAppleTokenIfNeeded() async {
+  /// tokens when the user deletes their account. Apple shows its sheet again,
+  /// because the revocation needs a fresh authorization code. Throws on
+  /// failure. Does nothing for an account without Apple.
+  Future<void> revokeAppleAccess() async {
     final hasApple =
         _user?.providerData.any((p) => p.providerId == 'apple.com') ?? false;
     if (!hasApple || !supportsAppleSignIn) return;
 
-    try {
-      final appleCredential = await SignInWithApple.getAppleIDCredential(
-        scopes: [],
-      );
-      final code = appleCredential.authorizationCode;
-      await _auth.revokeTokenWithAuthorizationCode(code);
-      AppLogger.info('Auth', '[AUTH] Apple token revoked before deletion');
-    } catch (e) {
-      AppLogger.info('Auth', '[AUTH] Apple token revocation failed: $e');
-    }
+    final credential = await SignInWithApple.getAppleIDCredential(scopes: []);
+    await _auth.revokeTokenWithAuthorizationCode(credential.authorizationCode);
   }
 }

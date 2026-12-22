@@ -1038,6 +1038,53 @@ class HifzDatabaseService {
     );
   }
 
+  /// Whether a profile has any page progress, session or flashcard. A daily
+  /// plan does not count, because opening Today creates one.
+  Future<bool> hasMemorization(String profileId) async {
+    final db = await database;
+    for (final (table, column) in const [
+      ('page_progress', 'profileId'),
+      ('session_history', 'profileId'),
+      ('flashcards', 'profile_id'),
+    ]) {
+      final rows = await db.query(
+        table,
+        columns: [column],
+        where: '$column = ?',
+        whereArgs: [profileId],
+        limit: 1,
+      );
+      if (rows.isNotEmpty) return true;
+    }
+    return false;
+  }
+
+  /// Erases everything the person did on this device, in one transaction.
+  ///
+  /// It empties every table except the bundled mutashabihat list, so a table
+  /// added later is erased without a change here. The list itself carries the
+  /// person's mastery marks, which go back to zero.
+  Future<void> eraseUserData() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final tables = await txn.query(
+        'sqlite_master',
+        columns: ['name'],
+        where: "type = 'table'",
+      );
+      for (final row in tables) {
+        final table = row['name'] as String;
+        if (table.startsWith('sqlite_') ||
+            table == 'android_metadata' ||
+            table == 'mutashabihat_groups') {
+          continue;
+        }
+        await txn.delete(table);
+      }
+      await txn.update('mutashabihat_groups', {'user_status': 0});
+    });
+  }
+
   /// Close the database.
   Future<void> close() async {
     final db = _db;

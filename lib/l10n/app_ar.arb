@@ -435,7 +435,7 @@
   "profileActionCancel": "إلغاء",
   "profileDeleteAccount": "حذف الحساب",
   "profileDeleteAccountDialogTitle": "حذف الحساب؟",
-  "profileDeleteAccountDialogDesc": "سيؤدي هذا إلى حذف بياناتك السحابية وارتباط حساب Google نهائياً. ستبقى بياناتك المحلية على هذا الجهاز.",
+  "profileDeleteAccountDialogDesc": "سيؤدي هذا إلى حذف حسابك في جوهر وكل ما يحفظه في السحابة نهائياً: ملفك الشخصي وتقدم الصفحات والجلسات والخطط والبطاقات وأيام النشاط والعلامات المرجعية والإعدادات. لن يتأثر حسابك في Google أو Apple. ستبقى البيانات على هذا الجهاز ما لم تختر مسحها.",
   "profileSignInGoogle": "تسجيل الدخول باستخدام Google",
   "profileSignInGoogleDesc": "قم بعمل نسخة احتياطية ومزامنة بياناتك عبر الأجهزة",
   "signInWithApple": "تسجيل الدخول باستخدام Apple",
@@ -1271,5 +1271,11 @@
   "tafsirSourceIbnKathir": "تفسير ابن كثير",
   "tafsirReadMore": "قراءة المزيد",
   "tafsirShowLess": "عرض أقل",
-  "retry": "إعادة المحاولة"
+  "retry": "إعادة المحاولة",
+  "appleSignInNotFinished": "لم تُكمل Apple تسجيل الدخول. حاول مرة أخرى، أو استخدم Google، أو تابع دون حساب.",
+  "accountEraseDevice": "امسح بياناتي على هذا الجهاز أيضاً",
+  "accountNotDeleted": "لم يُحذف حسابك. تحقق من اتصالك وحاول مرة أخرى.",
+  "accountLoginRemains": "حُذفت بياناتك السحابية، لكن تسجيل الدخول لم يُحذف. سجّل الدخول واحذف الحساب مرة أخرى لإتمام الحذف.",
+  "accountDeviceNotErased": "تعذر مسح البيانات على هذا الجهاز.",
+  "starterProfileName": "صديقي"
 }
