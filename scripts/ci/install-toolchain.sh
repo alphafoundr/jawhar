@@ -5,11 +5,11 @@
 # The env and path entries in .github/boat-snapshot.json point the jobs at these folders.
 set -euo pipefail
 
-# Flutter of the last green Quality Gates run on GitHub-hosted runners (29620654902, 2026-07-17):
-# subosito/flutter-action resolved "stable" to 3.44.6 that day. Upgrading Flutter is its own change.
-FLUTTER_VERSION=3.44.6
-FLUTTER_SHA256=a6320fd72e9a2690c08e2a6a70874a30cb120dee7c78f49d2c628bd7c9e20525
-# Android command-line tools (sdkmanager); compileSdk 36 and the NDK come from Flutter 3.44.6.
+# Current stable on 2026-12-22. windows.yml and ios.yml pin the same version. Upgrading Flutter is
+# its own change: a minor release can raise the Android, Gradle and package minimums.
+FLUTTER_VERSION=3.50.4
+FLUTTER_SHA256=42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468
+# Android command-line tools (sdkmanager); compileSdk 36 and the NDK come from Flutter 3.50.4.
 CMDLINE_TOOLS_BUILD=17093898
 CMDLINE_TOOLS_SHA1=004febf4fc1c08a429c3a8bb9811ce5b48c69652
 ANDROID_PLATFORM=android-36

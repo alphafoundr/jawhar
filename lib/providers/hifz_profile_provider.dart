@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jawhar/models/hifz_models.dart';
 import 'package:jawhar/services/auth_service.dart';
 import 'package:jawhar/services/cloud_sync_service.dart';

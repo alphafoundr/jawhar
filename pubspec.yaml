@@ -47,7 +47,10 @@ dependencies:
   # Workspace members (constraints are satisfied by the workspace copies).
   lucide_icons: ^0.257.0
   hifz_core: ^1.0.0
-  google_fonts: ^8.0.2
+  # Flutter 3.50 deprecated package:flutter/material.dart and cupertino.dart. These replace them.
+  material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
+  google_fonts: ^9.0.0
   path_drawing: ^1.0.1
   http: ^1.6.0
   provider: ^6.1.5+1
@@ -100,7 +103,6 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
-  analyzer: ^10.0.1
   flutter_launcher_icons: ^0.13.1
   # Drives real user flows against a real engine (browser here, device in CI).
   # Widget tests cannot catch what only breaks once the whole app is running.

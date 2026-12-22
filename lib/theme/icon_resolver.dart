@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 /// Resolves string-based icon keys to [IconData] from the LucideIcons library.

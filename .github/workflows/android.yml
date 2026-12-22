@@ -17,7 +17,7 @@ env:
 
 jobs:
   build:
-    # boat: a Gradle release build (production build). The snapshot ci-jawhar holds Flutter 3.44.6,
+    # boat: a Gradle release build (production build). The snapshot ci-jawhar holds Flutter 3.50.4,
     # JDK 21, the Android SDK and a warm ~/.gradle; boat-restore.mjs puts them on PATH.
     runs-on: boat/from=ci-jawhar
     timeout-minutes: 45

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shadow-as-border system from the Vercel Geist design spec.
 /// Values extracted from vercel.com/geist/materials production CSS.

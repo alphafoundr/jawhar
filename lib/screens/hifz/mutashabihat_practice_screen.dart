@@ -1,6 +1,6 @@
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
