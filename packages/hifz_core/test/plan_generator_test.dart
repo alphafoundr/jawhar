@@ -139,6 +139,56 @@ void main() {
       }
     });
 
+    test('a page learned yesterday is reviewed today, and a large backlog '
+        'still clears', () {
+      final backlog = {for (var page = 322; page < 382; page++) page};
+      final progress = <int, PageProgress>{
+        for (final page in backlog)
+          page: PageProgress(
+            pageNumber: page,
+            profileId: 'p1',
+            status: PageStatus.learning,
+            lastReviewedAt: DateTime(2026, 4, 1),
+          ),
+      };
+      // Three new pages a day fill the places kept for the newest pages, so
+      // two of the five are left for the backlog of sixty.
+      var nextNew = 1;
+      var learnedYesterday = <int>[];
+      final seen = <int>{};
+      for (var i = 0; i < 30; i++) {
+        final day = DateTime(2026, 6, 1 + i, 9);
+        final plan = PlanGenerator.generate(
+          profile: _profile(startingPage: 1),
+          progress: progress,
+          rotationJuz: const [],
+          now: day,
+        );
+        expect(plan.sabqiPages, hasLength(lessThanOrEqualTo(5)));
+        expect(plan.sabqiPages, containsAll(learnedYesterday));
+        seen.addAll(plan.sabqiPages);
+        for (final page in plan.sabqiPages) {
+          progress[page] = PageProgress(
+            pageNumber: page,
+            profileId: 'p1',
+            status: PageStatus.reviewing,
+            lastReviewedAt: day,
+          );
+        }
+        learnedYesterday = [nextNew, nextNew + 1, nextNew + 2];
+        nextNew += 3;
+        for (final page in learnedYesterday) {
+          progress[page] = PageProgress(
+            pageNumber: page,
+            profileId: 'p1',
+            status: PageStatus.learning,
+            lastReviewedAt: day,
+          );
+        }
+      }
+      expect(seen, containsAll(backlog));
+    });
+
     test('review mode: when every page has progress, sabaq returns to the '
         'starting page', () {
       final progress = <int, PageProgress>{

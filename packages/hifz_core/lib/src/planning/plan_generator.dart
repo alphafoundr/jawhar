@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../models/hifz_models.dart';
 import '../models/session_recipe_models.dart';
 import '../quran_meta/quran_meta.dart';
@@ -27,7 +29,7 @@ class PlanGenerator {
   /// so its date components ARE the local day and its epoch IS the true
   /// instant — one value serves both. A server folding facts on a UTC host
   /// has no such DateTime: it passes the fact's `recordedAtUtc` as [now]
-  /// (exact instant comparisons for the sabqi future-date guard) and the
+  /// (exact instant comparisons for the sabqi window and future-date guard) and the
   /// fact's client-local `date` here (plan id/date and manzil turn). When
   /// null, the day is taken from [now]'s own components.
   static DailyPlan generate({
@@ -236,25 +238,41 @@ class PlanGenerator {
     );
   }
 
-  /// Get pages that need sabqi (recent review): the pages still marked as
-  /// learning, reviewed longest ago first. There is no age limit, because
-  /// manzil takes no learning page, so one that left this list would never
-  /// come back.
+  /// Get pages that need sabqi (recent review): pages still marked as
+  /// learning.
+  ///
+  /// The newest pages are the easiest to forget, so they keep at least half
+  /// of the places, rounded up. Overdue pages, last reviewed before the sabqi
+  /// window, fill the rest, longest unreviewed first. They have to return
+  /// here, because manzil takes no learning page. A group that is short
+  /// leaves its places to the other.
   static List<int> _getSabqiPages(
     Map<int, PageProgress> progress,
     _FrameworkParams params,
     DateTime now,
   ) {
-    final candidates = [
-      for (final p in progress.values)
-        if (p.status == PageStatus.learning &&
-            // A future date is clock skew or multi-device sync. The page
-            // returns when that date has passed.
-            !(p.lastReviewedAt?.isAfter(now) ?? false))
-          p.pageNumber,
-    ]..sort(_longestUnreviewedFirst(progress));
+    final cutoff = now.subtract(Duration(days: params.sabqiDaysBack));
+    final recent = <int>[];
+    final overdue = <int>[];
+    for (final p in progress.values) {
+      if (p.status != PageStatus.learning) continue;
+      final last = p.lastReviewedAt;
+      // A future date is clock skew or multi-device sync. The page returns
+      // when that date has passed.
+      if (last != null && last.isAfter(now)) continue;
+      (last != null && last.isAfter(cutoff) ? recent : overdue).add(
+        p.pageNumber,
+      );
+    }
+    final oldestFirst = _longestUnreviewedFirst(progress);
+    recent.sort((a, b) => oldestFirst(b, a));
+    overdue.sort(oldestFirst);
 
-    return candidates.take(params.sabqiMaxPages).toList();
+    final places = params.sabqiMaxPages;
+    final forRecent = math.max((places / 2).ceil(), places - overdue.length);
+    final chosen = recent.take(forRecent).toList();
+    chosen.addAll(overdue.take(places - chosen.length));
+    return chosen..sort(oldestFirst);
   }
 
   /// Orders page numbers by last review, never reviewed first. The page number
@@ -322,7 +340,7 @@ class PlanGenerator {
   ///
   /// [isDeclaredKnown] says the juz is in the stored rotation: the person knew
   /// it before Jawhar, so a page with no progress counts as learned. That
-  /// stops being true while the juz is being learned here: then the pages
+  /// stops being true while new pages come from this juz: then the pages
   /// without progress are the ones still ahead.
   static List<int> _longTermPages(
     int juz,
@@ -339,9 +357,7 @@ class PlanGenerator {
         page,
     ];
     final isKnownWithoutProgress =
-        isDeclaredKnown &&
-        !pages.contains(sabaqPage) &&
-        !pages.any((page) => progress[page]?.status == PageStatus.learning);
+        isDeclaredKnown && !pages.contains(sabaqPage);
     return [
       for (final page in pages)
         if (page != sabaqPage &&
@@ -382,6 +398,7 @@ class PlanGenerator {
 
     // Determine parameters based on profile
     int minReps;
+    int sabqiDaysBack;
     int sabqiMaxPages;
     int manzilPagesPerDay;
 
@@ -399,14 +416,17 @@ class PlanGenerator {
 
     switch (retention) {
       case RetentionStrength.strong:
+        sabqiDaysBack = 5;
         sabqiMaxPages = 3;
         manzilPagesPerDay = 4;
         break;
       case RetentionStrength.moderate:
+        sabqiDaysBack = 7;
         sabqiMaxPages = 5;
         manzilPagesPerDay = 5;
         break;
       case RetentionStrength.fragile:
+        sabqiDaysBack = 10;
         sabqiMaxPages = 7;
         manzilPagesPerDay = 6;
         break;
@@ -492,6 +512,7 @@ class PlanGenerator {
 
     return _FrameworkParams(
       minRepetitions: minReps,
+      sabqiDaysBack: sabqiDaysBack,
       sabqiMaxPages: sabqiMaxPages,
       manzilPagesPerDay: manzilPagesPerDay,
       linesPerSession: linesPerSession,
@@ -715,6 +736,7 @@ class PlanGenerator {
 
 class _FrameworkParams {
   final int minRepetitions;
+  final int sabqiDaysBack;
   final int sabqiMaxPages;
   final int manzilPagesPerDay;
   final int linesPerSession;
@@ -724,6 +746,7 @@ class _FrameworkParams {
 
   const _FrameworkParams({
     required this.minRepetitions,
+    required this.sabqiDaysBack,
     required this.sabqiMaxPages,
     required this.manzilPagesPerDay,
     required this.linesPerSession,
