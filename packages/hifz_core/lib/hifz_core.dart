@@ -26,5 +26,6 @@ export 'src/planning/ai_plan_validator.dart';
 export 'src/planning/ai_recipe_check.dart';
 export 'src/planning/plan_generator.dart';
 export 'src/quran_meta/quran_meta.dart';
+export 'src/session/session.dart';
 export 'src/srs/srs_engine.dart';
 export 'src/version.dart';
