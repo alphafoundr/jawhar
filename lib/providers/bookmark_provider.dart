@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/models/bookmark_model.dart';
 import 'package:jawhar/models/bookmark_collection.dart';
 import 'package:jawhar/services/auth_service.dart';
@@ -320,7 +321,7 @@ class BookmarkProvider extends ChangeNotifier {
           b.verseKey ?? '',
           locale: isAr ? 'ar' : 'en',
           tier: VerseRefFormat.full,
-          page: b.pageNumber,
+          page: MushafText.pageOfKey(b.verseKey) ?? b.pageNumber,
         );
         buffer.writeln('• $formattedRef');
       } else {

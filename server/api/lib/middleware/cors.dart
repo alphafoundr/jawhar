@@ -3,12 +3,12 @@ import 'dart:convert';
 import 'package:shelf/shelf.dart';
 
 /// CORS for the web client (roadmap §8 Phase 2 exit criterion: "web
-/// exercises CORS — set headers in shelf for the Vercel origin").
+/// exercises CORS").
 ///
 /// Policy, not transport: which `Origin` values may script against the API.
 /// Entries come from `Config.corsAllowedOrigins` (env CORS_ALLOWED_ORIGINS):
 ///
-/// - exact origins, e.g. `https://website-lilac-phi-50.vercel.app`;
+/// - exact origins, e.g. `https://app.example`;
 /// - any-port wildcards, e.g. `http://localhost:*` — Flutter web debug binds
 ///   a RANDOM port per `flutter run`, so dev entries match every port on
 ///   that scheme+host (including the implicit default port, where browsers

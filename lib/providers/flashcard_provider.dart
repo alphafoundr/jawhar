@@ -7,6 +7,7 @@ import 'package:jawhar/models/flashcard_models.dart';
 import 'package:jawhar/services/auth_service.dart';
 import 'package:jawhar/services/cloud_sync_service.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/services/outbox_service.dart';
 import 'package:jawhar/services/srs_engine.dart';
 import 'package:jawhar/services/card_generation_service.dart';
@@ -51,14 +52,16 @@ class FlashcardProvider extends ChangeNotifier {
     WritePathStore? writePathStore,
   }) : _outbox = outbox,
        _writePathStore = writePathStore {
-    _db.file.addListener(_onAccountChanged);
+    _db.file.addListener(clear);
   }
 
   /// Raised when another account takes over the device. Work that began before
   /// it must not touch the state after it.
   int _accountGen = 0;
 
-  void _onAccountChanged() {
+  /// Forgets the cards in memory. Runs when another account takes over the
+  /// device, and after the device was erased.
+  void clear() {
     _accountGen++;
     _dueCards = [];
     _currentIndex = 0;
@@ -82,7 +85,7 @@ class FlashcardProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _db.file.removeListener(_onAccountChanged);
+    _db.file.removeListener(clear);
     super.dispose();
   }
 
@@ -152,7 +155,7 @@ class FlashcardProvider extends ChangeNotifier {
 
       final dueCards = await db.getDueFlashcards(profileId);
       if (account != _accountGen) return;
-      _dueCards = dueCards;
+      _dueCards = _answerable(dueCards);
       AppLogger.info(
         'Flashcard',
         '[FlashcardProvider] Due cards loaded: ${_dueCards.length}',
@@ -182,13 +185,26 @@ class FlashcardProvider extends ChangeNotifier {
     HifzDatabaseService db,
     int account,
   ) async {
-    final stats = await db.getFlashcardStats(profileId);
+    final stats = {...await db.getFlashcardStats(profileId)};
     final accuracy = await db.getFlashcardAccuracy(profileId);
-    final statsByType = await db.getFlashcardStatsByType(profileId);
+    final byType = await db.getFlashcardStatsByType(profileId);
+    if (MushafText.isWarsh) {
+      // The due counts must agree with the cards that the review shows.
+      final due = await db.getDueFlashcards(
+        profileId,
+        limit: stats['due'] ?? 0,
+      );
+      for (final card in due) {
+        if (CardGenerationService.isAnswerable(card)) continue;
+        stats['due'] = stats['due']! - 1;
+        final counts = byType[card.type.index];
+        if (counts != null) counts['due'] = (counts['due'] ?? 1) - 1;
+      }
+    }
     if (account != _accountGen) return;
     _stats = stats;
     _accuracy = accuracy;
-    _statsByType = statsByType;
+    _statsByType = byType;
   }
 
   void _endLoading(int account) {
@@ -210,7 +226,7 @@ class FlashcardProvider extends ChangeNotifier {
         type,
       );
       if (account != _accountGen) return;
-      _dueCards = dueCards;
+      _dueCards = _answerable(dueCards);
       AppLogger.info(
         'Flashcard',
         '[FlashcardProvider] Loaded ${_dueCards.length} cards for type: ${type?.name ?? "mixed"}',
@@ -315,6 +331,11 @@ class FlashcardProvider extends ChangeNotifier {
     _safeNotify();
   }
 
+  /// Leave out the cards that make no sense in the chosen rewaya. They stay
+  /// stored, with their review history.
+  static List<Flashcard> _answerable(List<Flashcard> cards) =>
+      cards.where(CardGenerationService.isAnswerable).toList();
+
   /// Reveal the current card's answer.
   void reveal() {
     _isRevealed = true;
@@ -361,6 +382,7 @@ class FlashcardProvider extends ChangeNotifier {
           review,
           fact,
           uid: _auth.isSignedIn ? _auth.uid : null,
+          into: db,
         );
       } else {
         await db.updateFlashcard(updated);

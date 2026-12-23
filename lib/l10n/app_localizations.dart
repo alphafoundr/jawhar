@@ -650,12 +650,6 @@ abstract class AppLocalizations {
   /// **'Tafsir'**
   String get readingTafsir;
 
-  /// No description provided for @readingSelectVerse.
-  ///
-  /// In en, this message translates to:
-  /// **'Select a verse'**
-  String get readingSelectVerse;
-
   /// No description provided for @themeAppearance.
   ///
   /// In en, this message translates to:
@@ -1013,14 +1007,14 @@ abstract class AppLocalizations {
   /// No description provided for @werdSummaryFixed.
   ///
   /// In en, this message translates to:
-  /// **'Read {pages} pages daily (Pages {start}–{end})'**
-  String werdSummaryFixed(Object end, Object pages, Object start);
+  /// **'Read {pages, plural, =1 {1 page} other {{pages} pages}} daily (Pages {start}–{end})'**
+  String werdSummaryFixed(Object end, num pages, Object start);
 
   /// No description provided for @werdSummaryDaily.
   ///
   /// In en, this message translates to:
-  /// **'Read {pages} pages daily ≈ {days} days to finish'**
-  String werdSummaryDaily(Object days, Object pages);
+  /// **'Read {pages, plural, =1 {1 page} other {{pages} pages}} daily ≈ {days, plural, =1 {1 day} other {{days} days}} to finish'**
+  String werdSummaryDaily(num days, num pages);
 
   /// No description provided for @werdErrorRange.
   ///
@@ -2123,7 +2117,7 @@ abstract class AppLocalizations {
   /// No description provided for @pracMixedReviewSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'{count} cards · ~{minutes} min · All types'**
+  /// **'{count, plural, =1 {1 card} other {{count} cards}} · ~{minutes} min · All types'**
   String pracMixedReviewSubtitle(int count, int minutes);
 
   /// No description provided for @pracAllCaughtUp.
@@ -2756,24 +2750,6 @@ abstract class AppLocalizations {
   /// **'Ready to start, {name}?'**
   String homeReadyToStart(Object name);
 
-  /// No description provided for @homeActiveDaysKeepItUp.
-  ///
-  /// In en, this message translates to:
-  /// **'{days} active days — keep it up!'**
-  String homeActiveDaysKeepItUp(Object days);
-
-  /// No description provided for @homeSessionCompleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Today: {count} session completed'**
-  String homeSessionCompleted(Object count);
-
-  /// No description provided for @homeSessionsCompleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Today: {count} sessions completed'**
-  String homeSessionsCompleted(Object count);
-
   /// No description provided for @planFullQuran.
   ///
   /// In en, this message translates to:
@@ -2837,8 +2813,8 @@ abstract class AppLocalizations {
   /// No description provided for @planPagesCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} pages'**
-  String planPagesCount(Object count);
+  /// **'{count, plural, =1 {1 page} other {{count} pages}}'**
+  String planPagesCount(num count);
 
   /// No description provided for @planPagesList.
   ///
@@ -2855,8 +2831,8 @@ abstract class AppLocalizations {
   /// No description provided for @planJuzPages.
   ///
   /// In en, this message translates to:
-  /// **'Juz {juz} · {count} pages'**
-  String planJuzPages(Object count, Object juz);
+  /// **'Juz {juz} · {count, plural, =1 {1 page} other {{count} pages}}'**
+  String planJuzPages(num count, Object juz);
 
   /// No description provided for @planEstimatedTotal.
   ///
@@ -2881,12 +2857,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{minutes}m revision'**
   String planTimeRevision(Object minutes);
-
-  /// No description provided for @planFlashcardsDue.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} flashcards due'**
-  String planFlashcardsDue(Object count);
 
   /// No description provided for @planSessionSteps.
   ///
@@ -3053,8 +3023,8 @@ abstract class AppLocalizations {
   /// No description provided for @completePracticeFlashcards.
   ///
   /// In en, this message translates to:
-  /// **'Practice {count} Flashcards'**
-  String completePracticeFlashcards(Object count);
+  /// **'{count, plural, =1 {Practice 1 Flashcard} other {Practice {count} Flashcards}}'**
+  String completePracticeFlashcards(num count);
 
   /// No description provided for @completeBackToDashboard.
   ///
@@ -3392,12 +3362,6 @@ abstract class AppLocalizations {
   /// **'Page {page} · Lines {start}-{end}'**
   String overlayPageLines(int page, int start, int end);
 
-  /// No description provided for @audioSelectVerse.
-  ///
-  /// In en, this message translates to:
-  /// **'Select verse to play'**
-  String get audioSelectVerse;
-
   /// No description provided for @assessmentPerformanceIn.
   ///
   /// In en, this message translates to:
@@ -3536,12 +3500,6 @@ abstract class AppLocalizations {
   /// **'114 Surahs'**
   String get undAllSurahs;
 
-  /// No description provided for @undResults.
-  ///
-  /// In en, this message translates to:
-  /// **'results'**
-  String get undResults;
-
   /// No description provided for @profileQfTitle.
   ///
   /// In en, this message translates to:
@@ -3671,7 +3629,7 @@ abstract class AppLocalizations {
   /// No description provided for @surahInfoLabel.
   ///
   /// In en, this message translates to:
-  /// **'{name} · {type} · {count} verses'**
+  /// **'{name} · {type} · {count, plural, =1 {1 verse} other {{count} verses}}'**
   String surahInfoLabel(String name, String type, int count);
 
   /// No description provided for @revelationMeccan.
@@ -3701,7 +3659,7 @@ abstract class AppLocalizations {
   /// No description provided for @flashcardsDue.
   ///
   /// In en, this message translates to:
-  /// **'due {count}'**
+  /// **'{count} due'**
   String flashcardsDue(int count);
 
   /// No description provided for @planPageAwaits.
@@ -3857,14 +3815,8 @@ abstract class AppLocalizations {
   /// No description provided for @topicSurahsCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} surahs'**
+  /// **'{count, plural, =1 {1 surah} other {{count} surahs}}'**
   String topicSurahsCount(int count);
-
-  /// No description provided for @progressStripInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'{pct}% · {pages} pages · Juz {juz}'**
-  String progressStripInfo(String pct, int pages, int juz);
 
   /// No description provided for @homeStatusFreshStart.
   ///
@@ -3881,7 +3833,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeStatusDoneToday.
   ///
   /// In en, this message translates to:
-  /// **'Done for today · {activeDays} active days'**
+  /// **'Done for today · {activeDays, plural, =1 {1 active day} other {{activeDays} active days}}'**
   String homeStatusDoneToday(int activeDays);
 
   /// No description provided for @homeStatusReady.
@@ -3911,7 +3863,7 @@ abstract class AppLocalizations {
   /// No description provided for @surahSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'{revelationType} · {versesCount} verses · Page {page}'**
+  /// **'{revelationType} · {versesCount, plural, =1 {1 verse} other {{versesCount} verses}} · Page {page}'**
   String surahSubtitle(String revelationType, int versesCount, int page);
 
   /// No description provided for @meccan.
@@ -3959,7 +3911,7 @@ abstract class AppLocalizations {
   /// No description provided for @progressActiveDays.
   ///
   /// In en, this message translates to:
-  /// **'{days} days'**
+  /// **'{days, plural, =1 {1 day} other {{days} days}}'**
   String progressActiveDays(int days);
 
   /// No description provided for @progressMemorized.
@@ -3977,7 +3929,7 @@ abstract class AppLocalizations {
   /// No description provided for @progressEstWeeks.
   ///
   /// In en, this message translates to:
-  /// **'{weeks} weeks'**
+  /// **'{weeks, plural, =1 {1 week} other {{weeks} weeks}}'**
   String progressEstWeeks(int weeks);
 
   /// No description provided for @progressEstYears.
@@ -4001,7 +3953,7 @@ abstract class AppLocalizations {
   /// No description provided for @progressSessionsCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} sessions'**
+  /// **'{count, plural, =1 {1 session} other {{count} sessions}}'**
   String progressSessionsCount(int count);
 
   /// No description provided for @progressJuz.
@@ -4079,7 +4031,7 @@ abstract class AppLocalizations {
   /// No description provided for @tafsirEmptyDetailed.
   ///
   /// In en, this message translates to:
-  /// **'Tap the Detailed tab to load.'**
+  /// **'No detailed tafsir could be loaded. It needs an internet connection.'**
   String get tafsirEmptyDetailed;
 
   /// No description provided for @tafsirEmptyOccasion.
@@ -4130,29 +4082,11 @@ abstract class AppLocalizations {
   /// **'Reasons of Revelation'**
   String get undReasonsOfRevelation;
 
-  /// No description provided for @undEntriesCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} entries'**
-  String undEntriesCount(int count);
-
-  /// No description provided for @undMoreEntries.
-  ///
-  /// In en, this message translates to:
-  /// **'+ {count} more entries'**
-  String undMoreEntries(int count);
-
   /// No description provided for @undIntroComingSoon.
   ///
   /// In en, this message translates to:
   /// **'Detailed introduction coming soon.\nOpen the surah to explore translations and tafsir.'**
   String get undIntroComingSoon;
-
-  /// No description provided for @undVersesCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} verses'**
-  String undVersesCount(int count);
 
   /// No description provided for @undPagePrefix.
   ///
@@ -4610,17 +4544,11 @@ abstract class AppLocalizations {
   /// **'Show less'**
   String get tafsirShowLess;
 
-  /// No description provided for @tafsirSourceMukhtasar.
+  /// No description provided for @tafsirSourceDetailed.
   ///
   /// In en, this message translates to:
-  /// **'Al-Mukhtasar fi Tafsir'**
-  String get tafsirSourceMukhtasar;
-
-  /// No description provided for @tafsirSourceIbnKathir.
-  ///
-  /// In en, this message translates to:
-  /// **'Ibn Kathir'**
-  String get tafsirSourceIbnKathir;
+  /// **'Ma\'arif al-Qur\'an · Mufti Muhammad Shafi'**
+  String get tafsirSourceDetailed;
 
   /// No description provided for @sessionReviewCards.
   ///
@@ -4649,7 +4577,7 @@ abstract class AppLocalizations {
   /// No description provided for @coverageConfirmPages.
   ///
   /// In en, this message translates to:
-  /// **'Confirm {count} Pages'**
+  /// **'{count, plural, =1 {Confirm 1 Page} other {Confirm {count} Pages}}'**
   String coverageConfirmPages(int count);
 
   /// No description provided for @coverageVersesCoveredOnPage.
@@ -4661,25 +4589,25 @@ abstract class AppLocalizations {
   /// No description provided for @coverageVersesOnPageStartFrom.
   ///
   /// In en, this message translates to:
-  /// **'{total} verses on page, starting from {start}'**
+  /// **'{total, plural, =1 {1 verse} other {{total} verses}} on page, starting from {start}'**
   String coverageVersesOnPageStartFrom(int total, int start);
 
   /// No description provided for @coverageVersesOnPage.
   ///
   /// In en, this message translates to:
-  /// **'{total} verses on page'**
+  /// **'{total, plural, =1 {1 verse} other {{total} verses}} on page'**
   String coverageVersesOnPage(int total);
 
   /// No description provided for @sessionPagesToReview.
   ///
   /// In en, this message translates to:
-  /// **'{count} pages to review'**
+  /// **'{count, plural, =1 {1 page} other {{count} pages}} to review'**
   String sessionPagesToReview(int count);
 
   /// No description provided for @sessionJuzAndPages.
   ///
   /// In en, this message translates to:
-  /// **'Juz {juz} · {count} pages'**
+  /// **'Juz {juz} · {count, plural, =1 {1 page} other {{count} pages}}'**
   String sessionJuzAndPages(String juz, int count);
 
   /// No description provided for @pracChangeFilter.
@@ -4769,13 +4697,13 @@ abstract class AppLocalizations {
   /// No description provided for @undSurahEntriesCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} entries'**
+  /// **'{count, plural, =1 {1 entry} other {{count} entries}}'**
   String undSurahEntriesCount(int count);
 
   /// No description provided for @undSurahMoreEntriesCount.
   ///
   /// In en, this message translates to:
-  /// **'+ {count} more entries'**
+  /// **'+ {count, plural, =1 {1 more entry} other {{count} more entries}}'**
   String undSurahMoreEntriesCount(int count);
 
   /// No description provided for @undSurahBegin.
@@ -4787,7 +4715,7 @@ abstract class AppLocalizations {
   /// No description provided for @undSurahVersesCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} verses'**
+  /// **'{count, plural, =1 {1 verse} other {{count} verses}}'**
   String undSurahVersesCount(int count);
 
   /// No description provided for @undSurahPageX.
@@ -4853,7 +4781,7 @@ abstract class AppLocalizations {
   /// No description provided for @topicMentionedIn.
   ///
   /// In en, this message translates to:
-  /// **'Mentioned in {count} surahs'**
+  /// **'Mentioned in {count, plural, =1 {1 surah} other {{count} surahs}}'**
   String topicMentionedIn(int count);
 
   /// No description provided for @topicShowVerses.
@@ -4981,6 +4909,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This profile is saved on this device only'**
   String get profileDeviceOnly;
+
+  /// No description provided for @countReps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1 {1 rep} other {{count} reps}}'**
+  String countReps(int count);
+
+  /// No description provided for @undResultsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1 {1 result} other {{count} results}}'**
+  String undResultsCount(int count);
+
+  /// No description provided for @minutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m'**
+  String minutesShort(int minutes);
+
+  /// No description provided for @planLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines {start}–{end}'**
+  String planLines(int start, int end);
+
+  /// No description provided for @translationNotesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1 {1 note} other {{count} notes}}'**
+  String translationNotesCount(int count);
 }
 
 class _AppLocalizationsDelegate

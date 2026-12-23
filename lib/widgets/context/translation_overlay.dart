@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/providers/context_provider.dart';
 import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/services/tafsir_service.dart';
+import 'package:jawhar/widgets/context/translation_text.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
 
@@ -18,9 +20,6 @@ import 'package:jawhar/utils/verse_ref_formatter.dart';
 class TranslationOverlay extends StatelessWidget {
   final String verseKey;
 
-  /// Optional: provide the translation text directly instead of loading.
-  final String? translationText;
-
   /// Whether to show a close button.
   final bool showDismiss;
 
@@ -30,7 +29,6 @@ class TranslationOverlay extends StatelessWidget {
   const TranslationOverlay({
     super.key,
     required this.verseKey,
-    this.translationText,
     this.showDismiss = false,
     this.onDismiss,
   });
@@ -48,9 +46,7 @@ class TranslationOverlay extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         boxShadow: theme.shadowRing,
       ),
-      child: translationText != null
-          ? _buildContent(context, theme, translationText!)
-          : _buildFromProvider(context, theme),
+      child: _buildFromProvider(context, theme),
     );
   }
 
@@ -59,7 +55,7 @@ class TranslationOverlay extends StatelessWidget {
 
     // Check active translation
     if (ctx.activeVerseKey == verseKey && ctx.activeTranslation != null) {
-      return _buildContent(context, theme, ctx.activeTranslation!.text);
+      return _buildContent(context, theme, ctx.activeTranslation!);
     }
 
     if (ctx.isLoadingTranslation && ctx.activeVerseKey == verseKey) {
@@ -76,7 +72,11 @@ class TranslationOverlay extends StatelessWidget {
     return _buildShimmer(context, theme);
   }
 
-  Widget _buildContent(BuildContext context, ThemeProvider theme, String text) {
+  Widget _buildContent(
+    BuildContext context,
+    ThemeProvider theme,
+    VerseText translation,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -107,27 +107,26 @@ class TranslationOverlay extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        // Translation text — wrapped in ExcludeSemantics to avoid
-        // Windows accessibility bridge crashes with dynamic text.
-        ExcludeSemantics(
-          child: Text(
-            text,
-            textDirection:
-                AppLocalizations.of(context)!.localeName.startsWith('ar')
-                ? TextDirection.rtl
-                : TextDirection.ltr,
-            style: AppLocalizations.of(context)!.localeName.startsWith('ar')
-                ? GoogleFonts.amiri(
-                    fontSize: 15,
-                    height: 1.6,
-                    color: theme.secondaryText,
-                  )
-                : GoogleFonts.ibmPlexSansArabic(
-                    fontSize: 13,
-                    height: 1.5,
-                    color: theme.secondaryText,
-                  ),
-          ),
+        // The text stays out of the semantics tree to avoid Windows
+        // accessibility bridge crashes with dynamic text.
+        TranslationText(
+          translation: translation,
+          excludeTextSemantics: true,
+          textDirection:
+              AppLocalizations.of(context)!.localeName.startsWith('ar')
+              ? TextDirection.rtl
+              : TextDirection.ltr,
+          style: AppLocalizations.of(context)!.localeName.startsWith('ar')
+              ? GoogleFonts.amiri(
+                  fontSize: 15,
+                  height: 1.6,
+                  color: theme.secondaryText,
+                )
+              : GoogleFonts.ibmPlexSansArabic(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: theme.secondaryText,
+                ),
         ),
       ],
     );

@@ -107,7 +107,11 @@ class ProfileSwitcherSheet extends StatelessWidget {
                             final defaultSource = p.defaultReciterSource;
 
                             final match = readingProvider.reciters
-                                .where((r) => r.id == defaultId)
+                                .where(
+                                  (r) =>
+                                      r.id == defaultId &&
+                                      r.apiSource.name == defaultSource.name,
+                                )
                                 .firstOrNull;
                             if (match != null) {
                               storage.saveDefaultReciter(
@@ -148,6 +152,13 @@ class ProfileSwitcherSheet extends StatelessWidget {
                                     : ApiSource.quranDotCom,
                               );
                             }
+
+                            // The profile's reciter may recite the other
+                            // rewaya than the one on the page.
+                            audioProvider.useRewaya(
+                              readingProvider.selectedRewaya,
+                              isArabic: isArabic,
+                            );
 
                             planProvider.clearPlan();
                             await Future.wait([

@@ -18,7 +18,8 @@ structured JSON logging, Sentry (no-op without DSN), `FirestoreGateway`
 | `FIRESTORE_EMULATOR_HOST` | routes all Firestore traffic to the emulator, credential-free | unset → production + ADC |
 | `DATASET_EPOCH` | server data-generation id (§5); facts requests carrying a stale `X-Dataset-Epoch` are refused 409 | `e1` |
 | `WRITE_PATH` | fleet-default Phase 4 write-path flag; overridden per user by `users/{uid}/meta/server.writePath` (admin endpoint or console) | `legacy` |
-| `ADMIN_UIDS` | comma-separated Firebase uids allowed to call `/v1/admin/*` (the per-user `writePath` flip) | empty → nobody |
+| `ADMIN_UIDS` | comma-separated Firebase uids allowed to call `/v1/admin/*` (the per-user `writePath` flip, the usage report) | empty → nobody |
+| `USAGE_COUNTS_ENABLED` | exactly `true` makes the public `POST /v1/events` accept usage counts; steps in `docs/privacy/usage-counts.md` | unset → 403 |
 | `QURAN_API_CLIENT_ID` | QF Content API OAuth client id (identifier, not a secret) | unset → `/v1/content/token` answers 503 |
 | `QURAN_API_CLIENT_SECRET` | QF Content API OAuth client secret — inject from Secret Manager via `--update-secrets QURAN_API_CLIENT_SECRET=QURAN_API_CLIENT_SECRET:latest`, never bake into the image | unset → `/v1/content/token` answers 503 |
 | `QURAN_API_AUTH_URL` | QF OAuth token endpoint | `https://oauth2.quran.foundation/oauth2/token` |

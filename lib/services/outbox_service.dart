@@ -131,7 +131,7 @@ class OutboxService extends ChangeNotifier {
   /// Enqueue a single fact (outside any other write).
   ///
   /// Work that already waited passes its pinned database as [into], here and
-  /// in [saveSessionRecordAndEnqueue].
+  /// in the two saves below.
   Future<void> enqueue(
     Fact fact, {
     String? uid,
@@ -148,17 +148,20 @@ class OutboxService extends ChangeNotifier {
   }
 
   /// Save a completed session AND its fact in one transaction
-  /// (roadmap §8 Phase 4a task 3).
+  /// (roadmap §8 Phase 4a task 3). [alongside] writes more rows in that
+  /// same transaction.
   Future<void> saveSessionRecordAndEnqueue(
     SessionRecord record,
     SessionFact fact, {
     String? uid,
     HifzDatabaseService? into,
+    Future<void> Function(Transaction txn)? alongside,
   }) async {
     final at = into ?? _db.pinned();
     final db = await at.database;
     await db.transaction((txn) async {
       await txn.insert('session_history', record.toMap());
+      await alongside?.call(txn);
       await txn.insert(
         'sync_outbox',
         _rowFor(fact, uid, at),
@@ -169,14 +172,17 @@ class OutboxService extends ChangeNotifier {
   }
 
   /// Persist a flashcard review (updated SRS state + review event) AND its
-  /// fact in one transaction.
+  /// fact in one transaction. [alongside] writes more rows in that same
+  /// transaction.
   Future<void> saveReviewAndEnqueue(
     Flashcard updatedCard,
     FlashcardReview review,
     ReviewFact fact, {
     String? uid,
+    HifzDatabaseService? into,
+    Future<void> Function(Transaction txn)? alongside,
   }) async {
-    final at = _db.pinned();
+    final at = into ?? _db.pinned();
     final db = await at.database;
     await db.transaction((txn) async {
       await txn.update(
@@ -186,6 +192,7 @@ class OutboxService extends ChangeNotifier {
         whereArgs: [updatedCard.id],
       );
       await txn.insert('flashcard_reviews', review.toMap());
+      await alongside?.call(txn);
       await txn.insert(
         'sync_outbox',
         _rowFor(fact, uid, at),

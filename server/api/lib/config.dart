@@ -13,12 +13,12 @@ const String kDefaultProjectId = 'quran-app-e5e86';
 /// Same default the client compiled in (`quran_auth_service.dart`).
 const String kDefaultQuranAuthUrl = 'https://oauth2.quran.foundation/oauth2/token';
 
-/// Default CORS allow-list when CORS_ALLOWED_ORIGINS is not set: the
-/// production web app (Vercel) plus local Flutter-web dev servers, which
-/// bind a RANDOM localhost port per `flutter run` (hence the `:*` port
-/// wildcard — see [Config.corsAllowedOrigins] for the entry syntax).
+/// Default CORS allow-list when CORS_ALLOWED_ORIGINS is not set: local
+/// Flutter-web dev servers, which bind a RANDOM localhost port per
+/// `flutter run` (hence the `:*` port wildcard — see
+/// [Config.corsAllowedOrigins] for the entry syntax). A deployed web app
+/// adds its own origin.
 const List<String> kDefaultCorsAllowedOrigins = [
-  'https://website-lilac-phi-50.vercel.app',
   'http://localhost:*',
   'http://127.0.0.1:*',
 ];
@@ -39,6 +39,7 @@ class Config {
     this.rateLimitPerMinute = 60,
     this.corsAllowedOrigins = kDefaultCorsAllowedOrigins,
     this.adminUids = const [],
+    this.usageCountsEnabled = false,
     this.quranClientId,
     this.quranClientSecret,
     this.quranAuthUrl = kDefaultQuranAuthUrl,
@@ -61,6 +62,7 @@ class Config {
           double.tryParse(e['RATE_LIMIT_PER_MINUTE'] ?? '') ?? 60,
       corsAllowedOrigins: _originList(e['CORS_ALLOWED_ORIGINS']),
       adminUids: _csvList(e['ADMIN_UIDS']),
+      usageCountsEnabled: e['USAGE_COUNTS_ENABLED'] == 'true',
       quranClientId: _nonEmpty(e['QURAN_API_CLIENT_ID']),
       quranClientSecret: _nonEmpty(e['QURAN_API_CLIENT_SECRET']),
       quranAuthUrl: _nonEmpty(e['QURAN_API_AUTH_URL']) ?? kDefaultQuranAuthUrl,
@@ -118,6 +120,11 @@ class Config {
   /// the same flip is always possible without the endpoint via the
   /// Firestore console (`users/{uid}/meta/server` → `writePath`).
   final List<String> adminUids;
+
+  /// Whether `POST /v1/events` accepts usage counts (env
+  /// USAGE_COUNTS_ENABLED, exactly `true`). Default off: turning it on is
+  /// Khalid's decision. Steps in `docs/privacy/usage-counts.md`.
+  final bool usageCountsEnabled;
 
   /// QF Content API OAuth client id (env QURAN_API_CLIENT_ID). When this or
   /// [quranClientSecret] is unset, `POST /v1/content/token` answers 503.

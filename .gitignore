@@ -102,6 +102,7 @@ Crashes/
 # One-off scripts
 *.py
 !assets/images/make_icon.py
+!tool/*.py
 
 # Scratch / temp files
 output.txt

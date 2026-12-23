@@ -7,7 +7,11 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hifz_core/hifz_core.dart';
+import 'package:jawhar/data/surah_metadata.dart';
 import 'package:jawhar/models/bookmark_model.dart';
+import 'package:jawhar/providers/audio_provider.dart';
+import 'package:jawhar/providers/context_provider.dart';
+import 'package:jawhar/providers/daily_session_provider.dart';
 import 'package:jawhar/providers/flashcard_provider.dart';
 import 'package:jawhar/providers/plan_provider.dart';
 import 'package:jawhar/providers/quran_reading_provider.dart';
@@ -18,8 +22,12 @@ import 'package:jawhar/services/cloud_sync_service.dart';
 import 'package:jawhar/services/device_account.dart';
 import 'package:jawhar/services/first_open_flow.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/services/legacy_session_mirror.dart';
 import 'package:jawhar/services/local_storage_service.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/services/outbox_service.dart';
+import 'package:jawhar/services/write_path_store.dart';
+import 'package:jawhar/utils/rewaya_switch.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -67,6 +75,17 @@ class _Auth extends ChangeNotifier implements AuthService {
     uid = value;
     notifyListeners();
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Remembers which rewaya the reciter was asked to recite.
+class _Audio extends ChangeNotifier implements AudioProvider {
+  int rewaya = rewayaHafs;
+
+  @override
+  void useRewaya(int rewaya, {required bool isArabic}) => this.rewaya = rewaya;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -177,6 +196,7 @@ void main() {
   });
 
   tearDown(() async {
+    MushafText.select(rewayaHafs);
     await stop();
     tempDir.deleteSync(recursive: true);
   });
@@ -224,11 +244,22 @@ void main() {
   test('account A, then B, then A again: nothing crosses and nothing is lost',
       () async {
     final outbox = OutboxService(db, holds: account.holds);
-    final reading = QuranReadingProvider(
-      storage: LocalStorageService(prefs),
-      storageChanged: sync.localDataChanged,
+    final storage = LocalStorageService(prefs);
+    final reading = QuranReadingProvider(storage: storage);
+    final audio = _Audio();
+    final stored = StoredRewaya(
+      changed: sync.localDataChanged,
+      storage: storage,
+      audio: audio,
+      reading: reading,
+      isArabic: () => false,
     );
-    addTearDown(reading.dispose);
+    addTearDown(() {
+      stored.dispose();
+      reading.dispose();
+    });
+    // A refusal is for this install, whoever uses it.
+    await prefs.setBool('usage_counts_opt_out', true);
     // Made before any account: it belongs to the first one that signs in.
     await db.createProfile(_profile('profile-of-a'));
     await db.savePageProgress(_page('profile-of-a', 10));
@@ -240,7 +271,7 @@ void main() {
     auth.change(null);
     await saveBookmarks([_bookmark('a-1'), _bookmark('a-2')]);
     await prefs.setInt('last_read_page', 77);
-    reading.setRewaya(2);
+    unawaited(applyRewaya(audio, reading, rewayaWarsh, isArabic: false));
     await outbox.saveSessionRecordAndEnqueue(
       _session('11111111-1111-4111-8111-111111111111', 'profile-of-a'),
       SessionFact(
@@ -265,7 +296,9 @@ void main() {
     await signIn('b');
     expect(bookmarkIds(), isEmpty);
     expect(prefs.getInt('last_read_page'), isNull);
-    expect(reading.selectedRewaya, 1);
+    expect(reading.selectedRewaya, rewayaHafs);
+    expect(audio.rewaya, rewayaHafs);
+    expect(prefs.getBool('usage_counts_opt_out'), isTrue);
     expect(prefs.getInt('user_rewaya'), isNull);
     expect(await db.getAllProfiles(), isEmpty);
     // What a drain does first for B.
@@ -285,7 +318,8 @@ void main() {
     expect(bookmarkIds(), {'a-1', 'a-2'});
     expect(prefs.getInt('last_read_page'), 77);
     expect(prefs.getInt('user_rewaya'), 2);
-    expect(reading.selectedRewaya, 2);
+    expect(reading.selectedRewaya, rewayaWarsh);
+    expect(audio.rewaya, rewayaWarsh);
     expect((await db.getActiveProfile())!.id, 'profile-of-a');
     expect((await db.getAllPageProgress('profile-of-a')).keys, [10]);
     expect(await outbox.adoptOrphanRows('a'), 1);
@@ -477,6 +511,89 @@ void main() {
     plans.dispose();
     session.dispose();
     cards.dispose();
+  });
+
+  test('A\'s daily session leaves with A, and an action that still waits ends '
+      'in A\'s file, uncounted and unsent', () async {
+    final outbox = OutboxService(db, holds: account.holds);
+    final plans = PlanProvider(db, auth, sync, outbox: outbox);
+    final texts = ContextProvider(accountChanged: db.file);
+    var started = 0;
+    var finished = 0;
+    late final DailySessionProvider daily;
+    // Asked for before the provider hears of the switch, and run after it.
+    Future<void>? ending;
+    void askForTheEnd() => ending ??= daily.endSession();
+    db.file.addListener(askForTheEnd);
+    daily = DailySessionProvider(
+      db: db,
+      outbox: outbox,
+      preferences: () => (languageCode: 'en', riwaya: Riwaya.hafs),
+      uid: () => auth.uid,
+      mirror: LegacySessionMirror(sync, WritePathStore(prefs)),
+      onStarted: () => started++,
+      onFinished: () => finished++,
+    );
+    addTearDown(() {
+      daily.dispose();
+      texts.dispose();
+      plans.dispose();
+      outbox.dispose();
+    });
+
+    final profile = _profile('profile-of-a');
+    await db.createProfile(profile);
+    await signIn('a');
+    await plans.loadOrGeneratePlan(profile);
+    await daily.load(
+      TodayInputs(profileId: profile.id, plan: plans.todayPlan),
+    );
+    await daily.start();
+    await daily.contentLoaded;
+    await daily.completeStep(SessionStep.understand);
+    await daily.countRepetition();
+    await daily.completeStep(SessionStep.memorise);
+    final id = daily.session!.id;
+    texts.setHighlightVerse('2:5');
+    final cloudOfA = cloud.contentOf('a');
+
+    // What is held in the very step of the switch.
+    final seen = <Object?>[];
+    final fileOfA = account.databaseFile;
+    account.addListener(() {
+      if (account.databaseFile == fileOfA || seen.isNotEmpty) return;
+      seen.addAll([daily.session, daily.today, texts.highlightVerseKey]);
+    });
+    await signIn('b');
+    await ending;
+    db.file.removeListener(askForTheEnd);
+
+    expect(seen, [null, null, null]);
+    expect(daily.session, isNull);
+    expect(daily.today, isNull);
+    expect(daily.lastFinished, isNull);
+    expect((started, finished), (1, 0));
+    final fileOfB = await db.database;
+    expect(await fileOfB.getVersion(), greaterThanOrEqualTo(9));
+    for (final table in ['daily_sessions', 'session_history', 'sync_outbox']) {
+      expect(await fileOfB.query(table), isEmpty, reason: table);
+    }
+    expect(cloud.contentOf('a'), cloudOfA);
+    expect(cloud.contentOf('b'), isNot(contains('profile-of-a')));
+
+    await signIn('a');
+    expect((await db.getSessionHistory(profile.id)).single.id, id);
+    final queued = await (await db.database).query(
+      'sync_outbox',
+      where: 'entity_id = ?',
+      whereArgs: [id],
+    );
+    expect(queued.single['uid'], isNull);
+    await daily.load(
+      TodayInputs(profileId: profile.id, plan: plans.todayPlan),
+    );
+    expect(daily.session, isNull);
+    expect(daily.today!.status, isNot(TodayStatus.inProgress));
   });
 
   test('a switch stops when A\'s values could not be set aside, and keeps what '

@@ -285,9 +285,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get readingTafsir => 'التفسير';
 
   @override
-  String get readingSelectVerse => 'اختر آية';
-
-  @override
   String get themeAppearance => 'المظهر';
 
   @override
@@ -468,13 +465,37 @@ class AppLocalizationsAr extends AppLocalizations {
   String get werdSave => 'حفظ الورد';
 
   @override
-  String werdSummaryFixed(Object end, Object pages, Object start) {
-    return 'اقرأ $pages صفحات يومياً (صفحات $start–$end)';
+  String werdSummaryFixed(Object end, num pages, Object start) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages صفحة',
+      few: '$pages صفحات',
+      two: 'صفحتين',
+      one: 'صفحة واحدة',
+    );
+    return 'اقرأ $_temp0 يومياً (صفحات $start–$end)';
   }
 
   @override
-  String werdSummaryDaily(Object days, Object pages) {
-    return 'اقرأ $pages صفحات يومياً ≈ $days أيام للإنهاء';
+  String werdSummaryDaily(num days, num pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages صفحة',
+      few: '$pages صفحات',
+      two: 'صفحتين',
+      one: 'صفحة واحدة',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days يومًا',
+      few: '$days أيام',
+      two: 'يومان',
+      one: 'يوم واحد',
+    );
+    return 'اقرأ $_temp0 يومياً ≈ $_temp1 للإنهاء';
   }
 
   @override
@@ -1034,7 +1055,23 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String pracMixedReviewSubtitle(int count, int minutes) {
-    return '$count بطاقة · ~$minutes دقيقة · جميع الأنواع';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count بطاقة',
+      few: '$count بطاقات',
+      two: 'بطاقتان',
+      one: 'بطاقة واحدة',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+    );
+    return '$_temp0 · ~$_temp1 · جميع الأنواع';
   }
 
   @override
@@ -1360,21 +1397,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String homeActiveDaysKeepItUp(Object days) {
-    return '$days أيام نشطة — واصل تقدمك!';
-  }
-
-  @override
-  String homeSessionCompleted(Object count) {
-    return 'اليوم: تم إكمال $count جلسة';
-  }
-
-  @override
-  String homeSessionsCompleted(Object count) {
-    return 'اليوم: تم إكمال $count جلسات';
-  }
-
-  @override
   String get planFullQuran => 'القرآن كاملاً';
 
   @override
@@ -1411,8 +1433,16 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String planPagesCount(Object count) {
-    return '$count صفحات';
+  String planPagesCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صفحة',
+      few: '$count صفحات',
+      two: 'صفحتان',
+      one: 'صفحة واحدة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1426,8 +1456,16 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String planJuzPages(Object count, Object juz) {
-    return 'الجزء $juz · $count صفحات';
+  String planJuzPages(num count, Object juz) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صفحة',
+      few: '$count صفحات',
+      two: 'صفحتان',
+      one: 'صفحة واحدة',
+    );
+    return 'الجزء $juz · $_temp0';
   }
 
   @override
@@ -1448,11 +1486,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String planTimeRevision(Object minutes) {
     return '$minutesد تلاوة';
-  }
-
-  @override
-  String planFlashcardsDue(Object count) {
-    return '$count بطاقات مستحقة';
   }
 
   @override
@@ -1544,8 +1577,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get completeTomorrowsPreview => 'معاينة الغد';
 
   @override
-  String completePracticeFlashcards(Object count) {
-    return 'تدرب على $count بطاقات';
+  String completePracticeFlashcards(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count بطاقة',
+      few: '$count بطاقات',
+      two: 'بطاقتين',
+      one: 'بطاقة واحدة',
+    );
+    return 'تدرب على $_temp0';
   }
 
   @override
@@ -1620,22 +1661,54 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String recipeTargetTimesLabel(int target) {
-    return 'الهدف: $target مرات';
+    String _temp0 = intl.Intl.pluralLogic(
+      target,
+      locale: localeName,
+      other: '$target مرة',
+      few: '$target مرات',
+      two: 'مرتان',
+      one: 'مرة واحدة',
+    );
+    return 'الهدف: $_temp0';
   }
 
   @override
   String recipeTimes(int count) {
-    return '$count مرات';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مرة',
+      few: '$count مرات',
+      two: 'مرتان',
+      one: 'مرة واحدة',
+    );
+    return '$_temp0';
   }
 
   @override
   String recipeTargetMinLabel(int target) {
-    return 'الهدف: $target دقيقة';
+    String _temp0 = intl.Intl.pluralLogic(
+      target,
+      locale: localeName,
+      other: '$target دقيقة',
+      few: '$target دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+    );
+    return 'الهدف: $_temp0';
   }
 
   @override
   String recipeMin(int count) {
-    return '$count دقيقة';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دقيقة',
+      few: '$count دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1744,9 +1817,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get audioSelectVerse => 'اختر آية للتشغيل';
-
-  @override
   String assessmentPerformanceIn(String phase) {
     return 'قيّم أداءك في $phase';
   }
@@ -1775,7 +1845,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String feedbackRepetition(int reps) {
-    return 'ما شاء الله! $reps تكرار — تبني ذاكرة قوية كالصخر!';
+    String _temp0 = intl.Intl.pluralLogic(
+      reps,
+      locale: localeName,
+      other: '$reps تكرارًا',
+      few: '$reps تكرارات',
+      two: 'تكراران',
+      one: 'تكرار واحد',
+    );
+    return 'ما شاء الله! $_temp0 — تبني ذاكرة قوية كالصخر!';
   }
 
   @override
@@ -1787,7 +1865,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String feedbackTime(int minutes) {
-    return 'ما شاء الله! جلسة قوية مدتها $minutes دقيقة. الاستمرارية تبني الجبال!';
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتين',
+      one: 'دقيقة واحدة',
+    );
+    return 'ما شاء الله! جلسة قوية مدتها $_temp0. الاستمرارية تبني الجبال!';
   }
 
   @override
@@ -1830,9 +1916,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get undAllSurahs => '114 سورة';
-
-  @override
-  String get undResults => 'نتيجة';
 
   @override
   String get profileQfTitle => 'مؤسسة القرآن';
@@ -1901,7 +1984,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String surahInfoLabel(String name, String type, int count) {
-    return '$name · $type · $count آيات';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count آية',
+      few: '$count آيات',
+      two: 'آيتان',
+      one: 'آية واحدة',
+    );
+    return '$name · $type · $_temp0';
   }
 
   @override
@@ -1920,7 +2011,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String flashcardsDue(int count) {
-    return 'مستحقة $count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count بطاقة مستحقة',
+      few: '$count بطاقات مستحقة',
+      two: 'بطاقتان مستحقتان',
+      one: 'بطاقة مستحقة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1930,7 +2029,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String planMinDuration(int min) {
-    return '$min دقيقة';
+    String _temp0 = intl.Intl.pluralLogic(
+      min,
+      locale: localeName,
+      other: '$min دقيقة',
+      few: '$min دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2004,12 +2111,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String topicSurahsCount(int count) {
-    return '$count سور';
-  }
-
-  @override
-  String progressStripInfo(String pct, int pages, int juz) {
-    return '$pct% · $pages صفحة · الجزء $juz';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سورة',
+      few: '$count سور',
+      two: 'سورتان',
+      one: 'سورة واحدة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2020,7 +2130,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String homeStatusDoneToday(int activeDays) {
-    return 'أنجزت اليوم · $activeDays أيام نشطة';
+    String _temp0 = intl.Intl.pluralLogic(
+      activeDays,
+      locale: localeName,
+      other: '$activeDays يومًا نشطًا',
+      few: '$activeDays أيام نشطة',
+      two: 'يومان نشطان',
+      one: 'يوم نشط واحد',
+    );
+    return 'أنجزت اليوم · $_temp0';
   }
 
   @override
@@ -2036,12 +2154,28 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String homeStatusEstimate(String info, int minutes) {
-    return '$info · ~$minutes دقيقة';
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+    );
+    return '$info · ~$_temp0';
   }
 
   @override
   String surahSubtitle(String revelationType, int versesCount, int page) {
-    return '$revelationType · $versesCount آية · صفحة $page';
+    String _temp0 = intl.Intl.pluralLogic(
+      versesCount,
+      locale: localeName,
+      other: '$versesCount آية',
+      few: '$versesCount آيات',
+      two: 'آيتان',
+      one: 'آية واحدة',
+    );
+    return '$revelationType · $_temp0 · صفحة $page';
   }
 
   @override
@@ -2069,12 +2203,28 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String progressActiveDays(int days) {
-    return '$days أيام';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days يومًا',
+      few: '$days أيام',
+      two: 'يومان',
+      one: 'يوم واحد',
+    );
+    return '$_temp0';
   }
 
   @override
   String progressMemorized(int count) {
-    return '$count محفوظة';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صفحة محفوظة',
+      few: '$count صفحات محفوظة',
+      two: 'صفحتان محفوظتان',
+      one: 'صفحة محفوظة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2084,7 +2234,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String progressEstWeeks(int weeks) {
-    return '$weeks أسابيع';
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks أسبوعًا',
+      few: '$weeks أسابيع',
+      two: 'أسبوعان',
+      one: 'أسبوع واحد',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2100,7 +2258,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String progressSessionsCount(int count) {
-    return '$count جلسات';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count جلسة',
+      few: '$count جلسات',
+      two: 'جلستان',
+      one: 'جلسة واحدة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2148,7 +2314,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tafsirEmptyBrief => 'لا يوجد تفسير ميسر لهذه الآية.';
 
   @override
-  String get tafsirEmptyDetailed => 'انقر على التبويب المفصل للتحميل.';
+  String get tafsirEmptyDetailed =>
+      'تعذّر تحميل التفسير المفصل. يلزم الاتصال بالإنترنت.';
 
   @override
   String get tafsirEmptyOccasion => 'لا توجد أسباب نزول مسجلة لهذه الآية.';
@@ -2187,23 +2354,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get undReasonsOfRevelation => 'أسباب النزول';
 
   @override
-  String undEntriesCount(int count) {
-    return '$count إدخالات';
-  }
-
-  @override
-  String undMoreEntries(int count) {
-    return '+ $count إدخالات إضافية';
-  }
-
-  @override
   String get undIntroComingSoon =>
       'مقدمة مفصلة قريباً.\nافتح السورة لاستكشاف التراجم والتفاسير.';
-
-  @override
-  String undVersesCount(int count) {
-    return '$count آيات';
-  }
 
   @override
   String undPagePrefix(int page) {
@@ -2451,10 +2603,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tafsirShowLess => 'عرض أقل';
 
   @override
-  String get tafsirSourceMukhtasar => 'التفسير المختصر';
-
-  @override
-  String get tafsirSourceIbnKathir => 'تفسير ابن كثير';
+  String get tafsirSourceDetailed => 'تفسير ابن كثير';
 
   @override
   String get sessionReviewCards => 'مراجعة البطاقات';
@@ -2474,7 +2623,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String coverageConfirmPages(int count) {
-    return 'تأكيد $count صفحات';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صفحة',
+      few: '$count صفحات',
+      two: 'صفحتين',
+      one: 'صفحة واحدة',
+    );
+    return 'تأكيد $_temp0';
   }
 
   @override
@@ -2484,22 +2641,54 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String coverageVersesOnPageStartFrom(int total, int start) {
-    return '$total آية في الصفحة، تبدأ من $start';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total آية',
+      few: '$total آيات',
+      two: 'آيتان',
+      one: 'آية واحدة',
+    );
+    return '$_temp0 في الصفحة، تبدأ من $start';
   }
 
   @override
   String coverageVersesOnPage(int total) {
-    return '$total آية في الصفحة';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total آية',
+      few: '$total آيات',
+      two: 'آيتان',
+      one: 'آية واحدة',
+    );
+    return '$_temp0 في الصفحة';
   }
 
   @override
   String sessionPagesToReview(int count) {
-    return '$count صفحات للمراجعة';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صفحة',
+      few: '$count صفحات',
+      two: 'صفحتان',
+      one: 'صفحة واحدة',
+    );
+    return '$_temp0 للمراجعة';
   }
 
   @override
   String sessionJuzAndPages(String juz, int count) {
-    return 'الجزء $juz · $count صفحات';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صفحة',
+      few: '$count صفحات',
+      two: 'صفحتان',
+      one: 'صفحة واحدة',
+    );
+    return 'الجزء $juz · $_temp0';
   }
 
   @override
@@ -2550,12 +2739,28 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String undSurahEntriesCount(int count) {
-    return '$count مواقف';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count موقفًا',
+      few: '$count مواقف',
+      two: 'موقفان',
+      one: 'موقف واحد',
+    );
+    return '$_temp0';
   }
 
   @override
   String undSurahMoreEntriesCount(int count) {
-    return '+ $count مواقف أخرى';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count موقفًا آخر',
+      few: '$count مواقف أخرى',
+      two: 'موقفان آخران',
+      one: 'موقف آخر',
+    );
+    return '+ $_temp0';
   }
 
   @override
@@ -2563,7 +2768,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String undSurahVersesCount(int count) {
-    return '$count آية';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count آية',
+      few: '$count آيات',
+      two: 'آيتان',
+      one: 'آية واحدة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2606,7 +2819,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String topicMentionedIn(int count) {
-    return 'مذكور في $count سور';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سورة',
+      few: '$count سور',
+      two: 'سورتين',
+      one: 'سورة واحدة',
+    );
+    return 'مذكور في $_temp0';
   }
 
   @override
@@ -2680,4 +2901,53 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get profileDeviceOnly =>
       'هذا الملف الشخصي محفوظ على هذا الجهاز فقط';
+
+  @override
+  String countReps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تكرارًا',
+      few: '$count تكرارات',
+      two: 'تكراران',
+      one: 'تكرار واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String undResultsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count نتيجة',
+      few: '$count نتائج',
+      two: 'نتيجتان',
+      one: 'نتيجة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String minutesShort(int minutes) {
+    return '$minutesد';
+  }
+
+  @override
+  String planLines(int start, int end) {
+    return 'الأسطر $start–$end';
+  }
+
+  @override
+  String translationNotesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ملاحظة',
+      few: '$count ملاحظات',
+      two: 'ملاحظتان',
+      one: 'ملاحظة واحدة',
+    );
+    return '$_temp0';
+  }
 }

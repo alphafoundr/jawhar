@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:provider/provider.dart';
-import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/data/surah_metadata.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/providers/bookmark_provider.dart';
@@ -35,19 +35,17 @@ class AsbabDetailScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final isArabic = l10n.localeName == 'ar';
 
-    final verseRef = entry.ayahs.length == 1
-        ? l10n.undSurahVerse(entry.ayahs.first)
-        : l10n.undSurahVersesRange(entry.ayahs.first, entry.ayahs.last);
+    final verseRef = VerseRefFormatter.versesLabel(
+      l10n,
+      surah.id,
+      entry.ayahs.first,
+      entry.ayahs.last,
+    );
 
     final surahName = isArabic ? surah.nameArabic : surah.nameSimple;
 
     // Join all Arabic verses text with proper formatting
-    final versesArabic = entry.ayahs
-        .map(
-          (a) =>
-              '${quran.getVerse(surah.id, a)} ﴿${VerseRefFormatter.delocalizeNumbers(quran.getVerseEndSymbol(a))}﴾',
-        )
-        .join(' ');
+    final versesArabic = MushafText.passage(surah.id, entry.ayahs);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackground,
@@ -120,7 +118,8 @@ class AsbabDetailScreen extends StatelessWidget {
                                 textDirection: TextDirection.rtl,
                                 child: Text(
                                   versesArabic,
-                                  style: GoogleFonts.amiri(
+                                  style: MushafText.style(
+                                    plain: true,
                                     fontSize: 20,
                                     fontWeight: FontWeight.w400,
                                     color: theme.primaryText,
@@ -201,7 +200,8 @@ class AsbabDetailScreen extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: () {
                         final startAyah = entry.ayahs.first;
-                        final page = quran.getPageNumber(surah.id, startAyah);
+                        final page = MushafText.pageOf(surah.id, startAyah);
+                        // verse-key: looks the verse up, never shown
                         final verseKey = '${surah.id}:$startAyah';
 
                         context.read<BookmarkProvider>().setHighlight(verseKey);

@@ -237,7 +237,7 @@ class ProgressCard extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                '$pct% · $progress/$total pages',
+                '$pct% · $progress/${AppLocalizations.of(context)!.planPagesCount(total)}',
                 style: theme.textCaption.copyWith(
                   fontWeight: FontWeight.w600,
                   color: theme.accentColor,
@@ -280,12 +280,12 @@ class ProgressCard extends StatelessWidget {
           Icon(LucideIcons.clock, size: 12, color: theme.mutedText),
           const SizedBox(width: 6),
           Text(
-            '${AppLocalizations.of(context)!.progressLast}: $time · ${session.durationMinutes}${AppLocalizations.of(context)!.timeMin}',
+            '${AppLocalizations.of(context)!.progressLast}: $time · ${AppLocalizations.of(context)!.planMinDuration(session.durationMinutes)}',
             style: theme.textCaption.copyWith(color: theme.secondaryText),
           ),
           if (session.sabaqPage != null) ...[
             Text(
-              ' · p.${session.sabaqPage}',
+              ' · ${AppLocalizations.of(context)!.progressPageRangeSingle(session.sabaqPage!)}',
               style: theme.textCaption.copyWith(
                 fontWeight: FontWeight.w600,
                 color: theme.primaryText,

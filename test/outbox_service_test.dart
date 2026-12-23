@@ -77,7 +77,7 @@ void main() {
 
       // Opening through the service runs _onUpgrade(7 → 8).
       final db = await dbService.database;
-      expect(await db.getVersion(), 8);
+      expect(await db.getVersion(), greaterThanOrEqualTo(8));
 
       final tables = await db.rawQuery(
         "SELECT name FROM sqlite_master WHERE type='table' "

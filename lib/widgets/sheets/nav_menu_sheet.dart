@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/providers/quran_reading_provider.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/widgets/geist_button.dart';
@@ -635,10 +636,16 @@ class _NavMenuSheetState extends State<NavMenuSheet> {
                     final bookmark = filteredBookmarks[index];
                     final isVerse = bookmark.type == BookmarkType.verse;
 
+                    // The page where the reader's own mushaf has the verse.
+                    final page = isVerse
+                        ? MushafText.pageOfKey(bookmark.verseKey) ??
+                              bookmark.pageNumber
+                        : bookmark.pageNumber;
+
                     // Subtitle: verse key or page, plus collection name if assigned
                     String subtitle = isVerse
-                        ? '${VerseRefFormatter.format(bookmark.verseKey!, locale: l.localeName, tier: VerseRefFormat.compact)} · ${l.navPage} ${bookmark.pageNumber}'
-                        : '${l.navPage} ${bookmark.pageNumber}';
+                        ? '${VerseRefFormatter.format(bookmark.verseKey!, locale: l.localeName, tier: VerseRefFormat.compact)} · ${l.navPage} $page'
+                        : '${l.navPage} $page';
                     if (bookmark.collectionId != null) {
                       final col = bookmarkProvider.getCollection(
                         bookmark.collectionId!,
@@ -660,7 +667,7 @@ class _NavMenuSheetState extends State<NavMenuSheet> {
                           if (isVerse && bookmark.verseKey != null) {
                             bookmarkProvider.setHighlight(bookmark.verseKey!);
                           }
-                          widget.onPageSelected(bookmark.pageNumber);
+                          widget.onPageSelected(page);
                         },
                         leading: Stack(
                           clipBehavior: Clip.none,

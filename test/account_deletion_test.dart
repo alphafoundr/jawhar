@@ -166,6 +166,8 @@ void main() {
         'onboarding_complete': true,
         'default_reciter_id': 16,
         'notif_enabled': true,
+        'reciters_hafs': '[]',
+        'usage_counts_opt_out': true,
         'bookmarks': '[]',
         'last_read_page': 12,
         'werd_config': '{}',
@@ -182,6 +184,8 @@ void main() {
         'onboarding_complete',
         'default_reciter_id',
         'notif_enabled',
+        'reciters_hafs',
+        'usage_counts_opt_out',
       });
     });
   });

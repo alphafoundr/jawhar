@@ -3,11 +3,10 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:jawhar/models/flashcard_models.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/services/mutashabihat_import_service.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/screens/hifz/mutashabihat_practice_screen.dart';
-import 'package:quran/quran.dart' as quran;
-import 'package:google_fonts/google_fonts.dart';
 import 'package:jawhar/theme/geist_typography.dart';
 import 'package:jawhar/widgets/geist_button.dart';
 import 'package:jawhar/utils/app_logger.dart';
@@ -47,31 +46,6 @@ class _MutashabihatScreenState extends State<MutashabihatScreen> {
       AppLogger.info('Mutashabihat', 'Failed to load mutashabihat: $e');
     }
     if (mounted) setState(() => _isLoading = false);
-  }
-
-  /// Parse "chapter:verse" to get the Arabic text from the quran package.
-  String _getVerseText(String verseKey) {
-    final parts = verseKey.split(':');
-    if (parts.length != 2) return '';
-    final surah = int.tryParse(parts[0]);
-    final verse = int.tryParse(parts[1]);
-    if (surah == null || verse == null) return '';
-    try {
-      return quran.getVerse(surah, verse);
-    } catch (_) {
-      return '';
-    }
-  }
-
-  /// Parse "chapter:verse" and return the surah name.
-  String _getSurahName(String verseKey) {
-    final surah = int.tryParse(verseKey.split(':').first);
-    if (surah == null) return '';
-    try {
-      return quran.getSurahNameArabic(surah);
-    } catch (_) {
-      return 'Surah $surah';
-    }
   }
 
   @override
@@ -195,8 +169,7 @@ class _MutashabihatScreenState extends State<MutashabihatScreen> {
   }
 
   Widget _buildGroupCard(ThemeProvider theme, MutashabihatGroup group) {
-    final srcText = _getVerseText(group.sourceVerseKey);
-    final srcSurah = _getSurahName(group.sourceVerseKey);
+    final srcText = MushafText.verseByKey(group.sourceVerseKey);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -243,7 +216,6 @@ class _MutashabihatScreenState extends State<MutashabihatScreen> {
             theme,
             label: AppLocalizations.of(context)!.pracSource,
             verseKey: group.sourceVerseKey,
-            surahName: srcSurah,
             verseText: srcText,
             color: theme.accentColor,
           ),
@@ -252,15 +224,13 @@ class _MutashabihatScreenState extends State<MutashabihatScreen> {
 
           // SIMILAR VERSES
           ...group.similarVerses.map((v) {
-            final mutText = _getVerseText(v.verseKey);
-            final mutSurah = _getSurahName(v.verseKey);
+            final mutText = MushafText.verseByKey(v.verseKey);
             return Padding(
               padding: const EdgeInsets.only(top: 6),
               child: _verseCard(
                 theme,
                 label: '↔ ${AppLocalizations.of(context)!.pracSimilar}',
                 verseKey: v.verseKey,
-                surahName: mutSurah,
                 verseText: mutText,
                 color: Colors.orange.shade700,
               ),
@@ -312,7 +282,6 @@ class _MutashabihatScreenState extends State<MutashabihatScreen> {
     ThemeProvider theme, {
     required String label,
     required String verseKey,
-    required String surahName,
     required String verseText,
     required Color color,
   }) {
@@ -369,7 +338,8 @@ class _MutashabihatScreenState extends State<MutashabihatScreen> {
             ExcludeSemantics(
               child: Text(
                 verseText,
-                style: GoogleFonts.amiri(
+                style: MushafText.style(
+                  plain: true,
                   fontSize: 18,
                   height: 1.8,
                   color: theme.primaryText,

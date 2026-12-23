@@ -156,6 +156,8 @@ Read live state before acting; the ledger `docs/ledger.md` records the latest ce
    `HifzDatabaseService.file` changes, and work that waits between a read and
    a write takes `HifzDatabaseService.pinned()` first. A new preference key is
    set aside too, unless `LocalStorageService` lists it as a device setting.
+   Anything a person leaves outside the database and the preferences, such as
+   a file, is deleted in `eraseDevice` in `main.dart`.
 
 ## 4. Testing & CI map
 

@@ -18,6 +18,7 @@ import 'package:jawhar/screens/hifz/assessment_screen.dart';
 import 'package:jawhar/widgets/hifz/pre_session_sheet.dart';
 import 'package:jawhar/screens/hifz/progress_detail_screen.dart';
 import 'package:jawhar/widgets/sheets/profile_switcher_sheet.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 
 /// Dashboard screen — the primary home of the app.
 class HomeScreen extends StatefulWidget {
@@ -91,7 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final middleIndex = verses.length ~/ 2;
       final verse = verses[middleIndex];
       setState(() {
-        _ayahText = verse.words.map((w) => w.textUthmani).join(' ');
+        _ayahText = MushafText.verseByKey(verse.verseKey);
         _ayahRef = verse.verseKey;
         _ayahLoading = false;
       });

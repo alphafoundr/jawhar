@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/models/werd_models.dart';
 import 'package:jawhar/services/cloud_settings.dart';
 
@@ -62,6 +65,25 @@ class LocalStorageService {
 
   /// Returns the saved rewaya, or null if not yet set.
   int? get savedRewaya => _prefs.getInt(_keyRewaya);
+
+  // ── Reciter lists, for use without a network ──
+
+  void saveReciters(String name, List<Reciter> reciters) => _prefs.setString(
+    'reciters_$name',
+    jsonEncode([for (final r in reciters) r.toJson()]),
+  );
+
+  List<Reciter> storedReciters(String name) {
+    try {
+      final json = jsonDecode(_prefs.getString('reciters_$name') ?? '[]');
+      return [
+        for (final r in json as List)
+          Reciter.fromStored(r as Map<String, dynamic>),
+      ];
+    } catch (_) {
+      return const []; // A damaged copy is replaced by the next download.
+    }
+  }
 
   // ── Default Reciter Preference ──
   static const _keyDefaultReciterId = 'default_reciter_id';
@@ -214,6 +236,11 @@ class LocalStorageService {
     'default_reciter_',
     'notif_',
     'spotlight_',
+    // Lists that anyone can download, kept for use without a network.
+    'reciters_',
+    // The counts are per install. Without these, an opt-out would end with a
+    // sign-in, and an erased device would count as a new install.
+    'usage_counts_',
   ];
 
   static bool _isDeviceSetting(String key) =>
