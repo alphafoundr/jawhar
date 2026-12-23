@@ -28,6 +28,7 @@ working assumptions, so building can start. These steps stay closed until he say
 | Turning usage counts on for real users (the code ships switched off) | 6 |
 | Moving existing users to the new sync path, deleting the legacy functions, the deny-all rules | 10 |
 | Submitting 2.0 to the App Store or Google Play, and replying to App Review | 12 |
+| Children's profiles. The privacy page says the app is not directed at children under 13, but profiles offer ages 7 to 12. Recommended: keep those profiles, never record usage counts for them, and correct the privacy page. Settle before 2.0 is submitted | none, found by M5 |
 
 Open for Control Plane decisions since Stage C began: merges, jawhar-api deploys that pass their
 `/health` check, the site, a Windows 1.9.0 fix build, a TestFlight build for testing.
@@ -69,8 +70,9 @@ its migration. M1's Windows build is cut before them.
    `Jawhar · Design system`, `Jawhar · App`, `Jawhar · Explorations`. The six older files stay
    untouched. Their research pages (`Jawhar App`, page `UX Research`) are input, their look is not.
 2. Variables: primitives, semantic colour with light and dark modes, spacing, radius, size, type.
-   Values come from `docs/design/directions/2026-12-10/paper-margin/`. Everything is bound, so a
-   switch to Cut Stone changes values and not screens.
+   Values and rules come from `docs/design/directions/2026-12-22-black-and-four/` (Khalid,
+   2026-12-22: Cadence's black, white and grey with four own colours, HealsFit's button in black).
+   Everything is bound, so a change of value never changes a screen.
 3. Core components with their states, and Lucide icons: buttons, top bar, three-tab bar, plan row,
    session steps, Quran frame, verse block, audio player, page strip, segmented control, switch,
    field, sheet, banner, skeleton, empty state, juz cell, session-done moment.
@@ -121,13 +123,60 @@ back from Figma character by character. It is never typed or generated.
 4. Account deletion from the app to the server, checked end to end against the emulator.
 5. A TestFlight build with the fix, and a five-minute test script for a real iPhone.
 
+### Checks and merges of round 1, in order
+
+The first run is at 2026-12-23 00:05 UTC. Each PR body lists its own commands. A step starts when the
+one above it is green. Steps 2 and 3 may run beside step 1.
+
+1. PR 15, Windows 1.9.0.3: `windows.yml` from `integrate/2026-12-22-windows`. M1 reads the log and
+   the screenshots, then the Control Plane tags `v1.9.0.3-windows`.
+2. PR 24 (signed-out requests), then PR 25 and PR 27 together (long-term review). Neither changes the
+   database. Merging PR 25 deploys jawhar-api and is the first deploy since June: check the Google
+   login step first, then `/health`, then one real plan.
+3. PR 16 (old Vercel origin), PR 17 (Phase 8 status), PR 19 (server packages). PR 16 and PR 19 deploy
+   jawhar-api, one at a time.
+4. After the Windows tag: PR 20 (Flutter 3.50), with the `ci-jawhar` snapshot rebuilt from its branch
+   first.
+5. PR 23 (session, database 9), then PR 29 (offline content, Warsh) with PR 31
+   (English translation) stacked on it, PR 22 (usage counts, off), PR 26 (sign-in) and
+   PR 30 stacked on it (one cloud owner and one database file per account), each with the new `main`
+   merged in. PR 30 is read and accepted at 5b8b8e7. It conflicts with PR 22
+   (`main.dart`, `session_provider.dart`) and PR 23 (`main.dart`, `hifz_database_service.dart`,
+   `outbox_service.dart`), so M6 merges the new `main` into it last. The version 9 migration stays
+   inside `HifzDatabaseService._openFile`, which runs it for every account's file. New code of PR 23
+   that waits between reads and writes takes `pinned()`, and its providers drop their rows when
+   `HifzDatabaseService.file` changes.
+6. TestFlight from an `integrate/` branch that holds PR 26 and the merged iOS lane. Enable `ios.yml`
+   for that run. Khalid then tries Sign in with Apple on a real iPhone.
+
+### Round 2 additions found in round 1
+
+- M6: the optional plan setup asks which juz the person already knows and stores them through
+  `OutboxService.replaceRotationAndEnqueue`. Today nothing in the app writes that list.
+- M3: connect `sessionStarted()` and `sessionFinished()` to `onStarted` and `onFinished` of
+  `DailySessionProvider` once PR 22 is merged.
+
+- M4: switches for mobile data and for clearing downloaded audio. Warsh pages are seen on a device and
+  read by someone who recites Warsh before 2.0.
+- M6, in that same merge: `QuranReadingProvider` reads the riwaya again when `localDataChanged` fires.
+  Today a sign-in that finishes outside the profile and setup screens shows the previous person's
+  riwaya until restart.
+- M2 and M6: show which profile is saved on this device only (`HifzProfileProvider.isDeviceOnly`, text
+  `profileDeviceOnly`). No screen says so yet.
+- M2: Today for a new user (PR 34) opens on "Set up a plan", but plan setup is optional and PR 26 gives
+  every new user a starter plan. Redraw it with the starter portion and "Begin today's session", and
+  setup as a smaller row below.
+- M3: add an optional `notes` to `VerseMeaning` when PR 23 is resumed. M4 then fills it, and the session
+  opens the notes on a tap. Until then the notes follow the translation as plain text (PR 31).
+- Database numbers 10 and 11 are not used. The next migration after M3's 9 takes 10.
+
 ## Rules for every thread
 
 - Read `AGENTS.md`, the spec, this plan and `docs/delegation.md` in the skills library first. Start
   with a census of your rows: what exists, what is missing, with file and line.
 - Work in your own worktree and branch. Open a draft pull request, push often, never force-push,
-  never mark it ready and never start a workflow. The Control Plane runs CI and merges. Exceptions:
-  M1 may start `windows.yml` for row 1, and M6 may start `ios.yml` for row 5.
+  never mark it ready and never start a workflow. The Control Plane runs CI and merges, `windows.yml`
+  and `ios.yml` included: the command guard refuses a start from a worker branch.
 - This machine has no Flutter or Dart. Run analysis and the changed tests with
   `node ~/alphafoundr-skills/scripts/boat-check.mjs -- <command>`. The project has 40 starts a day for
   all threads: plan for at most 7 each, and put several checks in one command.

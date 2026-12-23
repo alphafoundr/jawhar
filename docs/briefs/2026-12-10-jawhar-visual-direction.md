@@ -2,6 +2,11 @@
 
 Status: DRAFT · Owner: Khalid (decisions), Jawhar Control Plane (brief) · Date: 2026-12-10
 
+> 2026-12-22, Khalid: the look is now black, white and grey with four own colours, and HealsFit's
+> gradient button in black. `docs/design/directions/2026-12-22-black-and-four/README.md` wins over the
+> "warm like paper" character, fork 1 and the "avoid" list below wherever they disagree. The journey,
+> states, content and accessibility rules here still hold.
+
 This brief decides what the new identity must do. It invents no values: palette, type scale and
 components are decided in Figma by the design module, from at most two directions explored against
 this brief. The audit behind it is `docs/design/2026-12-10-current-app-audit.md`.
