@@ -94,7 +94,8 @@ void main() {
     expect(plan.isAiGenerated, isTrue);
     expect((plan.sabaqPage, plan.sabaqLineEnd), (583, 6));
     expect(plan.sabqiPages, [582]);
-    expect((plan.manzilJuz, plan.manzilPages), (29, [562]));
+    expect(plan.manzilJuz, 29);
+    expect(plan.manzilPages, [562]);
     expect(plan.estimatedMinutes, profile.dailyTimeMinutes);
     expect(plan.aiReasoning, isEmpty);
 
