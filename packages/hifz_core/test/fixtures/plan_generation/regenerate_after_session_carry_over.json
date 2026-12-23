@@ -1,5 +1,5 @@
 {
-  "description": "MANDATORY (roadmap section 5/section 10): regenerate-after-session sabaq carry-over. The user completed a session covering lines 1-6 of page 591; regeneration must CONTINUE on page 591 from line 7. With 7 lines/session the next chunk would be 7-13, leaving a 2-line remainder < ceil(7/2)=4, so remainder absorption extends it to 7-15. Sabqi/manzil are recomputed fresh. This is the multi-session-day flow the server must reproduce exactly when it regenerates the next plan revision after a session fact.",
+  "description": "MANDATORY (roadmap section 5/section 10): regenerate-after-session sabaq carry-over. The user completed a session covering lines 1-6 of page 591; regeneration must CONTINUE on page 591 from line 7. With 7 lines/session the next chunk would be 7-13, leaving a 2-line remainder < ceil(7/2)=4, so remainder absorption extends it to 7-15. Sabqi/manzil are recomputed fresh. Juz 30 is still being learned and has no memorized page, so manzil takes juz 29. This is the multi-session-day flow the server must reproduce exactly when it regenerates the next plan revision after a session fact.",
   "now": "2026-06-10T11:00:00.000",
   "rotationJuz": [29, 30],
   "previousPlan": {
@@ -65,8 +65,8 @@
     "sabaqStartVerse": null,
     "sabqiPages": "582,583",
     "sabqiTargetMinutes": 18,
-    "manzilJuz": 30,
-    "manzilPages": "582,583,584,585,586",
+    "manzilJuz": 29,
+    "manzilPages": "562,563,564,565,566",
     "manzilRotationDay": 1,
     "manzilTargetMinutes": 15,
     "sabaqDoneOffline": 0,

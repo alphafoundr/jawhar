@@ -309,14 +309,14 @@ void main() {
     });
 
     test('GET /v1/me/plan consumes the persisted rotation '
-        '(2026-06-16 = day 897, 897 % 2 = 1 -> juz 30)', () async {
+        '(2026-06-16 = day 897, 897 % 2 = 1 -> juz 29)', () async {
       await seedProfile();
       expect(
         (await post('/v1/me/facts', {
           'facts': [
             rotationFact(
               id: r1,
-              juz: [29, 30],
+              juz: [28, 29],
               changedAtUtc: '2026-06-14T10:00:00.000Z',
             ),
           ],
@@ -330,8 +330,8 @@ void main() {
       final planBody = await body(response);
       expect(planBody['source'], 'server-deterministic');
       final plan = planBody['plan'] as Map<String, dynamic>;
-      expect(plan['manzilJuz'], 30);
-      expect(plan['manzilPages'], '582,583,584,585,586');
+      expect(plan['manzilJuz'], 29);
+      expect(plan['manzilPages'], '562,563,564,565,566');
       expect(plan['manzilTargetMinutes'], greaterThan(0));
     });
 
