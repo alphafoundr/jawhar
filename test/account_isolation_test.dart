@@ -10,6 +10,7 @@ import 'package:hifz_core/hifz_core.dart';
 import 'package:jawhar/models/bookmark_model.dart';
 import 'package:jawhar/providers/flashcard_provider.dart';
 import 'package:jawhar/providers/plan_provider.dart';
+import 'package:jawhar/providers/quran_reading_provider.dart';
 import 'package:jawhar/providers/session_provider.dart';
 import 'package:jawhar/services/auth_service.dart';
 import 'package:jawhar/services/cloud_settings.dart';
@@ -223,6 +224,11 @@ void main() {
   test('account A, then B, then A again: nothing crosses and nothing is lost',
       () async {
     final outbox = OutboxService(db, holds: account.holds);
+    final reading = QuranReadingProvider(
+      storage: LocalStorageService(prefs),
+      storageChanged: sync.localDataChanged,
+    );
+    addTearDown(reading.dispose);
     // Made before any account: it belongs to the first one that signs in.
     await db.createProfile(_profile('profile-of-a'));
     await db.savePageProgress(_page('profile-of-a', 10));
@@ -234,7 +240,7 @@ void main() {
     auth.change(null);
     await saveBookmarks([_bookmark('a-1'), _bookmark('a-2')]);
     await prefs.setInt('last_read_page', 77);
-    await prefs.setInt('user_rewaya', 2);
+    reading.setRewaya(2);
     await outbox.saveSessionRecordAndEnqueue(
       _session('11111111-1111-4111-8111-111111111111', 'profile-of-a'),
       SessionFact(
@@ -259,6 +265,8 @@ void main() {
     await signIn('b');
     expect(bookmarkIds(), isEmpty);
     expect(prefs.getInt('last_read_page'), isNull);
+    expect(reading.selectedRewaya, 1);
+    expect(prefs.getInt('user_rewaya'), isNull);
     expect(await db.getAllProfiles(), isEmpty);
     // What a drain does first for B.
     expect(await outbox.adoptOrphanRows('b'), 0);
@@ -277,6 +285,7 @@ void main() {
     expect(bookmarkIds(), {'a-1', 'a-2'});
     expect(prefs.getInt('last_read_page'), 77);
     expect(prefs.getInt('user_rewaya'), 2);
+    expect(reading.selectedRewaya, 2);
     expect((await db.getActiveProfile())!.id, 'profile-of-a');
     expect((await db.getAllPageProgress('profile-of-a')).keys, [10]);
     expect(await outbox.adoptOrphanRows('a'), 1);

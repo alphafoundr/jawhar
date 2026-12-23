@@ -28,6 +28,14 @@ class QuranReadingProvider extends ChangeNotifier {
   final WarshTextService _warshTextService = WarshTextService();
   final LocalStorageService? _storage;
 
+  /// Fires when a sign-in changed the stored settings.
+  final Listenable? _storageChanged;
+
+  /// Shows the riwaya of the account in use. A missing one is not stored as
+  /// Hafs, because the account's own choice may still be on its way.
+  void _onStorageChanged() =>
+      setRewaya(_storage?.savedRewaya ?? 1, save: false);
+
   bool _disposed = false;
   Timer? _reciterLoadTimer;
 
@@ -38,6 +46,7 @@ class QuranReadingProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _storageChanged?.removeListener(_onStorageChanged);
     _reciterLoadTimer?.cancel();
     super.dispose();
   }
@@ -71,10 +80,10 @@ class QuranReadingProvider extends ChangeNotifier {
   /// Whether the Warsh text data is loaded and ready
   bool get isWarshTextLoaded => _warshTextService.isLoaded;
 
-  void setRewaya(int rewaya) {
+  void setRewaya(int rewaya, {bool save = true}) {
     if (_selectedRewaya == rewaya) return;
     _selectedRewaya = rewaya;
-    _storage?.saveRewaya(rewaya);
+    if (save) _storage?.saveRewaya(rewaya);
     // Clear page cache so pages re-render with the new text
     _pageCache.clear();
     // Rebuild chapters with correct rewaya verse counts
@@ -102,9 +111,14 @@ class QuranReadingProvider extends ChangeNotifier {
     return _warshTextService.getVerseText(verseKey);
   }
 
-  QuranReadingProvider({LocalStorageService? storage, String language = 'en'})
-    : _storage = storage,
-      _language = language {
+  QuranReadingProvider({
+    LocalStorageService? storage,
+    Listenable? storageChanged,
+    String language = 'en',
+  }) : _storage = storage,
+       _storageChanged = storageChanged,
+       _language = language {
+    _storageChanged?.addListener(_onStorageChanged);
     // Load persisted rewaya preference
     _selectedRewaya = storage?.savedRewaya ?? 1;
     if (_selectedRewaya == 2) {

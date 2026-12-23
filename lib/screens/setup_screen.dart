@@ -135,8 +135,6 @@ class _SetupScreenState extends State<SetupScreen>
         await sync.performInitialSync(uid);
         // Also when the flow stopped waiting: Today then shows the profile.
         await profiles.refresh();
-        final riwaya = storage.savedRewaya;
-        if (riwaya != null) reading.setRewaya(riwaya);
         return sync.status == SyncStatus.synced;
       },
       markComplete: storage.setOnboardingComplete,

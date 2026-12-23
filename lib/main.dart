@@ -373,6 +373,7 @@ Future<void> _bootstrap() async {
                   }
                   return QuranReadingProvider(
                     storage: storageService,
+                    storageChanged: cloudSyncService.localDataChanged,
                     language: lang,
                   );
                 },

@@ -18,7 +18,6 @@ import 'package:jawhar/widgets/sheets/reciter_menu_sheet.dart';
 import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/models/hifz_models.dart';
 import 'package:jawhar/services/local_storage_service.dart';
-import 'package:jawhar/services/device_account.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
 import 'package:jawhar/screens/api_debug_screen.dart';
 import 'package:jawhar/screens/splash_screen.dart';
@@ -1006,8 +1005,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     // Signed-out state: sign-in buttons (Google everywhere, Apple on iOS/macOS)
     Future<void> handleSignIn(Future<bool> Function() signIn) async {
-      final deviceAccount = context.read<DeviceAccount>();
-      final fileBefore = deviceAccount.databaseFile;
       final success = await signIn();
       if (success && auth.uid != null && context.mounted) {
         // Trigger initial sync
@@ -1015,26 +1012,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final profiles = context.read<HifzProfileProvider>();
         final plans = context.read<PlanProvider>();
         final session = context.read<SessionProvider>();
-        final reading = context.read<QuranReadingProvider>();
-        final storage = context.read<LocalStorageService>();
         final uid = auth.uid!;
         unawaited(
           Future(() async {
-            final merge = syncService.performInitialSync(uid);
-            // The merge reports a failure of this step.
-            await deviceAccount.claim(uid).catchError((Object _) {});
-            final otherPerson = deviceAccount.databaseFile != fileBefore;
-            await merge;
+            await syncService.performInitialSync(uid);
             await profiles.refresh();
-            if (otherPerson) {
-              final riwaya = storage.savedRewaya;
-              if (riwaya != null) {
-                reading.setRewaya(riwaya);
-              } else if (syncService.status == SyncStatus.synced) {
-                reading.setRewaya(1);
-              }
-              return;
-            }
             // The cloud profile replaced an unused starter, and Today loads
             // its plan. Only a plan that is still the starter's goes.
             final plan = plans.todayPlan;
