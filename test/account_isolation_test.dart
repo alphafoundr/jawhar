@@ -418,7 +418,11 @@ void main() {
     // Holds the switch until the first of the saves below is stored, so that
     // it falls in the middle of them.
     final gate = Completer<void>();
-    account.pauseUploads = () => gate.future;
+    final ready = Completer<void>();
+    account.pauseUploads = () {
+      if (!ready.isCompleted) ready.complete();
+      return gate.future;
+    };
     void openGate() {
       if (!gate.isCompleted) gate.complete();
     }
@@ -433,6 +437,8 @@ void main() {
 
     auth.change('b');
     final switched = account.claim('b');
+    // B's file is open now. Without this wait, the save is over before it is.
+    await ready.future;
     outbox.addListener(openGate);
     final saved = session.completeSession();
     final regenerated = plans.regeneratePlan(profile);
