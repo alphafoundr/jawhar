@@ -1,25 +1,46 @@
 import 'package:hifz_core/hifz_core.dart';
-import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/services/card_generation_service.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 
-/// The verses of a mushaf page, from the text bundled in the app.
+/// The verses of a page of the reader's own mushaf, from the text bundled in
+/// the app.
 List<PageVerse> versesOfPage(int page) => [
-  for (final part in quran.getPageData(page))
-    for (var ayah = part['start'] as int; ayah <= (part['end'] as int); ayah++)
-      _pageVerse(part['surah'] as int, ayah),
+  for (final key in MushafText.versesToLearn(page)) _pageVerse(key),
 ];
 
-final RegExp _arabicLetter = RegExp('[\u0621-\u063A\u0641-\u064A\u0671]');
+// U+06D2 is how the Warsh mushaf writes a final yeh.
+final RegExp _arabicLetter = RegExp('[\u0621-\u063A\u0641-\u064A\u0671\u06D2]');
 final RegExp _space = RegExp(r'\s+');
 
-PageVerse _pageVerse(int surah, int ayah) {
-  final text = quran.getVerse(surah, ayah);
+PageVerse _pageVerse(String key) {
+  final [surah, ayah] = key.split(':').map(int.parse).toList();
+  final text = MushafText.verse(surah, ayah);
   return PageVerse(
     surah: surah,
     ayah: ayah,
     letters: _arabicLetter.allMatches(text).length,
     words: text.trim().split(_space).length,
+  );
+}
+
+/// [card] under the key that its verse has in [versesOfPage]. The planner
+/// finds cards by that key. This copy is never saved.
+Flashcard _underShownKey(Flashcard card) {
+  final key = MushafText.shownKey(card.verseKey);
+  if (key == card.verseKey.split('-').first) return card;
+  return Flashcard(
+    id: card.id,
+    type: card.type,
+    profileId: card.profileId,
+    verseKey: key,
+    questionData: card.questionData,
+    answerData: card.answerData,
+    interval: card.interval,
+    easeFactor: card.easeFactor,
+    dueDate: card.dueDate,
+    lastReviewedAt: card.lastReviewedAt,
+    reviewCount: card.reviewCount,
   );
 }
 
@@ -56,7 +77,10 @@ class SessionBuilder {
     final cards = <StoredCard>[];
     for (final planned in ReviewPlanner.chooseCards(
       pages: pages,
-      cards: await _db.getAllFlashcards(plan.profileId),
+      cards: [
+        for (final card in await _db.getAllFlashcards(plan.profileId))
+          if (CardGenerationService.isAnswerable(card)) _underShownKey(card),
+      ],
       reviewMinutes: plan.sabqiTargetMinutes + plan.manzilTargetMinutes,
       now: now,
     )) {
@@ -69,7 +93,6 @@ class SessionBuilder {
             profileId: plan.profileId,
             surah: request.verse.surah,
             verse: request.verse.ayah,
-            page: request.page,
           );
           await _db.saveFlashcard(card);
           cards.add(StoredCard(card, phase: request.phase, page: request.page));
@@ -79,9 +102,11 @@ class SessionBuilder {
     final similar = ReviewPlanner.similarVerses(
       groups: await _db.getAllMutashabihat(),
       todaysVerseKeys: {
-        if (!plan.isSabaqDone) ...passage.verseKeys,
+        if (!plan.isSabaqDone)
+          for (final key in passage.verseKeys) ...MushafText.meaningKeys(key),
         for (final page in pages)
-          for (final verse in page.learned) verse.key,
+          for (final verse in page.learned)
+            ...MushafText.meaningKeys(verse.key),
       },
       exceptGroupIds: {
         for (final planned in cards)

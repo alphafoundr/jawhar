@@ -7,6 +7,7 @@ import 'package:jawhar/models/flashcard_models.dart';
 import 'package:jawhar/services/auth_service.dart';
 import 'package:jawhar/services/cloud_sync_service.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/services/outbox_service.dart';
 import 'package:jawhar/services/srs_engine.dart';
 import 'package:jawhar/services/card_generation_service.dart';
@@ -126,7 +127,7 @@ class FlashcardProvider extends ChangeNotifier {
         );
       }
 
-      _dueCards = await _db.getDueFlashcards(profileId);
+      _dueCards = _answerable(await _db.getDueFlashcards(profileId));
       AppLogger.info(
         'Flashcard',
         '[FlashcardProvider] Due cards loaded: ${_dueCards.length}',
@@ -137,9 +138,7 @@ class FlashcardProvider extends ChangeNotifier {
       _resetSessionStats();
 
       // Load dashboard stats + per-type stats
-      _stats = await _db.getFlashcardStats(profileId);
-      _accuracy = await _db.getFlashcardAccuracy(profileId);
-      _statsByType = await _db.getFlashcardStatsByType(profileId);
+      await _loadStats(profileId);
       AppLogger.info('Flashcard', '[FlashcardProvider] Stats: $_stats');
     } catch (e, stack) {
       AppLogger.info(
@@ -161,7 +160,9 @@ class FlashcardProvider extends ChangeNotifier {
     _safeNotify();
 
     try {
-      _dueCards = await _db.getDueFlashcardsByType(profileId, type);
+      _dueCards = _answerable(
+        await _db.getDueFlashcardsByType(profileId, type),
+      );
       AppLogger.info(
         'Flashcard',
         '[FlashcardProvider] Loaded ${_dueCards.length} cards for type: ${type?.name ?? "mixed"}',
@@ -257,10 +258,34 @@ class FlashcardProvider extends ChangeNotifier {
 
   /// Refresh just the dashboard stats (without loading cards).
   Future<void> refreshStats(String profileId) async {
-    _stats = await _db.getFlashcardStats(profileId);
-    _accuracy = await _db.getFlashcardAccuracy(profileId);
-    _statsByType = await _db.getFlashcardStatsByType(profileId);
+    await _loadStats(profileId);
     _safeNotify();
+  }
+
+  /// Leave out the cards that make no sense in the chosen rewaya. They stay
+  /// stored, with their review history.
+  static List<Flashcard> _answerable(List<Flashcard> cards) =>
+      cards.where(CardGenerationService.isAnswerable).toList();
+
+  Future<void> _loadStats(String profileId) async {
+    final stats = {...await _db.getFlashcardStats(profileId)};
+    final byType = await _db.getFlashcardStatsByType(profileId);
+    if (MushafText.isWarsh) {
+      // The due counts must agree with the cards that the review shows.
+      final due = await _db.getDueFlashcards(
+        profileId,
+        limit: stats['due'] ?? 0,
+      );
+      for (final card in due) {
+        if (CardGenerationService.isAnswerable(card)) continue;
+        stats['due'] = stats['due']! - 1;
+        final counts = byType[card.type.index];
+        if (counts != null) counts['due'] = (counts['due'] ?? 1) - 1;
+      }
+    }
+    _stats = stats;
+    _accuracy = await _db.getFlashcardAccuracy(profileId);
+    _statsByType = byType;
   }
 
   /// Reveal the current card's answer.

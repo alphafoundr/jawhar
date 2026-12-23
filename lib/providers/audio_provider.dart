@@ -10,6 +10,11 @@ import 'package:jawhar/services/api_client.dart';
 import 'package:jawhar/services/quran_audio_handler.dart';
 import 'package:jawhar/services/mp3quran_service.dart';
 import 'package:jawhar/services/audio_proxy_server.dart';
+import 'package:jawhar/data/surah_metadata.dart';
+import 'package:jawhar/services/mushaf_text.dart';
+import 'package:jawhar/services/offline/offline_audio_service.dart';
+import 'package:jawhar/services/offline/offline_voice.dart';
+import 'package:jawhar/services/warsh_text_service.dart';
 import 'package:path_provider/path_provider.dart' as path_provider;
 import 'package:jawhar/utils/app_logger.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
@@ -99,6 +104,9 @@ class AudioProvider extends ChangeNotifier {
   }
 
   bool _isPlaying = false;
+
+  /// The verse being recited, in the numbering of the recitation: Warsh
+  /// numbers for a Warsh reciter. [activeVerseKey] gives the stored key.
   String? _activeVerseKey; // e.g., "2:5" — works across pages
   int _reciterId = 7; // Default: Mishary Rashid Alafasy
   String _reciterName = "Mishary Rashid Alafasy";
@@ -144,7 +152,107 @@ class AudioProvider extends ChangeNotifier {
     return _totalDuration;
   }
 
-  String? get activeVerseKey => _activeVerseKey;
+  /// The verse being recited, in Hafs numbering like every stored key.
+  String? get activeVerseKey {
+    final key = _activeVerseKey;
+    return key == null ? null : _hafsKeys(key).first;
+  }
+
+  /// The same verse in the numbering of the recitation. It changes with every
+  /// recited verse, also between two Warsh verses that are one in Hafs.
+  String? get activeNativeKey => _activeVerseKey;
+
+  // ── Verse numbering ──
+
+  final WarshTextService _warsh = WarshTextService();
+
+  /// The app offers Warsh reciters from mp3quran.net only, and only Warsh
+  /// reciters from there. Their timings carry Warsh verse numbers.
+  bool get _recitesWarsh => _apiSource == ApiSource.mp3Quran;
+
+  Future<void> _loadNumbering() async {
+    if (!_recitesWarsh || _warsh.isLoaded) return;
+    try {
+      await _warsh.preload();
+    } catch (e) {
+      AppLogger.error('Audio', 'The Warsh verse map did not load', e);
+    }
+  }
+
+  /// The Hafs verses that a recited verse holds. Never empty.
+  List<String> _hafsKeys(String nativeKey) {
+    if (!_recitesWarsh) return [nativeKey];
+    final (surah, ayah) = VerseRefFormatter.parse(nativeKey);
+    final ayahs = _warsh.hafsAyahsOf(surah, ayah);
+    if (ayahs.isEmpty) return [nativeKey];
+    return [for (final a in ayahs) '$surah:$a'];
+  }
+
+  /// The first and last recited verse that hold a Hafs verse.
+  (String, String) _nativeRange(String hafsKey) {
+    if (!_recitesWarsh) return (hafsKey, hafsKey);
+    final (surah, ayah) = VerseRefFormatter.parse(hafsKey);
+    final range = _warsh.rangeOf(surah, ayah);
+    if (range == null) return (hafsKey, hafsKey);
+    return ('$surah:${range.$1}', '$surah:${range.$2}');
+  }
+
+  /// The recited verse to start from for a verse on the page.
+  String _nativeKeyFor(Verse verse) => _recitesWarsh == MushafText.isWarsh
+      ? verse.nativeKey
+      : _nativeRange(verse.verseKey).$1;
+
+  /// Whether a verse on the page is the one being recited.
+  bool isActiveVerse(Verse verse) {
+    final key = _activeVerseKey;
+    if (key == null) return false;
+    if (_recitesWarsh == MushafText.isWarsh) return key == verse.nativeKey;
+    return _hafsKeys(key).any(verse.coveredKeys.contains);
+  }
+
+  // ── Reciter of the chosen rewaya ──
+
+  /// The reciter used last for each rewaya in this run.
+  final Map<int, Reciter> _choices = {};
+
+  int get _reciterRewaya => _recitesWarsh ? rewayaWarsh : rewayaHafs;
+
+  /// Switch to a reciter of [rewaya] when the current one recites the other.
+  /// Without this a Warsh reader would hear Hafs.
+  void useRewaya(int rewaya, {required bool isArabic}) {
+    if (_reciterRewaya == rewaya) return;
+    // The text on the page changes too, so nothing plays on.
+    if (_canResume || _isLoading) {
+      _activeVerseKey = null;
+      unawaited(stop());
+    }
+    _choices[_reciterRewaya] = Reciter(
+      id: _reciterId,
+      reciterName: _reciterName,
+      apiSource: _apiSource,
+      serverUrl: _serverUrl,
+      moshafId: _moshafId,
+    );
+    final choice =
+        _choices[rewaya] ?? Reciter.defaultFor(rewaya, isArabic: isArabic);
+    setReciter(
+      choice.id,
+      name: choice.reciterName,
+      apiSource: choice.apiSource,
+      serverUrl: choice.serverUrl,
+      moshafId: choice.moshafId,
+    );
+  }
+
+  /// The recitation to download for the current reciter, or null when the
+  /// reciter's source does not allow keeping its audio.
+  OfflineVoice? get offlineVoice => OfflineVoice.forReciter(
+    reciterId: _reciterId,
+    source: _apiSource,
+    serverUrl: _serverUrl,
+    moshafId: _moshafId,
+  );
+
   int get reciterId => _reciterId;
   String get reciterName => _reciterName;
   ApiSource get apiSource => _apiSource;
@@ -178,7 +286,17 @@ class AudioProvider extends ChangeNotifier {
   // Cache: "reciterId:chapter" -> { audioUrl, timings }
   final Map<String, _ChapterAudioData> _chapterCache = {};
 
-  AudioProvider() {
+  final OfflineAudioService? _offline;
+
+  /// The last verse of the downloaded clip that is playing, or null while
+  /// streaming.
+  int? _clipLastAyah;
+
+  /// Whether pressing play resumes something. True while paused, also for a
+  /// reciter without timings, whose active verse is unknown.
+  bool _canResume = false;
+
+  AudioProvider({OfflineAudioService? offline}) : _offline = offline {
     unawaited(_loadSavedOffset());
 
     _subscriptions.add(
@@ -227,6 +345,7 @@ class AudioProvider extends ChangeNotifier {
             _isolatedEndTimeMs = null;
             _isPlaying = false;
             _activeVerseKey = null;
+            _canResume = false;
             _syncNotificationState();
             notifyListeners();
             return;
@@ -287,14 +406,52 @@ class AudioProvider extends ChangeNotifier {
       _player.processingStateStream.listen((state) {
         if (state != ja.ProcessingState.completed) return;
         if (_isSeeking) return;
+        if (_continueAfterEnd()) return;
         _activeVerseKey = null;
         _isPlaying = false;
+        _canResume = false;
         _isIsolated = false;
         _isolatedEndTimeMs = null;
         _syncNotificationState();
         notifyListeners();
       }),
     );
+  }
+
+  /// The file ended. Repeat the verse or range if asked to, or go on with the
+  /// next downloaded page. True when something plays on.
+  bool _continueAfterEnd() {
+    final active = _activeVerseKey;
+    if (_isIsolated || active == null) return false;
+
+    String? repeatFrom;
+    if (_repeatMode == AudioRepeatMode.repeatVerse) {
+      repeatFrom = active;
+    } else if (_repeatMode == AudioRepeatMode.repeatRange &&
+        _repeatRangeStart != null &&
+        _repeatRangeEnd != null &&
+        _nativeRange(_repeatRangeEnd!).$2 == active) {
+      repeatFrom = _nativeRange(_repeatRangeStart!).$1;
+    }
+    if (repeatFrom != null) {
+      if (_repeatCount == 0 || _currentRepeatIteration < _repeatCount - 1) {
+        final iteration = _currentRepeatIteration + 1;
+        unawaited(
+          _playFrom(
+            repeatFrom,
+          ).then((_) => _currentRepeatIteration = iteration),
+        );
+        return true;
+      }
+      _currentRepeatIteration = 0;
+    }
+
+    final last = _clipLastAyah;
+    final chapter = _currentChapter;
+    if (last == null || chapter == null) return false;
+    if (_fromDevice(chapter, last + 1, last + 1) == null) return false;
+    unawaited(_playFrom('$chapter:${last + 1}'));
+    return true;
   }
 
   /// Handle repeat logic when the active verse changes
@@ -319,17 +476,25 @@ class AudioProvider extends ChangeNotifier {
         _repeatRangeStart != null &&
         _repeatRangeEnd != null) {
       // Check if we just passed the end of the range
-      final endTiming = _findTiming(_repeatRangeEnd!);
+      final endTiming = _findTiming(_nativeRange(_repeatRangeEnd!).$2);
       if (endTiming != null && posMs >= endTiming.timestampTo) {
         if (_repeatCount == 0 || _currentRepeatIteration < _repeatCount - 1) {
           _currentRepeatIteration++;
-          final startTiming = _findTiming(_repeatRangeStart!);
+          final startTiming = _findTiming(_nativeRange(_repeatRangeStart!).$1);
           if (startTiming != null) {
-            _activeVerseKey = _repeatRangeStart;
+            _activeVerseKey = startTiming.verseKey;
             final rangeSeekPosMs = startTiming.firstSegmentMs + _audioOffsetMs;
             await _seekIfCurrent(Duration(milliseconds: rangeSeekPosMs), gen);
             return;
           }
+          // The range starts in another downloaded page.
+          final iteration = _currentRepeatIteration;
+          unawaited(
+            _playFrom(
+              _nativeRange(_repeatRangeStart!).$1,
+            ).then((_) => _currentRepeatIteration = iteration),
+          );
+          return;
         } else {
           _currentRepeatIteration = 0;
         }
@@ -357,7 +522,22 @@ class AudioProvider extends ChangeNotifier {
     String? serverUrl,
     int? moshafId,
   }) async {
-    if (_reciterId == reciterId) return;
+    if (apiSource == ApiSource.mp3Quran && serverUrl == null) {
+      // A profile stores only the reciter's id. Without the server there is
+      // nothing to play, so the default Warsh reciter takes over.
+      final fallback = Reciter.defaultFor(
+        rewayaWarsh,
+        isArabic: RegExp('[\u0600-\u06FF]').hasMatch(name ?? ''),
+      );
+      reciterId = fallback.id;
+      name = fallback.reciterName;
+      serverUrl = fallback.serverUrl;
+      moshafId = fallback.moshafId;
+    }
+    if (_reciterId == reciterId && _apiSource == apiSource) return;
+
+    // The new reciter may number verses differently.
+    final playingKey = activeVerseKey;
 
     // Cancel any in-flight operation
     final gen = ++_generation;
@@ -372,8 +552,7 @@ class AudioProvider extends ChangeNotifier {
     _chapterCache.clear();
 
     // If playing, restart with new reciter from current verse
-    if (_activeVerseKey != null && _currentChapter != null) {
-      final savedKey = _activeVerseKey!;
+    if (playingKey != null && _currentChapter != null) {
       final savedChapter = _currentChapter!;
 
       _isSeeking = true;
@@ -382,62 +561,83 @@ class AudioProvider extends ChangeNotifier {
       _isPlaying = false;
       notifyListeners();
 
-      // Fetch new reciter's chapter audio
-      final data = await _fetchChapterAudio(savedChapter);
-      if (gen != _generation) return; // cancelled
-      if (data == null) {
-        _isSeeking = false;
-        _isLoading = false;
-        notifyListeners();
-        return;
-      }
-
-      _verseTimings = List<_VerseTiming>.from(data.timings);
-
-      final finalUrl = _shouldProxy
-          ? AudioProxyServer().proxyUrl(data.audioUrl)
-          : data.audioUrl;
-      await _setSourceUrl(finalUrl);
-      if (gen != _generation) return; // cancelled
-
-      final duration = await _getOrWaitForDuration();
-      if (duration != null && gen == _generation) {
-        _totalDuration = duration;
-        _applyBismillahCorrectionIfNeeded(duration);
-      }
-
-      // Find timing for current verse and seek
-      final timing = _findTiming(savedKey);
-      if (timing != null) {
+      try {
+        // Fetch new reciter's chapter audio
+        await _loadNumbering();
+        final savedKey = _nativeRange(playingKey).$1;
         _activeVerseKey = savedKey;
-        await _player.setSpeed(_playbackSpeed);
-
-        if (timing.firstSegmentMs > 0) {
-          await _preciseSeekAndPlay(
-            timing.firstSegmentMs,
-            gen,
-            verseKey: timing.verseKey,
-          );
-          if (gen != _generation) return;
-        } else {
-          await _player.setVolume(1.0);
-          await _startPlayback();
-          if (gen != _generation) return;
+        final loaded = await _loadChapter(
+          savedChapter,
+          savedKey,
+          savedKey,
+          gen,
+        );
+        if (gen != _generation) return; // cancelled
+        if (!loaded) {
+          _isSeeking = false;
+          _isLoading = false;
+          _activeVerseKey = null;
+          _canResume = false;
+          notifyListeners();
+          return;
         }
 
+        final duration = await _getOrWaitForDuration();
+        if (duration != null && gen == _generation) {
+          _totalDuration = duration;
+          _applyBismillahCorrectionIfNeeded(duration);
+        }
+
+        // Find timing for current verse and seek
+        final timing = _findTiming(savedKey);
+        if (timing != null) {
+          _activeVerseKey = savedKey;
+          await _player.setSpeed(_playbackSpeed);
+
+          if (timing.firstSegmentMs > 0) {
+            await _preciseSeekAndPlay(
+              timing.firstSegmentMs,
+              gen,
+              verseKey: timing.verseKey,
+            );
+            if (gen != _generation) return;
+          } else {
+            await _player.setVolume(1.0);
+            await _startPlayback();
+            if (gen != _generation) return;
+          }
+
+          _isSeeking = false;
+          _isLoading = false;
+          _isPlaying = true;
+          _canResume = true;
+          notifyListeners();
+        } else {
+          // No timing for that verse — just load from start
+          _activeVerseKey = null;
+          _canResume = false;
+          _isSeeking = false;
+          _isLoading = false;
+          notifyListeners();
+        }
+      } catch (e) {
+        AppLogger.error('Audio', 'The new reciter could not start', e);
+        if (gen != _generation) return;
         _isSeeking = false;
         _isLoading = false;
-        _isPlaying = true;
-        notifyListeners();
-      } else {
-        // No timing for that verse — just load from start
         _activeVerseKey = null;
-        _isSeeking = false;
-        _isLoading = false;
+        _canResume = false;
+        _syncNotificationState();
         notifyListeners();
       }
     } else {
-      _chapterCache.clear();
+      // A reciter without timings may still be loaded. Play must not resume
+      // the old voice.
+      if (_canResume) {
+        _canResume = false;
+        _isPlaying = false;
+        await _player.stop();
+      }
       notifyListeners();
     }
   }
@@ -571,6 +771,8 @@ class AudioProvider extends ChangeNotifier {
             try {
               final ayah = t['ayah'];
               if (ayah == null) continue;
+              // A basmala before the first verse is no verse of its own.
+              if (ayah == 0 && chapterNumber != 1) continue;
               final verseKey = '$chapterNumber:$ayah';
               int timestampFrom = (t['start_time'] as num).toInt();
               int timestampTo = (t['end_time'] as num).toInt();
@@ -610,7 +812,9 @@ class AudioProvider extends ChangeNotifier {
         }
 
         final data = _ChapterAudioData(audioUrl: audioUrl, timings: timings);
-        _chapterCache[cacheKey] = data;
+        // Without timings the request failed or the reciter has none. Ask
+        // again next time, because the first case passes.
+        if (timings.isNotEmpty) _chapterCache[cacheKey] = data;
         return data;
       }
 
@@ -731,7 +935,152 @@ class AudioProvider extends ChangeNotifier {
   /// Loads the full chapter audio and seeks to the start verse.
   Future<void> playVerseList(List<Verse> verses, {int startIndex = 0}) async {
     if (verses.isEmpty) return;
+    final gen = ++_generation;
+    await _loadNumbering();
+    if (gen != _generation) return; // cancelled by newer call
+    await _playFrom(_nativeKeyFor(verses[startIndex]));
+  }
 
+  /// What the play button does on a page: pause what plays, start the verse
+  /// the user selected, resume what was paused, or else start the page at its
+  /// first verse.
+  Future<void> togglePage(List<Verse> verses, {int? selectedVerseId}) async {
+    if (_isPlaying) return togglePlay();
+    final selected = selectedVerseId == null
+        ? -1
+        : verses.indexWhere((v) => v.id == selectedVerseId);
+    if (selected >= 0 && !isActiveVerse(verses[selected])) {
+      return playVerseList(verses, startIndex: selected);
+    }
+    if (_canResume || verses.isEmpty) return togglePlay();
+    return playVerseList(verses);
+  }
+
+  /// The verse that [togglePage] starts or is playing, for the player's title.
+  /// Null only while a reciter without timings plays.
+  String? pageVerseLabel(
+    List<Verse> verses, {
+    required String locale,
+    int? selectedVerseId,
+    VerseRefFormat tier = VerseRefFormat.standard,
+  }) {
+    final active = activeVerseKey;
+    if (active != null) {
+      for (final verse in verses) {
+        if (isActiveVerse(verse)) {
+          return VerseRefFormatter.formatVerse(
+            verse,
+            locale: locale,
+            tier: tier,
+          );
+        }
+      }
+      return VerseRefFormatter.format(active, locale: locale, tier: tier);
+    }
+    if (_canResume || verses.isEmpty) return null;
+    final start = verses.firstWhere(
+      (v) => v.id == selectedVerseId,
+      orElse: () => verses.first,
+    );
+    return VerseRefFormatter.formatVerse(start, locale: locale, tier: tier);
+  }
+
+  /// Load the audio that holds two recited verses and hand it to the player.
+  ///
+  /// A downloaded clip is used when there is no network, when the stream
+  /// fails, or when [preferDevice] is set because nothing after the verses is
+  /// going to play.
+  Future<bool> _loadChapter(
+    int chapter,
+    String firstKey,
+    String lastKey,
+    int gen, {
+    bool preferDevice = false,
+  }) async {
+    await _offline?.load();
+    final onDevice = _fromDevice(
+      chapter,
+      VerseRefFormatter.parse(firstKey).$2,
+      VerseRefFormatter.parse(lastKey).$2,
+    );
+    if (gen != _generation) return false;
+    if (onDevice != null && (preferDevice || await _offline!.isOffline)) {
+      return _useSource(chapter, onDevice, gen);
+    }
+    final streamed = await _fetchChapterAudio(chapter);
+    if (gen != _generation) return false;
+    if (onDevice == null) {
+      return streamed != null && await _useSource(chapter, streamed, gen);
+    }
+    try {
+      if (streamed != null) return await _useSource(chapter, streamed, gen);
+    } catch (e) {
+      AppLogger.warn('Audio', 'The stream failed, using the download: $e');
+    }
+    if (gen != _generation) return false;
+    return _useSource(chapter, onDevice, gen);
+  }
+
+  Future<bool> _useSource(int chapter, _ChapterAudioData data, int gen) async {
+    _currentChapter = chapter;
+    final first = data.timings.firstOrNull;
+    _verseTimings = [
+      // The source gives no timing for the unnumbered basmala of Al-Fatihah
+      // in Warsh. It is what comes before the first verse.
+      if (chapter == 1 &&
+          _recitesWarsh &&
+          first != null &&
+          first.verseKey != '1:0' &&
+          first.timestampFrom > 0)
+        _VerseTiming(
+          verseKey: '1:0',
+          timestampFrom: 0,
+          timestampTo: first.timestampFrom,
+          duration: first.timestampFrom,
+          firstSegmentMs: 0,
+        ),
+      ...data.timings,
+    ];
+    _clipLastAyah = data.clipLastAyah;
+    final finalUrl = _shouldProxy && data.clipLastAyah == null
+        ? AudioProxyServer().proxyUrl(data.audioUrl)
+        : data.audioUrl;
+    await _setSourceUrl(finalUrl);
+    return gen == _generation;
+  }
+
+  _ChapterAudioData? _fromDevice(int chapter, int first, int last) {
+    final offline = _offline;
+    final voice = offlineVoice;
+    if (offline == null || voice == null) return null;
+    // The unnumbered basmala of Al-Fatihah is in the clip of its first verse.
+    final clip = offline.find(
+      voice.moshafId,
+      chapter,
+      first == 0 ? 1 : first,
+      last == 0 ? 1 : last,
+    );
+    if (clip == null) return null;
+    return _ChapterAudioData(
+      audioUrl: offline.uriOf(clip).toString(),
+      clipLastAyah: clip.lastAyah,
+      timings: [
+        for (final m in clip.marks)
+          if (m.ayah > 0 || (chapter == 1 && _recitesWarsh))
+            _VerseTiming(
+              verseKey: '$chapter:${m.ayah}',
+              timestampFrom: m.start,
+              timestampTo: m.end,
+              duration: m.end - m.start,
+              firstSegmentMs: m.start,
+            ),
+      ],
+    );
+  }
+
+  /// Play from a recited verse to the end of its surah, or of what is
+  /// downloaded of it.
+  Future<void> _playFrom(String startKey) async {
     // Cancel any in-flight operation
     final gen = ++_generation;
     _currentRepeatIteration = 0;
@@ -739,13 +1088,13 @@ class AudioProvider extends ChangeNotifier {
     _isIsolated = false;
     _isolatedEndTimeMs = null;
 
-    final startVerse = verses[startIndex];
-    final chapterNumber = int.parse(startVerse.verseKey.split(':')[0]);
+    final chapterNumber = VerseRefFormatter.parse(startKey).$1;
 
     // Immediately show loading & target verse, block position listener
     _isSeeking = true;
     _isLoading = true;
-    _activeVerseKey = startVerse.verseKey;
+    _canResume = false;
+    _activeVerseKey = startKey;
 
     // Stop any current playback first
     await _player.stop();
@@ -753,25 +1102,15 @@ class AudioProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Fetch chapter audio with timings
-      final data = await _fetchChapterAudio(chapterNumber);
+      final loaded = await _loadChapter(chapterNumber, startKey, startKey, gen);
       if (gen != _generation) return; // cancelled by newer call
-      if (data == null) {
+      if (!loaded) {
         _isSeeking = false;
         _isLoading = false;
         _activeVerseKey = null;
         notifyListeners();
         return;
       }
-
-      _currentChapter = chapterNumber;
-      _verseTimings = List<_VerseTiming>.from(data.timings);
-
-      final finalUrl = _shouldProxy
-          ? AudioProxyServer().proxyUrl(data.audioUrl)
-          : data.audioUrl;
-      await _setSourceUrl(finalUrl);
-      if (gen != _generation) return; // cancelled
 
       final duration = await _getOrWaitForDuration();
       if (duration != null && gen == _generation) {
@@ -780,14 +1119,14 @@ class AudioProvider extends ChangeNotifier {
       }
 
       // Find the timing for the start verse
-      final timing = _findTiming(startVerse.verseKey);
+      final timing = _findTiming(startKey);
       AppLogger.info(
         'Audio',
-        '[AudioProvider] verse=${startVerse.verseKey}, '
+        '[AudioProvider] verse=$startKey, '
             'timings=${_verseTimings.length}, '
             'timing found=${timing != null}, '
             'seekMs=${timing?.firstSegmentMs}, '
-            'audioUrl=${data.audioUrl.substring(0, data.audioUrl.length.clamp(0, 80))}',
+            'downloaded=${_clipLastAyah != null}',
       );
 
       await _player.setSpeed(_playbackSpeed);
@@ -817,6 +1156,7 @@ class AudioProvider extends ChangeNotifier {
       // see _isPlaying=false and try to resume() an already-playing source,
       // which may silently fail on some backends.
       _isPlaying = true;
+      _canResume = true;
 
       // If no timing data is available for this reciter, clear the
       // active verse so the UI doesn't freeze on the initial verse.
@@ -833,7 +1173,7 @@ class AudioProvider extends ChangeNotifier {
       _syncNotificationState();
       notifyListeners();
     } catch (e) {
-      AppLogger.error('Audio', 'Error in playVerseList', e);
+      AppLogger.error('Audio', 'Error in _playFrom', e);
       if (gen != _generation) return;
       _isSeeking = false;
       _isLoading = false;
@@ -846,7 +1186,15 @@ class AudioProvider extends ChangeNotifier {
   /// Plays a single verse isolated from the full chapter audio, then stops at
   /// the verse end timestamp. Using the chapter file keeps Android VBR seeking
   /// on the same indexed timeline as normal reading playback.
+  ///
+  /// [verseKey] is a stored key. In Warsh every verse with its words plays.
   Future<void> playSingleVerseIsolated(String verseKey) async {
+    await _loadNumbering();
+    final (first, last) = _nativeRange(verseKey);
+    await _playIsolated(first, last);
+  }
+
+  Future<void> _playIsolated(String firstKey, String lastKey) async {
     // Cancel any in-flight operation
     final gen = ++_generation;
     _currentRepeatIteration = 0;
@@ -854,21 +1202,25 @@ class AudioProvider extends ChangeNotifier {
     _isSeeking = true;
     _isLoading = true;
     _isIsolated = true;
-    _activeVerseKey = verseKey;
+    _canResume = false;
     _isolatedEndTimeMs = null;
+    _activeVerseKey = firstKey;
 
     await _player.stop();
     _isPlaying = false;
     notifyListeners();
 
     try {
-      final parts = verseKey.split(':');
-      final chapterNumber = int.parse(parts[0]);
-
-      final data = await _fetchChapterAudio(chapterNumber);
+      final loaded = await _loadChapter(
+        VerseRefFormatter.parse(firstKey).$1,
+        firstKey,
+        lastKey,
+        gen,
+        preferDevice: true,
+      );
       if (gen != _generation) return;
 
-      if (data == null) {
+      if (!loaded) {
         _isSeeking = false;
         _isLoading = false;
         _isIsolated = false;
@@ -877,24 +1229,16 @@ class AudioProvider extends ChangeNotifier {
         return;
       }
 
-      _currentChapter = chapterNumber;
-      _verseTimings = List<_VerseTiming>.from(data.timings);
-
-      final finalUrl = _shouldProxy
-          ? AudioProxyServer().proxyUrl(data.audioUrl)
-          : data.audioUrl;
-      await _setSourceUrl(finalUrl);
-      if (gen != _generation) return;
-
       final duration = await _getOrWaitForDuration();
       if (duration != null && gen == _generation) {
         _totalDuration = duration;
         _applyBismillahCorrectionIfNeeded(duration);
       }
 
-      final timing = _findTiming(verseKey);
-      if (timing != null) {
-        _isolatedEndTimeMs = timing.timestampTo + _audioOffsetMs;
+      final timing = _findTiming(firstKey);
+      final lastTiming = _findTiming(lastKey);
+      if (timing != null && lastTiming != null) {
+        _isolatedEndTimeMs = lastTiming.timestampTo + _audioOffsetMs;
         await _player.setSpeed(_playbackSpeed);
 
         if (timing.firstSegmentMs > 0) {
@@ -913,6 +1257,7 @@ class AudioProvider extends ChangeNotifier {
         _isSeeking = false;
         _isLoading = false;
         _isPlaying = true;
+        _canResume = true;
         _syncNotificationMetadata();
         _syncNotificationState();
         notifyListeners();
@@ -924,7 +1269,7 @@ class AudioProvider extends ChangeNotifier {
         notifyListeners();
       }
     } catch (e) {
-      AppLogger.error('Audio', 'Error in playSingleVerseIsolated', e);
+      AppLogger.error('Audio', 'Error in _playIsolated', e);
       if (gen != _generation) return;
       _isSeeking = false;
       _isLoading = false;
@@ -935,9 +1280,12 @@ class AudioProvider extends ChangeNotifier {
     }
   }
 
-  /// Play a single verse isolated
+  /// Plays one verse of the page being read, then stops.
   Future<void> playSingleVerse(Verse verse) async {
-    await playSingleVerseIsolated(verse.verseKey);
+    if (_recitesWarsh != MushafText.isWarsh) {
+      return playSingleVerseIsolated(verse.verseKey);
+    }
+    await _playIsolated(verse.nativeKey, verse.nativeKey);
   }
 
   Future<void> togglePlay() async {
@@ -957,6 +1305,7 @@ class AudioProvider extends ChangeNotifier {
     await _player.stop();
     _activeVerseKey = null;
     _isPlaying = false;
+    _canResume = false;
     _isSeeking = false;
     _syncNotificationState();
     notifyListeners();
@@ -976,9 +1325,9 @@ class AudioProvider extends ChangeNotifier {
   void _syncNotificationMetadata() async {
     if (_currentChapter == null || _audioHandler == null) return;
 
-    final notificationTitle = _activeVerseKey != null
+    final notificationTitle = activeVerseKey != null
         ? VerseRefFormatter.format(
-            _activeVerseKey!,
+            activeVerseKey!,
             locale: 'en',
             tier: VerseRefFormat.full,
           )
@@ -1118,7 +1467,8 @@ class AudioProvider extends ChangeNotifier {
   }
 
   int? _applyBismillahCorrectionIfNeeded(Duration audioDuration) {
-    if (_verseTimings.isEmpty) return null;
+    // A downloaded clip carries timings measured on the clip itself.
+    if (_verseTimings.isEmpty || _clipLastAyah != null) return null;
 
     final lastVerse = _verseTimings.last;
     final expectedEndTime = lastVerse.timestampTo;
@@ -1211,7 +1561,14 @@ class _ChapterAudioData {
   final String audioUrl;
   final List<_VerseTiming> timings;
 
-  _ChapterAudioData({required this.audioUrl, required this.timings});
+  /// The last verse in a downloaded clip. Null for a streamed surah.
+  final int? clipLastAyah;
+
+  _ChapterAudioData({
+    required this.audioUrl,
+    required this.timings,
+    this.clipLastAyah,
+  });
 }
 
 /// Verse timing within the chapter audio

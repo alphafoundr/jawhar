@@ -52,8 +52,14 @@ import 'package:jawhar/services/app_check_service.dart';
 import 'package:jawhar/services/auth_service.dart';
 import 'package:jawhar/services/auth_sync_coordinator.dart';
 import 'package:jawhar/services/cloud_sync_service.dart';
+import 'package:jawhar/data/surah_metadata.dart' show rewayaHafs, rewayaWarsh;
+import 'package:jawhar/services/offline/offline_audio_service.dart';
+import 'package:jawhar/services/offline/offline_content_coordinator.dart';
+import 'package:jawhar/services/offline/offline_verse_content.dart';
 import 'package:jawhar/services/legacy_session_mirror.dart';
 import 'package:jawhar/services/outbox_service.dart';
+import 'package:jawhar/services/tafsir_service.dart';
+import 'package:jawhar/services/warsh_text_service.dart';
 import 'package:jawhar/services/sync_worker.dart';
 import 'package:jawhar/services/usage_counts_service.dart';
 import 'package:jawhar/services/write_path_store.dart';
@@ -94,7 +100,18 @@ Future<void> _bootstrap() async {
   final storageService = LocalStorageService(prefs);
 
   // Create AudioProvider (works on all platforms for basic playback)
-  final audioProvider = AudioProvider();
+  final offlineAudio = OfflineAudioService();
+  final audioProvider = AudioProvider(offline: offlineAudio);
+
+  // A Warsh reader must not see a Hafs page first. The mushaf is in the app
+  // bundle, so this needs no network.
+  if (storageService.savedRewaya == rewayaWarsh) {
+    try {
+      await WarshTextService().preload();
+    } catch (e) {
+      debugPrint('The bundled Warsh mushaf did not load: $e');
+    }
+  }
 
   // Initialize push notification service
   final pushNotifService = PushNotificationService();
@@ -203,9 +220,10 @@ Future<void> _bootstrap() async {
   // Import mutashabihat dataset if needed (non-blocking)
   unawaited(MutashabihatImportService(hifzDb).importIfNeeded());
 
-  // Import asbab al-nuzul dataset if needed (non-blocking)
+  // Occasions of revelation: read from the device here. The
+  // OfflineContentCoordinator downloads them, on Wi-Fi.
   final asbabService = AsbabNuzulService();
-  unawaited(asbabService.importIfNeeded());
+  unawaited(asbabService.loadFromDevice());
 
   // Determine initial language from saved or system locale
   final savedLocale = prefs.getString('app_locale');
@@ -259,40 +277,20 @@ Future<void> _bootstrap() async {
         apiSource: profileReciterSource == ReciterSource.mp3Quran
             ? ApiSource.mp3Quran
             : ApiSource.quranDotCom,
-        serverUrl:
-            profileReciterSource == ReciterSource.mp3Quran &&
-                profileReciterId == 16
-            ? "https://server11.mp3quran.net/koshi/"
-            : null,
-        moshafId:
-            profileReciterSource == ReciterSource.mp3Quran &&
-                profileReciterId == 16
-            ? 16
-            : null,
       );
     } else {
-      // Fallback to default rewaya reciter
-      if (storageService.savedRewaya == 2) {
-        // Warsh: Al Ayoun Al Koushi
-        final name = initialLang == 'ar'
-            ? 'العيون الكوشي'
-            : 'Al Ayoun Al Koushi';
-        audioProvider.setReciter(
-          16,
-          name: name,
-          apiSource: ApiSource.mp3Quran,
-          serverUrl: "https://server11.mp3quran.net/koshi/",
-          moshafId: 16,
-        );
-      } else {
-        // Hafs default: Mishary Rashid Alafasy (QDC id=7)
-        if (initialLang == 'ar') {
-          final arabicName = Reciter.arabicNamesById[7] ?? 'مشاري راشد العفاسي';
-          audioProvider.updateReciterName(arabicName);
-        }
-      }
+      final reciter = Reciter.defaultFor(
+        storageService.savedRewaya ?? rewayaHafs,
+        isArabic: initialLang == 'ar',
+      );
+      audioProvider.updateReciterName(reciter.reciterName);
     }
   }
+  // The saved reciter may recite the other rewaya than the one on the page.
+  audioProvider.useRewaya(
+    storageService.savedRewaya ?? rewayaHafs,
+    isArabic: initialLang == 'ar',
+  );
 
   // Default tab: Dashboard (0) if user has reading history, else Read (2)
   final defaultTab = storageService.hasReadingHistory ? 0 : 2;
@@ -405,6 +403,8 @@ Future<void> _bootstrap() async {
                   outbox: outboxService,
                   uid: () => authService.uid,
                   mirror: LegacySessionMirror(cloudSyncService, writePathStore),
+                  meanings: OfflineVerseMeanings(TafsirService(), asbabService),
+                  audio: OfflineVerseAudio(offlineAudio),
                   preferences: () => (
                     languageCode: prefs.getString('app_locale') ?? initialLang,
                     riwaya: storageService.savedRewaya == 2
@@ -456,8 +456,12 @@ Future<void> _bootstrap() async {
                   );
                 },
               ),
-              ChangeNotifierProvider(
+              // Every screen reads texts in the app language, also before the
+              // reading screen was opened once.
+              ChangeNotifierProxyProvider<LocaleProvider, ContextProvider>(
                 create: (_) => ContextProvider(asbabService: asbabService),
+                update: (_, locale, texts) =>
+                    texts!..setLocale(locale.locale.languageCode),
               ),
               Provider.value(value: storageService),
               Provider.value(value: hifzDb),
@@ -475,6 +479,21 @@ Future<void> _bootstrap() async {
               Provider(
                 create: (_) =>
                     AuthSyncCoordinator(authService, cloudSyncService),
+                dispose: (_, coordinator) => coordinator.dispose(),
+              ),
+              ChangeNotifierProvider.value(value: offlineAudio),
+              Provider(
+                lazy: false,
+                create: (context) {
+                  final plans = context.read<PlanProvider>();
+                  return OfflineContentCoordinator(
+                    audio: offlineAudio,
+                    occasions: asbabService,
+                    plan: () => plans.todayPlan,
+                    voice: () => audioProvider.offlineVoice,
+                    changes: Listenable.merge([plans, audioProvider]),
+                  );
+                },
                 dispose: (_, coordinator) => coordinator.dispose(),
               ),
             ],

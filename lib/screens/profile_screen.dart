@@ -37,6 +37,7 @@ import 'package:jawhar/widgets/app_header.dart';
 import 'package:jawhar/widgets/geist_button.dart';
 import 'package:jawhar/widgets/geist_segmented_control.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:jawhar/utils/rewaya_switch.dart';
 
 enum ProfileTab { settings, hifz, account }
 
@@ -567,7 +568,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       options: ['Hafs', 'Warsh'],
       selectedIndex: isHafs ? 0 : 1,
       onSelected: (index) {
-        reading.setRewaya(index == 0 ? 1 : 2);
+        unawaited(switchRewaya(context, index == 0 ? 1 : 2));
       },
     );
   }

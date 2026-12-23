@@ -34,8 +34,9 @@ class AsbabNuzulEntry {
 /// Uses file-based caching (downloads JSON once, stores locally) plus
 /// in-memory lookup for fast access.
 class AsbabNuzulService {
+  // Pinned to a commit, so that every device holds the same reviewed text.
   static const String _datasetUrl =
-      'https://raw.githubusercontent.com/mostafaahmed97/asbab-al-nuzul-dataset/main/data/structured/json/all.json';
+      'https://raw.githubusercontent.com/mostafaahmed97/asbab-al-nuzul-dataset/8657704d68fcd9043c8fbf1b7206962e925fd15b/data/structured/json/all.json';
 
   static const String _cacheFileName = 'asbab_al_nuzul.json';
 
@@ -47,73 +48,52 @@ class AsbabNuzulService {
   final List<AsbabNuzulEntry> _entries = [];
 
   bool _isLoaded = false;
-  bool _isLoading = false;
 
   bool get isLoaded => _isLoaded;
   int get entryCount => _entries.length;
 
-  /// Import the dataset if it hasn't been loaded yet.
+  Future<void>? _importing;
+
+  /// Read the dataset from the device, and download it when it is not there.
   ///
-  /// 1. Check for a locally cached file first (app documents directory).
-  /// 2. If not cached, download from GitHub and save locally.
-  /// 3. Parse JSON and build the in-memory lookup map.
-  Future<void> importIfNeeded() async {
-    if (_isLoaded || _isLoading) return;
-    _isLoading = true;
+  /// A failed download changes nothing. The next call tries again, so callers
+  /// may call this whenever the network comes back.
+  Future<void> importIfNeeded() {
+    if (_isLoaded) return Future.value();
+    return _importing ??= _import().whenComplete(() => _importing = null);
+  }
 
+  Future<void> _import() async {
+    if (await loadFromDevice()) return;
+    final json = await _downloadDataset();
+    if (json == null) return;
     try {
-      String? jsonString;
-
-      if (kIsWeb) {
-        // Skip local cache on web
-        AppLogger.info(
-          'AsbabNuzul',
-          'AsbabNuzulService: Downloading dataset from GitHub (Web)...',
-        );
-        jsonString = await _downloadDataset();
-      } else {
-        // Try loading from local cache first
-        final cacheFile = await _getCacheFile();
-        if (await cacheFile.exists()) {
-          AppLogger.info(
-            'AsbabNuzul',
-            'AsbabNuzulService: Loading from local cache',
-          );
-          jsonString = await cacheFile.readAsString();
-        } else {
-          // Download from GitHub
-          AppLogger.info(
-            'AsbabNuzul',
-            'AsbabNuzulService: Downloading dataset from GitHub...',
-          );
-          jsonString = await _downloadDataset();
-          if (jsonString != null) {
-            // Save to local cache
-            await cacheFile.writeAsString(jsonString);
-            AppLogger.info(
-              'AsbabNuzul',
-              'AsbabNuzulService: Dataset cached locally',
-            );
-          }
-        }
-      }
-
-      if (jsonString != null) {
-        _parseDataset(jsonString);
-        _isLoaded = true;
-        AppLogger.info(
-          'AsbabNuzul',
-          'AsbabNuzulService: Loaded ${_entries.length} entries, '
-              '${_lookup.length} verse keys indexed',
-        );
-      }
+      _parseDataset(json);
+      _isLoaded = true;
+      if (kIsWeb) return;
+      // Written under another name first, so a cut-off write is never read.
+      final file = await _getCacheFile();
+      final temporary = File('${file.path}.part');
+      await temporary.writeAsString(json, flush: true);
+      await temporary.rename(file.path);
     } catch (e) {
-      AppLogger.info(
-        'AsbabNuzul',
-        'AsbabNuzulService: Error importing dataset: $e',
-      );
-    } finally {
-      _isLoading = false;
+      AppLogger.info('AsbabNuzul', 'Could not store the dataset: $e');
+    }
+  }
+
+  /// Read the dataset from the device only. False when it is not there.
+  Future<bool> loadFromDevice() async {
+    if (_isLoaded) return true;
+    if (kIsWeb) return false;
+    try {
+      final file = await _getCacheFile();
+      if (!await file.exists()) return false;
+      _parseDataset(await file.readAsString());
+      return _isLoaded = true;
+    } catch (e) {
+      // A damaged copy is replaced by the next download.
+      AppLogger.info('AsbabNuzul', 'Could not read the stored dataset: $e');
+      return false;
     }
   }
 
@@ -130,6 +110,8 @@ class AsbabNuzulService {
   AsbabNuzulEntry? getEntry(int surah, int ayah) {
     return _lookup['$surah:$ayah'];
   }
+
+  AsbabNuzulEntry? getEntryByKey(String verseKey) => _lookup[verseKey];
 
   /// Check if a verse has asbab al-nuzul data.
   bool hasOccasion(int surah, int ayah) {
@@ -160,7 +142,9 @@ class AsbabNuzulService {
 
   Future<String?> _downloadDataset() async {
     try {
-      final response = await http.get(Uri.parse(_datasetUrl));
+      final response = await http
+          .get(Uri.parse(_datasetUrl))
+          .timeout(const Duration(seconds: 30));
       if (response.statusCode == 200) {
         return response.body;
       } else {

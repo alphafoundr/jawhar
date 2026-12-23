@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:jawhar/providers/audio_provider.dart';
 import 'package:jawhar/providers/hifz_profile_provider.dart';
 import 'package:jawhar/providers/locale_provider.dart';
 import 'package:jawhar/providers/navigation_provider.dart';
@@ -19,6 +20,7 @@ import 'package:jawhar/theme/geist_tokens.dart';
 import 'package:jawhar/theme/geist_typography.dart';
 import 'package:jawhar/widgets/geist_button.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/utils/rewaya_switch.dart';
 
 /// Unified setup screen — Language + Rewaya + Theme in one screen.
 ///
@@ -108,6 +110,11 @@ class _SetupScreenState extends State<SetupScreen>
   FirstOpenFlow _buildFlow(String deviceLanguage) {
     final locale = context.read<LocaleProvider>();
     final reading = context.read<QuranReadingProvider>();
+    final audio = context.read<AudioProvider>();
+    // The pages and the reciter change together.
+    void showRiwaya(int riwaya) => unawaited(
+      applyRewaya(audio, reading, riwaya, isArabic: locale.isArabic),
+    );
     final storage = context.read<LocalStorageService>();
     final db = context.read<HifzDatabaseService>();
     final profiles = context.read<HifzProfileProvider>();
@@ -118,7 +125,7 @@ class _SetupScreenState extends State<SetupScreen>
       deviceLanguage: deviceLanguage,
       applyLanguage: (code) => locale.setLocale(Locale(code)),
       applyRiwaya: (riwaya) {
-        reading.setRewaya(riwaya);
+        showRiwaya(riwaya);
         // The provider does not store a value that equals its default.
         storage.saveRewaya(riwaya);
       },
@@ -138,7 +145,7 @@ class _SetupScreenState extends State<SetupScreen>
         // Also when the flow stopped waiting: Today then shows the profile.
         await profiles.refresh();
         final riwaya = storage.savedRewaya;
-        if (riwaya != null) reading.setRewaya(riwaya);
+        if (riwaya != null) showRiwaya(riwaya);
         return sync.status == SyncStatus.synced;
       },
       markComplete: storage.setOnboardingComplete,

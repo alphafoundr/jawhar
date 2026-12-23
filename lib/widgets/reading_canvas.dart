@@ -10,6 +10,7 @@ import 'package:jawhar/providers/quran_reading_provider.dart';
 import 'package:jawhar/providers/bookmark_provider.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/widgets/context/tafsir_sheet.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/theme/geist_typography.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
@@ -138,157 +139,106 @@ class ReadingCanvasState extends State<ReadingCanvas> {
     widget.onVerseSelected(widget.selectedVerseId == verseId ? null : verseId);
   }
 
+  /// Whether the surah's title goes above this verse. In Warsh, Al-Fatihah
+  /// opens with a basmala that has no number, and the title goes above that.
+  bool _startsSurah(Verse verse) =>
+      verse.verseNumber == 0 ||
+      (verse.verseNumber == 1 &&
+          !(identical(verse, widget.verses.elementAtOrNull(1)) &&
+              widget.verses.first.verseNumber == 0));
+
   List<InlineSpan> _buildSpans(
     ThemeProvider theme,
-    String? activeVerseKey,
     QuranReadingProvider readingProvider,
     double fontSize,
   ) {
     // Dispose previous recognizers before creating new ones to prevent leaks.
     _disposeRecognizers();
     final spans = <InlineSpan>[];
-    final isWarsh = readingProvider.selectedRewaya == 2;
 
     for (final verse in widget.verses) {
-      if (verse.verseNumber == 1) {
-        final chapterNum = int.tryParse(verse.verseKey.split(':').first);
-        if (chapterNum != null) {
-          Chapter? chapter;
-          try {
-            chapter = readingProvider.chapters.firstWhere(
-              (c) => c.id == chapterNum,
-            );
-          } catch (_) {}
-          spans.add(
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: _SurahHeader(
-                chapterNumber: chapterNum,
-                nameArabic: chapter?.nameArabic ?? '',
-                nameSimple: chapter?.nameSimple ?? 'Surah $chapterNum',
-                versesCount: chapter?.versesCount ?? 0,
-              ),
-            ),
+      if (_startsSurah(verse)) {
+        final chapterNum = VerseRefFormatter.parse(verse.verseKey).$1;
+        Chapter? chapter;
+        try {
+          chapter = readingProvider.chapters.firstWhere(
+            (c) => c.id == chapterNum,
           );
-        }
-      }
-
-      final isSelected = widget.selectedVerseId == verse.id;
-      final isPlaying = activeVerseKey == verse.verseKey;
-      final isFlashHighlight =
-          context.watch<BookmarkProvider>().highlightVerseKey == verse.verseKey;
-      final isHighlighted = isSelected || isPlaying || isFlashHighlight;
-
-      // Try to get Warsh text for this verse
-      String? warshText;
-      if (isWarsh) {
-        warshText = readingProvider.getWarshVerseText(verse.verseKey);
-      }
-
-      if (isWarsh && warshText != null) {
-        // ── Warsh mode: render full verse text as a single TextSpan ──
-        final recognizer = LongPressGestureRecognizer()
-          ..onLongPress = () {
-            _toggleVerseSelection(verse.id);
-          };
-        _recognizers.add(recognizer);
-
-        spans.add(
-          TextSpan(
-            text: warshText,
-            style: GoogleFonts.amiriQuran(
-              fontSize: fontSize,
-              height: theme.quranLineHeight,
-              fontWeight: FontWeight.w400,
-              color: theme.quranText,
-              backgroundColor: isHighlighted ? theme.verseHighlight : null,
-            ),
-            recognizer: recognizer,
-          ),
-        );
-
-        // Add verse end marker
-        Widget marker = _VerseMarker(
-          verseNumber: verse.verseNumber,
-          isHighlighted: isHighlighted,
-        );
-        if (isSelected || isPlaying) {
-          marker = KeyedSubtree(key: _getKeyForVerse(verse.id), child: marker);
-        }
-        // Word Joiner (U+2060) prevents the text engine from breaking the
-        // line between the last word of the verse and its end marker. Without
-        // this, RTL layout can wrap the marker to a new line where it visually
-        // appears at the start of the next verse.
-        spans.add(const TextSpan(text: '\u2060'));
+        } catch (_) {}
         spans.add(
           WidgetSpan(
             alignment: PlaceholderAlignment.middle,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: GestureDetector(
-                onLongPress: () {
-                  _toggleVerseSelection(verse.id);
-                },
-                child: marker,
-              ),
+            child: _SurahHeader(
+              chapterNumber: chapterNum,
+              nameArabic: chapter?.nameArabic ?? '',
+              nameSimple:
+                  chapter?.nameSimple ??
+                  VerseRefFormatter.surahName(chapterNum, 'en'),
+              versesCount: chapter?.versesCount ?? 0,
             ),
           ),
         );
-      } else {
-        // ── Hafs mode (or Warsh fallback): word-by-word rendering ──
-        for (int wi = 0; wi < verse.words.length; wi++) {
-          final word = verse.words[wi];
+      }
 
-          if (word.charTypeName == 'end') {
-            Widget marker = _VerseMarker(
-              verseNumber: verse.verseNumber,
-              isHighlighted: isHighlighted,
-            );
-            if (isSelected || isPlaying) {
-              marker = KeyedSubtree(
-                key: _getKeyForVerse(verse.id),
-                child: marker,
-              );
-            }
-            // Word Joiner (U+2060) prevents the text engine from breaking
-            // the line between the last word and its end marker in RTL.
-            spans.add(const TextSpan(text: '\u2060'));
-            spans.add(
-              WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: GestureDetector(
-                    onLongPress: () {
-                      _toggleVerseSelection(verse.id);
-                    },
-                    child: marker,
-                  ),
-                ),
-              ),
-            );
-          } else {
-            final text = wi == 0 ? word.textUthmani : ' ${word.textUthmani}';
-            final recognizer = LongPressGestureRecognizer()
-              ..onLongPress = () {
-                _toggleVerseSelection(verse.id);
-              };
-            _recognizers.add(recognizer);
+      final isSelected = widget.selectedVerseId == verse.id;
+      final isPlaying = context.read<AudioProvider>().isActiveVerse(verse);
+      final isFlashHighlight = verse.coveredKeys.contains(
+        context.watch<BookmarkProvider>().highlightVerseKey,
+      );
+      final isHighlighted = isSelected || isPlaying || isFlashHighlight;
 
-            spans.add(
-              TextSpan(
-                text: text,
-                style: GoogleFonts.amiriQuran(
-                  fontSize: fontSize,
-                  height: theme.quranLineHeight,
-                  fontWeight: FontWeight.w400,
-                  color: theme.quranText,
-                  backgroundColor: isHighlighted ? theme.verseHighlight : null,
-                ),
-                recognizer: recognizer,
-              ),
+      for (int wi = 0; wi < verse.words.length; wi++) {
+        final word = verse.words[wi];
+
+        if (word.charTypeName == 'end') {
+          Widget marker = _VerseMarker(
+            verseNumber: verse.verseNumber,
+            isHighlighted: isHighlighted,
+          );
+          if (isSelected || isPlaying) {
+            marker = KeyedSubtree(
+              key: _getKeyForVerse(verse.id),
+              child: marker,
             );
           }
+          // Word Joiner (U+2060) prevents the text engine from breaking
+          // the line between the last word and its end marker in RTL.
+          spans.add(const TextSpan(text: '\u2060'));
+          spans.add(
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: GestureDetector(
+                  onLongPress: () {
+                    _toggleVerseSelection(verse.id);
+                  },
+                  child: marker,
+                ),
+              ),
+            ),
+          );
+        } else {
+          final text = wi == 0 ? word.textUthmani : ' ${word.textUthmani}';
+          final recognizer = LongPressGestureRecognizer()
+            ..onLongPress = () {
+              _toggleVerseSelection(verse.id);
+            };
+          _recognizers.add(recognizer);
+
+          spans.add(
+            TextSpan(
+              text: text,
+              style: MushafText.style(
+                fontSize: fontSize,
+                height: theme.quranLineHeight,
+                fontWeight: FontWeight.w400,
+                color: theme.quranText,
+                backgroundColor: isHighlighted ? theme.verseHighlight : null,
+              ),
+              recognizer: recognizer,
+            ),
+          );
         }
       }
       // Restore regular space between verses — this IS where line breaks should
@@ -334,8 +284,8 @@ class ReadingCanvasState extends State<ReadingCanvas> {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   return Selector<AudioProvider, String?>(
-                    selector: (context, provider) => provider.activeVerseKey,
-                    builder: (context, activeVerseKey, child) {
+                    selector: (context, provider) => provider.activeNativeKey,
+                    builder: (context, _, child) {
                       final readingProvider = context
                           .watch<QuranReadingProvider>();
                       final isActivePage =
@@ -386,7 +336,6 @@ class ReadingCanvasState extends State<ReadingCanvas> {
 
                           final testSpans = _buildSpans(
                             theme,
-                            activeVerseKey,
                             readingProvider,
                             midFS,
                           );
@@ -450,7 +399,6 @@ class ReadingCanvasState extends State<ReadingCanvas> {
 
                       final finalSpans = _buildSpans(
                         theme,
-                        activeVerseKey,
                         readingProvider,
                         calculatedFontSize,
                       );
@@ -569,6 +517,10 @@ class _VerseMarker extends StatelessWidget {
     const innerSize = 16.0;
     const fontSize = 8.5;
 
+    // The basmala of Al-Fatihah has no number in Warsh. The empty box still
+    // anchors the verse menu.
+    if (verseNumber == 0) return const SizedBox(height: outerSize);
+
     Color borderColor;
     Color? fillColor;
     Color textColor;
@@ -675,20 +627,19 @@ class _ContextualMenu extends StatelessWidget {
                 Clipboard.setData(
                   ClipboardData(
                     text:
-                        '$_verseText\n[${VerseRefFormatter.format(verse.verseKey, locale: l?.localeName ?? 'en', tier: VerseRefFormat.full)}]',
+                        '$_verseText\n[${VerseRefFormatter.formatVerse(verse, locale: l?.localeName ?? 'en', tier: VerseRefFormat.full)}]',
                   ),
                 );
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
                       l?.verseCopied(
-                            VerseRefFormatter.format(
-                              verse.verseKey,
+                            VerseRefFormatter.formatVerse(
+                              verse,
                               locale: l.localeName,
-                              tier: VerseRefFormat.standard,
                             ),
                           ) ??
-                          'Verse ${verse.verseKey} copied',
+                          'Verse copied',
                       style: TextStyle(fontFamily: 'Inter'),
                     ),
                     behavior: SnackBarBehavior.floating,
@@ -712,7 +663,7 @@ class _ContextualMenu extends StatelessWidget {
                 final readingProv = ctx.read<QuranReadingProvider>();
                 final chapterId =
                     int.tryParse(verse.verseKey.split(':').first) ?? 1;
-                String surahName = 'Surah $chapterId';
+                String surahName = VerseRefFormatter.surahName(chapterId, 'en');
                 try {
                   surahName = readingProv.chapters
                       .firstWhere((c) => c.id == chapterId)
@@ -740,7 +691,7 @@ class _ContextualMenu extends StatelessWidget {
                 Clipboard.setData(
                   ClipboardData(
                     text:
-                        '$_verseText\n\n— ${VerseRefFormatter.format(verse.verseKey, locale: l?.localeName ?? 'en', tier: VerseRefFormat.full)}',
+                        '$_verseText\n\n— ${VerseRefFormatter.formatVerse(verse, locale: l?.localeName ?? 'en', tier: VerseRefFormat.full)}',
                   ),
                 );
                 ScaffoldMessenger.of(context).showSnackBar(

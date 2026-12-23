@@ -13,20 +13,20 @@ import 'package:jawhar/widgets/audio_player_bridge.dart';
 import 'package:jawhar/widgets/bottom_dock.dart';
 import 'package:jawhar/widgets/context/tafsir_sheet.dart';
 import 'package:jawhar/widgets/context/translation_overlay.dart';
+import 'package:jawhar/widgets/context/translation_text.dart';
 import 'package:jawhar/widgets/overlays.dart';
 import 'package:jawhar/widgets/reading_canvas.dart';
 import 'package:jawhar/providers/bookmark_provider.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
 import 'package:jawhar/utils/app_logger.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/services/tafsir_service.dart';
 
 import 'package:jawhar/widgets/top_nav_bar.dart';
 import 'package:jawhar/services/local_storage_service.dart';
 import 'package:jawhar/providers/locale_provider.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
-import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/theme/geist_typography.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:jawhar/screens/tablet_reading_view.dart';
 
 class ReadingScreen extends StatelessWidget {
@@ -56,6 +56,9 @@ class _MobileReadingViewState extends State<MobileReadingView> {
 
   bool isAudioExpanded = false;
   bool isFullScreen = false;
+
+  /// The verse the user selected. The play button starts from it.
+  int? _selectedVerseId;
 
   // PageView for swipe navigation (RTL: page 1 is rightmost)
   late PageController _pageController;
@@ -133,7 +136,7 @@ class _MobileReadingViewState extends State<MobileReadingView> {
     final currentPageVerses = readingProvider.verses;
 
     final isOnCurrentPage = currentPageVerses.any(
-      (v) => v.verseKey == verseKey,
+      (v) => v.coveredKeys.contains(verseKey),
     );
     if (isOnCurrentPage) return;
 
@@ -149,7 +152,7 @@ class _MobileReadingViewState extends State<MobileReadingView> {
     final nextPage = currentPage + 1;
     if (nextPage <= _totalPages) {
       final nextVerses = readingProvider.getPageVerses(nextPage);
-      if (nextVerses.any((v) => v.verseKey == verseKey)) {
+      if (nextVerses.any((v) => v.coveredKeys.contains(verseKey))) {
         _goToPage(nextPage);
         return;
       }
@@ -159,7 +162,7 @@ class _MobileReadingViewState extends State<MobileReadingView> {
     final prevPage = currentPage - 1;
     if (prevPage >= 1) {
       final prevVerses = readingProvider.getPageVerses(prevPage);
-      if (prevVerses.any((v) => v.verseKey == verseKey)) {
+      if (prevVerses.any((v) => v.coveredKeys.contains(verseKey))) {
         _goToPage(prevPage);
         return;
       }
@@ -412,6 +415,9 @@ class _MobileReadingViewState extends State<MobileReadingView> {
                         onCanvasTapped: _toggleFullScreen,
                         readMode: readMode,
                         onTranslateVerse: _switchToTranslationMode,
+                        selectedVerseId: _selectedVerseId,
+                        onVerseSelected: (id) =>
+                            setState(() => _selectedVerseId = id),
                       );
                     },
                   ),
@@ -539,32 +545,28 @@ class _MobileReadingViewState extends State<MobileReadingView> {
                           .clamp(0.0, 1.0)
                     : 0.0;
 
-                String playingVerseLabel = l.readingSelectVerse;
-                if (audioProvider.activeVerseKey != null) {
-                  playingVerseLabel = VerseRefFormatter.format(
-                    audioProvider.activeVerseKey!,
-                    locale: l.localeName,
-                    tier: VerseRefFormat.standard,
-                  );
-                }
+                // The title names the verse that plays, or the one that the
+                // play button starts.
+                final playingVerseLabel =
+                    audioProvider.pageVerseLabel(
+                      readingProvider.verses,
+                      locale: l.localeName,
+                      selectedVerseId: _selectedVerseId,
+                    ) ??
+                    surahName;
                 // Determine if we are currently viewing the page that is playing
                 bool isViewingPlayingPage = true;
                 int? targetPage;
                 if (audioProvider.activeVerseKey != null &&
                     readingProvider.verses.isNotEmpty) {
                   isViewingPlayingPage = readingProvider.verses.any(
-                    (v) => v.verseKey == audioProvider.activeVerseKey,
+                    audioProvider.isActiveVerse,
                   );
 
                   if (!isViewingPlayingPage) {
-                    final parts = audioProvider.activeVerseKey!.split(':');
-                    if (parts.length == 2) {
-                      final surah = int.tryParse(parts[0]);
-                      final ayah = int.tryParse(parts[1]);
-                      if (surah != null && ayah != null) {
-                        targetPage = quran.getPageNumber(surah, ayah);
-                      }
-                    }
+                    targetPage = MushafText.pageOfKey(
+                      audioProvider.activeVerseKey,
+                    );
                   }
                 }
 
@@ -602,16 +604,10 @@ class _MobileReadingViewState extends State<MobileReadingView> {
                               onToggleExpand: () => setState(
                                 () => isAudioExpanded = !isAudioExpanded,
                               ),
-                              onTogglePlay: () {
-                                if (audioProvider.activeVerseKey == null &&
-                                    readingProvider.verses.isNotEmpty) {
-                                  audioProvider.playVerseList(
-                                    readingProvider.verses,
-                                  );
-                                } else {
-                                  audioProvider.togglePlay();
-                                }
-                              },
+                              onTogglePlay: () => audioProvider.togglePage(
+                                readingProvider.verses,
+                                selectedVerseId: _selectedVerseId,
+                              ),
                               onReciterMenuTapped: _openReciterMenu,
                               onSettingsTapped: _openAudioSettings,
                               onSkipNext: () => audioProvider.skipToNextVerse(),
@@ -908,6 +904,7 @@ class QuranPageState extends State<QuranPage>
   List<Verse>? _verses;
   bool _isLoading = true;
   int? _localSelectedVerseId;
+  bool _showsWarsh = false;
   late final ScrollController _tafsirScrollController;
   String? _lastScrolledVerseKey;
   final Map<String, double> _measuredHeights = {};
@@ -936,6 +933,7 @@ class QuranPageState extends State<QuranPage>
     final provider = context.read<QuranReadingProvider>();
     final verses = provider.getPageVerses(widget.pageNumber);
     _lastScrolledVerseKey = null;
+    _showsWarsh = MushafText.isWarsh;
     setState(() {
       _verses = verses;
       _isLoading = false;
@@ -983,7 +981,7 @@ class QuranPageState extends State<QuranPage>
     // Check if we have measured the heights of the target verse and all preceding verses
     bool allMeasured = true;
     for (int i = 0; i <= index; i++) {
-      if (!_measuredHeights.containsKey(_verses![i].verseKey)) {
+      if (!_measuredHeights.containsKey(_verses![i].nativeKey)) {
         allMeasured = false;
         break;
       }
@@ -1020,10 +1018,10 @@ class QuranPageState extends State<QuranPage>
 
     double offset = topPadding;
     for (int i = 0; i < index; i++) {
-      offset += _measuredHeights[_verses![i].verseKey]!;
+      offset += _measuredHeights[_verses![i].nativeKey]!;
     }
 
-    final targetHeight = _measuredHeights[verseKey]!;
+    final targetHeight = _measuredHeights[_verses![index].nativeKey]!;
     double targetOffset = offset - (viewportHeight / 2) + (targetHeight / 2);
     targetOffset = targetOffset.clamp(0.0, maxScroll);
 
@@ -1057,6 +1055,20 @@ class QuranPageState extends State<QuranPage>
   Widget build(BuildContext context) {
     super.build(context);
     final theme = context.watch<ThemeProvider>();
+
+    // The page stays alive while the reader changes the rewaya.
+    final showsWarsh = context.select<QuranReadingProvider, bool>(
+      (_) => MushafText.isWarsh,
+    );
+    if (showsWarsh != _showsWarsh) {
+      _showsWarsh = showsWarsh;
+      _verses = context.read<QuranReadingProvider>().getPageVerses(
+        widget.pageNumber,
+      );
+      _localSelectedVerseId = null;
+      _measuredHeights.clear();
+      _lastScrolledVerseKey = null;
+    }
 
     if (_isLoading || _verses == null) {
       return Center(child: CircularProgressIndicator(color: theme.accentColor));
@@ -1235,13 +1247,18 @@ class QuranPageState extends State<QuranPage>
     // Check for highlighted verse to auto-scroll
     final highlightKey = contextProvider.highlightVerseKey;
 
-    final activeVerseKey = context.watch<AudioProvider>().activeVerseKey;
+    final audio = context.watch<AudioProvider>();
+    final activeVerseKey = audio.activeVerseKey;
 
     final scrollKey = activeVerseKey ?? highlightKey;
     if (scrollKey != null &&
         scrollKey != _lastScrolledVerseKey &&
         _verses != null) {
-      final index = _verses!.indexWhere((v) => v.verseKey == scrollKey);
+      final index = _verses!.indexWhere(
+        activeVerseKey != null
+            ? audio.isActiveVerse
+            : (v) => v.coveredKeys.contains(scrollKey),
+      );
       if (index >= 0) {
         _lastScrolledVerseKey = scrollKey;
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1266,136 +1283,83 @@ class QuranPageState extends State<QuranPage>
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: List.generate(_verses!.length, (index) {
-            final verse = _verses![index];
-            final verseText = verse.words
-                .where((w) => w.charTypeName != 'end')
-                .map((w) => w.textUthmani)
-                .join(' ');
-            final translation = translations[verse.verseKey];
-            final isHighlighted =
-                (activeVerseKey != null && verse.verseKey == activeVerseKey) ||
-                (highlightKey != null && verse.verseKey == highlightKey);
+          children: [
+            ...List.generate(_verses!.length, (index) {
+              final verse = _verses![index];
+              final verseText = verse.words
+                  .where((w) => w.charTypeName != 'end')
+                  .map((w) => w.textUthmani)
+                  .join(' ');
+              final translation = contextProvider.translationFor(
+                verse,
+                widget.pageNumber,
+              );
+              final isHighlighted =
+                  audio.isActiveVerse(verse) ||
+                  verse.coveredKeys.contains(highlightKey);
 
-            return LayoutBuilder(
-              builder: (context, constraints) {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (!mounted) return;
-                  final renderBox = context.findRenderObject() as RenderBox?;
-                  if (renderBox != null && renderBox.hasSize) {
-                    final height = renderBox.size.height;
-                    if (_measuredHeights[verse.verseKey] != height) {
-                      _measuredHeights[verse.verseKey] = height;
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (!mounted) return;
+                    final renderBox = context.findRenderObject() as RenderBox?;
+                    if (renderBox != null && renderBox.hasSize) {
+                      final height = renderBox.size.height;
+                      if (_measuredHeights[verse.nativeKey] != height) {
+                        _measuredHeights[verse.nativeKey] = height;
+                      }
                     }
-                  }
-                });
+                  });
 
-                return GestureDetector(
-                  onTap: widget.onCanvasTapped,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 600),
-                    curve: Curves.easeOut,
-                    decoration: BoxDecoration(
-                      color: isHighlighted
-                          ? theme.verseHighlight
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(theme.radiusMd),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 12,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Verse actions row (Play, Tafsir, Reason on left; Badge on right)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                // Play button
-                                GestureDetector(
-                                  onTap: () {
-                                    final audioProvider = context
-                                        .read<AudioProvider>();
-                                    audioProvider.playVerseList(
-                                      _verses!,
-                                      startIndex: index,
-                                    );
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.all(6),
-                                    decoration: BoxDecoration(
-                                      color: theme.pillBackground,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      Icons.play_arrow_rounded,
-                                      size: 12,
-                                      color: theme.accentColor,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                // Tafsir button
-                                GestureDetector(
-                                  onTap: () {
-                                    final readingProv = context
-                                        .read<QuranReadingProvider>();
-                                    final chapterId =
-                                        int.tryParse(
-                                          verse.verseKey.split(':').first,
-                                        ) ??
-                                        1;
-                                    String? surahName;
-                                    try {
-                                      surahName = readingProv.chapters
-                                          .firstWhere((c) => c.id == chapterId)
-                                          .nameSimple;
-                                    } catch (_) {}
-                                    showTafsirSheet(
-                                      context,
-                                      verseKey: verse.verseKey,
-                                      surahName: surahName,
-                                      initialTabIndex: 0,
-                                    );
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 6,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: theme.pillBackground,
-                                      borderRadius: BorderRadius.circular(100),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          LucideIcons.bookOpen,
-                                          size: 12,
-                                          color: theme.accentColor,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          l.contextTafsir,
-                                          style: TextStyle(
-                                            fontFamily: GeistTypography
-                                                .primaryFontFamily,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                            color: theme.primaryText,
-                                          ),
-                                        ),
-                                      ],
+                  return GestureDetector(
+                    onTap: widget.onCanvasTapped,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 600),
+                      curve: Curves.easeOut,
+                      decoration: BoxDecoration(
+                        color: isHighlighted
+                            ? theme.verseHighlight
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(theme.radiusMd),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Verse actions row (Play, Tafsir, Reason on left; Badge on right)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  // Play button
+                                  GestureDetector(
+                                    onTap: () {
+                                      final audioProvider = context
+                                          .read<AudioProvider>();
+                                      audioProvider.playVerseList(
+                                        _verses!,
+                                        startIndex: index,
+                                      );
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.all(6),
+                                      decoration: BoxDecoration(
+                                        color: theme.pillBackground,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        Icons.play_arrow_rounded,
+                                        size: 12,
+                                        color: theme.accentColor,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                if (contextProvider.asbabService
-                                    .hasOccasionByKey(verse.verseKey)) ...[
                                   const SizedBox(width: 8),
-                                  // Reason button
+                                  // Tafsir button
                                   GestureDetector(
                                     onTap: () {
                                       final readingProv = context
@@ -1413,14 +1377,10 @@ class QuranPageState extends State<QuranPage>
                                             )
                                             .nameSimple;
                                       } catch (_) {}
-                                      context
-                                          .read<ContextProvider>()
-                                          .loadAsbabNuzul(verse.verseKey);
                                       showTafsirSheet(
                                         context,
                                         verseKey: verse.verseKey,
                                         surahName: surahName,
-                                        initialTabIndex: 2,
                                       );
                                     },
                                     child: Container(
@@ -1429,159 +1389,234 @@ class QuranPageState extends State<QuranPage>
                                         vertical: 6,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: theme.accentColor.withValues(
-                                          alpha: 0.08,
-                                        ),
+                                        color: theme.pillBackground,
                                         borderRadius: BorderRadius.circular(
                                           100,
-                                        ),
-                                        border: Border.all(
-                                          color: theme.accentColor.withValues(
-                                            alpha: 0.15,
-                                          ),
                                         ),
                                       ),
                                       child: Row(
                                         children: [
                                           Icon(
-                                            Icons.history_edu,
+                                            LucideIcons.bookOpen,
                                             size: 12,
                                             color: theme.accentColor,
                                           ),
                                           const SizedBox(width: 6),
                                           Text(
-                                            AppLocalizations.of(
-                                                  context,
-                                                )?.asbabNuzulTitle ??
-                                                'Reason',
+                                            l.contextTafsir,
                                             style: TextStyle(
                                               fontFamily: GeistTypography
                                                   .primaryFontFamily,
                                               fontSize: 11,
                                               fontWeight: FontWeight.w600,
-                                              color: theme.accentColor,
+                                              color: theme.primaryText,
                                             ),
                                           ),
                                         ],
                                       ),
                                     ),
                                   ),
+                                  if (contextProvider.verseHasOccasion(
+                                    verse,
+                                  )) ...[
+                                    const SizedBox(width: 8),
+                                    // Reason button
+                                    GestureDetector(
+                                      onTap: () {
+                                        final readingProv = context
+                                            .read<QuranReadingProvider>();
+                                        final chapterId =
+                                            int.tryParse(
+                                              verse.verseKey.split(':').first,
+                                            ) ??
+                                            1;
+                                        String? surahName;
+                                        try {
+                                          surahName = readingProv.chapters
+                                              .firstWhere(
+                                                (c) => c.id == chapterId,
+                                              )
+                                              .nameSimple;
+                                        } catch (_) {}
+                                        context
+                                            .read<ContextProvider>()
+                                            .loadAsbabNuzul(verse.verseKey);
+                                        showTafsirSheet(
+                                          context,
+                                          verseKey: verse.verseKey,
+                                          surahName: surahName,
+                                          initialTab: TafsirTab.occasion,
+                                        );
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 6,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: theme.accentColor.withValues(
+                                            alpha: 0.08,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            100,
+                                          ),
+                                          border: Border.all(
+                                            color: theme.accentColor.withValues(
+                                              alpha: 0.15,
+                                            ),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              Icons.history_edu,
+                                              size: 12,
+                                              color: theme.accentColor,
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              AppLocalizations.of(
+                                                    context,
+                                                  )?.asbabNuzulTitle ??
+                                                  'Reason',
+                                              style: TextStyle(
+                                                fontFamily: GeistTypography
+                                                    .primaryFontFamily,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                color: theme.accentColor,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ],
-                              ],
+                              ),
+                              // Verse key badge
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                margin: const EdgeInsets.only(bottom: 8),
+                                decoration: BoxDecoration(
+                                  color: theme.accentColor.withValues(
+                                    alpha: 0.1,
+                                  ),
+                                  borderRadius: BorderRadius.circular(
+                                    theme.radiusLg,
+                                  ),
+                                ),
+                                child: Text(
+                                  VerseRefFormatter.formatVerse(
+                                    verse,
+                                    locale: l.localeName,
+                                    tier: VerseRefFormat.compact,
+                                  ),
+                                  style: TextStyle(
+                                    fontFamily:
+                                        GeistTypography.primaryFontFamily,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: theme.accentColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          // Arabic text — uses same font as ReadingCanvas
+                          Directionality(
+                            textDirection: TextDirection.rtl,
+                            child: Text(
+                              verseText,
+                              textAlign: TextAlign.right,
+                              style: MushafText.style(
+                                fontSize: theme.quranFontSize,
+                                height: theme.quranLineHeight,
+                                fontWeight: FontWeight.w400,
+                                color: theme.quranText,
+                              ),
                             ),
-                            // Verse key badge
+                          ),
+                          const SizedBox(height: 8),
+                          // Translation (from batch cache)
+                          if (translation != null)
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
+                              padding: const EdgeInsets.only(
+                                left: 12,
+                                top: 4,
+                                bottom: 4,
                               ),
-                              margin: const EdgeInsets.only(bottom: 8),
                               decoration: BoxDecoration(
-                                color: theme.accentColor.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(
-                                  theme.radiusLg,
+                                border: Border(
+                                  left: BorderSide(
+                                    color: theme.accentColor.withValues(
+                                      alpha: 0.5,
+                                    ),
+                                    width: 3,
+                                  ),
                                 ),
                               ),
-                              child: Text(
-                                VerseRefFormatter.format(
-                                  verse.verseKey,
-                                  locale: l.localeName,
-                                  tier: VerseRefFormat.compact,
-                                ),
+                              margin: const EdgeInsets.only(top: 8),
+                              child: TranslationText(
+                                translation: translation,
+                                // One credit stands below the page.
+                                showCredit: false,
                                 style: TextStyle(
                                   fontFamily: GeistTypography.primaryFontFamily,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: theme.accentColor,
+                                  fontSize: 14,
+                                  height: 1.6,
+                                  color: theme.secondaryText,
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                        // Arabic text — uses same font as ReadingCanvas
-                        Directionality(
-                          textDirection: TextDirection.rtl,
-                          child: Text(
-                            verseText,
-                            textAlign: TextAlign.right,
-                            style: GoogleFonts.amiriQuran(
-                              fontSize: theme.quranFontSize,
-                              height: theme.quranLineHeight,
-                              fontWeight: FontWeight.w400,
-                              color: theme.quranText,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        // Translation (from batch cache)
-                        if (translation != null)
-                          Container(
-                            padding: const EdgeInsets.only(
-                              left: 12,
-                              top: 4,
-                              bottom: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              border: Border(
-                                left: BorderSide(
-                                  color: theme.accentColor.withValues(
-                                    alpha: 0.5,
+                            )
+                          else
+                            Container(
+                              padding: const EdgeInsets.only(
+                                left: 12,
+                                top: 4,
+                                bottom: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                border: Border(
+                                  left: BorderSide(
+                                    color: theme.dividerColor.withValues(
+                                      alpha: 0.3,
+                                    ),
+                                    width: 3,
                                   ),
-                                  width: 3,
+                                ),
+                              ),
+                              margin: const EdgeInsets.only(top: 8),
+                              child: Text(
+                                l.translationLoading,
+                                style: TextStyle(
+                                  fontFamily: GeistTypography.primaryFontFamily,
+                                  fontSize: 13,
+                                  fontStyle: FontStyle.italic,
+                                  color: theme.mutedText,
                                 ),
                               ),
                             ),
-                            margin: const EdgeInsets.only(top: 8),
-                            child: Text(
-                              translation.text,
-                              style: TextStyle(
-                                fontFamily: GeistTypography.primaryFontFamily,
-                                fontSize: 14,
-                                height: 1.6,
-                                color: theme.secondaryText,
-                              ),
+                          if (index < _verses!.length - 1)
+                            Divider(
+                              height: 32,
+                              color: theme.dividerColor.withValues(alpha: 0.3),
                             ),
-                          )
-                        else
-                          Container(
-                            padding: const EdgeInsets.only(
-                              left: 12,
-                              top: 4,
-                              bottom: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              border: Border(
-                                left: BorderSide(
-                                  color: theme.dividerColor.withValues(
-                                    alpha: 0.3,
-                                  ),
-                                  width: 3,
-                                ),
-                              ),
-                            ),
-                            margin: const EdgeInsets.only(top: 8),
-                            child: Text(
-                              l.translationLoading,
-                              style: TextStyle(
-                                fontFamily: GeistTypography.primaryFontFamily,
-                                fontSize: 13,
-                                fontStyle: FontStyle.italic,
-                                color: theme.mutedText,
-                              ),
-                            ),
-                          ),
-                        if (index < _verses!.length - 1)
-                          Divider(
-                            height: 32,
-                            color: theme.dividerColor.withValues(alpha: 0.3),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
-            );
-          }),
+                  );
+                },
+              );
+            }),
+            if (translations.isNotEmpty)
+              TranslationCredit(
+                resourceId: translations.values.first.resourceId,
+              ),
+          ],
         ),
       ),
     );

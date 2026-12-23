@@ -1,6 +1,7 @@
 import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/data/surah_metadata.dart';
+import 'package:jawhar/services/warsh_text_service.dart';
 
 /// Zero-latency, offline Quran page data service.
 ///
@@ -22,8 +23,12 @@ class LocalVerseService {
   ///
   /// Returns the same [Verse] shape that [ReadingCanvas] expects,
   /// with words containing the full verse text as a single span.
-  List<Verse> getVersesByPage(int page) {
+  ///
+  /// With [rewaya] set to [rewayaWarsh] the page holds the Warsh verses, with
+  /// their own text and numbers, once the bundled Warsh mushaf is loaded.
+  List<Verse> getVersesByPage(int page, {int rewaya = rewayaHafs}) {
     if (page < 1 || page > 604) return [];
+    if (rewaya == rewayaWarsh && _warsh.isLoaded) return _warshPage(page);
 
     final pageSegments = quran.getPageData(page);
     final verses = <Verse>[];
@@ -53,6 +58,34 @@ class LocalVerseService {
     }
 
     return verses;
+  }
+
+  final WarshTextService _warsh = WarshTextService();
+
+  /// Keeps Warsh verse ids apart from the Hafs ids 1 to 6236.
+  static const int _warshIdBase = 100000;
+
+  List<Verse> _warshPage(int page) {
+    return [
+      for (final v in _warsh.page(page))
+        () {
+          final covered = [
+            for (final a in _warsh.hafsAyahsOf(v.surah, v.ayah))
+              '${v.surah}:$a',
+          ];
+          return Verse(
+            id: _warshIdBase + v.id,
+            verseNumber: v.ayah,
+            verseKey: covered.first,
+            nativeKey: v.key,
+            coveredKeys: covered,
+            pageNumber: page,
+            juzNumber: v.juz,
+            hizbNumber: v.juz * 2 - 1,
+            words: _textToWords(v.text, _warshIdBase + v.id),
+          );
+        }(),
+    ];
   }
 
   /// Get all 114 chapters from local data — instant, offline.

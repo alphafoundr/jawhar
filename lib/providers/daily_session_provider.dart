@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:hifz_core/hifz_core.dart';
 import 'package:jawhar/models/werd_models.dart';
+import 'package:jawhar/services/card_generation_service.dart';
 import 'package:jawhar/services/daily_session_store.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
 import 'package:jawhar/services/legacy_session_mirror.dart';
@@ -181,10 +182,13 @@ class DailySessionProvider extends ChangeNotifier {
 
   Future<void> _refresh(_Held on) async {
     final item = on.session?.currentReviewItem;
-    on.currentCard =
+    final card =
         on.session?.currentStep == SessionStep.review && item is CardReview
         ? await on.db.getFlashcard(item.cardId)
         : null;
+    on.currentCard = card == null
+        ? null
+        : CardGenerationService.forReader(card);
     _publish(on);
   }
 

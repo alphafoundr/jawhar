@@ -173,7 +173,7 @@ class _PreSessionSheetState extends State<PreSessionSheet> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      '~${estMinutes}m',
+                      '~${AppLocalizations.of(context)!.planMinDuration(estMinutes)}',
                       style: TextStyle(
                         fontFamily: GeistTypography.primaryFontFamily,
                         fontSize: 13,
@@ -360,7 +360,7 @@ class _PreSessionSheetState extends State<PreSessionSheet> {
                     ),
                   ),
                   Text(
-                    '$detail · ~${minutes}m',
+                    '$detail · ~${AppLocalizations.of(context)!.planMinDuration(minutes)}',
                     style: TextStyle(
                       fontFamily: GeistTypography.primaryFontFamily,
                       fontSize: 11,
