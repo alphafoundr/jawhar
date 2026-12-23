@@ -127,15 +127,18 @@ class OutboxService extends ChangeNotifier {
   }
 
   /// Save a completed session AND its fact in one transaction
-  /// (roadmap §8 Phase 4a task 3).
+  /// (roadmap §8 Phase 4a task 3). [alongside] writes more rows in that
+  /// same transaction.
   Future<void> saveSessionRecordAndEnqueue(
     SessionRecord record,
     SessionFact fact, {
     String? uid,
+    Future<void> Function(Transaction txn)? alongside,
   }) async {
     final db = await _db.database;
     await db.transaction((txn) async {
       await txn.insert('session_history', record.toMap());
+      await alongside?.call(txn);
       await txn.insert(
         'sync_outbox',
         _rowFor(fact, uid),
@@ -146,12 +149,14 @@ class OutboxService extends ChangeNotifier {
   }
 
   /// Persist a flashcard review (updated SRS state + review event) AND its
-  /// fact in one transaction.
+  /// fact in one transaction. [alongside] writes more rows in that same
+  /// transaction.
   Future<void> saveReviewAndEnqueue(
     Flashcard updatedCard,
     FlashcardReview review,
     ReviewFact fact, {
     String? uid,
+    Future<void> Function(Transaction txn)? alongside,
   }) async {
     final db = await _db.database;
     await db.transaction((txn) async {
@@ -162,6 +167,7 @@ class OutboxService extends ChangeNotifier {
         whereArgs: [updatedCard.id],
       );
       await txn.insert('flashcard_reviews', review.toMap());
+      await alongside?.call(txn);
       await txn.insert(
         'sync_outbox',
         _rowFor(fact, uid),
