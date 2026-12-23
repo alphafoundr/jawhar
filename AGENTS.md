@@ -137,8 +137,16 @@ Read live state before acting; the ledger `docs/ledger.md` records the latest ce
    drift; remove only when the Firebase C++ SDK / plugins catch up.
 9. iOS CI: fastlane is **pinned in `ios/Gemfile`** (2.236.0 corrupted ASC
    keys — fastlane/fastlane#30065) and **cocoapods must stay in that
-   Gemfile** (`pod` breaks under `bundle exec` otherwise). The lane revokes
-   all distribution certs each run by design (ephemeral keychains).
+   Gemfile** (`pod` breaks under `bundle exec` otherwise). **The lane never
+   creates or revokes a certificate.** Other apps on the Apple team sign with
+   the same one. It imports that certificate from the secrets
+   `IOS_DISTRIBUTION_P12_BASE64` and `IOS_DISTRIBUTION_P12_PASSWORD` (vault
+   entries `alphafoundr-ios-distribution-p12` and
+   `alphafoundr-ios-distribution-credentials`), and reads the profile
+   `Jawhar App Store (shared distribution)`. When either is missing or expired
+   it stops. Until 2026-12-22 it revoked every distribution certificate, so
+   never run `ios.yml` on a ref older than that change. A plain `v*` tag
+   starts it too.
 
 ## 4. Testing & CI map
 

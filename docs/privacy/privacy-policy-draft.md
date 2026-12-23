@@ -38,14 +38,27 @@ Both sentences there are untrue today: the app offers profiles for children, and
 > name. Our backend refuses them when nobody is signed in. Crash reports and device backups work the same
 > way for every profile. We take no usage counts while the profile of a child under 13 is active.
 
+### Shorter version, for when signed-out requests have stopped
+
+Publish this one instead once an app that contains pull request 24 is released. From that version on,
+the app asks for no plan and no suggestion without an account. Versions released before it still send
+those requests, so do not publish it earlier.
+
+> Jawhar is a general-audience app, and a memorization profile can be made for a child. The child's
+> profile, sessions and progress are stored on your device. The app sends them to our servers only when
+> an account owner is signed in, to sync them and to prepare daily plans and suggestions. The synced
+> profile includes the name and birthday entered for it. Plan and suggestion requests never include the
+> name. Crash reports and device backups work the same way for every profile. We take no usage counts
+> while the profile of a child under 13 is active.
+
 Checked against the code on 2026-12-22:
 
 - Sync writes need a signed-in account (`cloud_sync_service.dart`, `sync_worker.dart`). Signing in sends
   the active profile with its name and birthday, and work done before signing in follows.
 - "Stays on the device unless the account owner signs in" is not true on its own. `AIPlanService` and
   `AICalibrationService` call the legacy function without checking for an account. The function answers
-  "unauthenticated", but the age and recent sessions have left the device by then. Once the app checks
-  for an account first, the second paragraph can say that requests are made only when signed in.
+  "unauthenticated", but the age and recent sessions have left the device by then. Pull request 24
+  checks for an account first in both services.
 - Android's own backup copies the app database to the device owner's Google account.
 
 ## Arabic, for the first-open notice and the settings row

@@ -256,3 +256,8 @@ which starts Stage C. He did not answer the questions one by one. The recommende
 assumptions. The plan `docs/superpowers/plans/2026-12-22-jawhar-relaunch.md` lists the steps that
 stay closed until he says yes: identity and layouts, usage counts on, the user migration with the
 legacy deletions, and the 2.0 store submissions.
+
+2026-12-22, question 14. Khalid replaced both directions with a new one: Cadence's black, white and
+grey with four own colours for status and card types, and HealsFit's gradient button in shades of
+black. Values and rules: `docs/design/directions/2026-12-22-black-and-four/`. Final screens still wait
+for his approval.
