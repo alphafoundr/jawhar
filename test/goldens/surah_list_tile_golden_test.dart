@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,6 +64,7 @@ void main() {
         find.byType(Column).first,
         matchesGoldenFile('surah_list_tile_${locale.languageCode}.png'),
       );
-    });
+      // The images were recorded on Linux. Windows and macOS draw text a little differently.
+    }, skip: !Platform.isLinux);
   }
 }
