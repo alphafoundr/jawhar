@@ -11,8 +11,7 @@ import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/data/quran_topics.dart';
 import 'package:jawhar/data/topic_content.dart';
 import 'package:jawhar/screens/topic_detail_screen.dart';
-import 'package:jawhar/widgets/context/tafsir_sheet.dart'
-    show showTafsirSheet;
+import 'package:jawhar/widgets/context/tafsir_sheet.dart' show showTafsirSheet;
 
 /// An expanded and rich card showing the Ayah of the Day.
 /// Includes Uthmani text, translation, Tafsir sheet shortcuts,
@@ -64,10 +63,8 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
       // 1. Fetch translation via TafsirService (which handles caching & offline bundled fallback)
       final trans = await ContextProvider.loadAll(
         widget.verseKey,
-        (key) => TafsirService().getTranslation(
-          key,
-          translationId: translationId,
-        ),
+        (key) =>
+            TafsirService().getTranslation(key, translationId: translationId),
       );
 
       // 2. Check Asbab al-Nuzul data

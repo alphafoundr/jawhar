@@ -437,7 +437,9 @@ class AudioProvider extends ChangeNotifier {
       if (_repeatCount == 0 || _currentRepeatIteration < _repeatCount - 1) {
         final iteration = _currentRepeatIteration + 1;
         unawaited(
-          _playFrom(repeatFrom).then((_) => _currentRepeatIteration = iteration),
+          _playFrom(
+            repeatFrom,
+          ).then((_) => _currentRepeatIteration = iteration),
         );
         return true;
       }
@@ -564,7 +566,12 @@ class AudioProvider extends ChangeNotifier {
         await _loadNumbering();
         final savedKey = _nativeRange(playingKey).$1;
         _activeVerseKey = savedKey;
-        final loaded = await _loadChapter(savedChapter, savedKey, savedKey, gen);
+        final loaded = await _loadChapter(
+          savedChapter,
+          savedKey,
+          savedKey,
+          gen,
+        );
         if (gen != _generation) return; // cancelled
         if (!loaded) {
           _isSeeking = false;

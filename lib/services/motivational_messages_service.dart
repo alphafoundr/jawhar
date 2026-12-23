@@ -196,7 +196,8 @@ class MotivationalMessagesService {
     }
     return MotivationalMessage(
       iconKey: 'sprout',
-      text: '$days ${days == 1 ? 'day' : 'days'} active. Every session plants a seed.',
+      text:
+          '$days ${days == 1 ? 'day' : 'days'} active. Every session plants a seed.',
     );
   }
 

@@ -497,10 +497,9 @@ class _SessionScreenState extends State<SessionScreen> {
             ? AppLocalizations.of(
                 context,
               )!.sessionFromVerse(plan!.sabaqStartVerse!)
-            : AppLocalizations.of(context)!.planLines(
-                plan?.sabaqLineStart ?? 1,
-                plan?.sabaqLineEnd ?? 15,
-              );
+            : AppLocalizations.of(
+                context,
+              )!.planLines(plan?.sabaqLineStart ?? 1, plan?.sabaqLineEnd ?? 15);
         return AppLocalizations.of(
           context,
         )!.sessionPageAndInfo(plan?.sabaqPage.toString() ?? "?", lineInfo);
@@ -616,10 +615,9 @@ class _SessionScreenState extends State<SessionScreen> {
     final plan = session.plan;
     final lineInfo = plan?.sabaqStartVerse != null
         ? AppLocalizations.of(context)!.sessionFromVerse(plan!.sabaqStartVerse!)
-        : AppLocalizations.of(context)!.planLines(
-            plan?.sabaqLineStart ?? 1,
-            plan?.sabaqLineEnd ?? 15,
-          );
+        : AppLocalizations.of(
+            context,
+          )!.planLines(plan?.sabaqLineStart ?? 1, plan?.sabaqLineEnd ?? 15);
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),

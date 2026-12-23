@@ -96,7 +96,8 @@ class TafsirService {
     return _bundled[language] ??= () async {
       try {
         final data = await rootBundle.loadString(_bundledAssets[language]!);
-        return (json.decode(data) as Map<String, dynamic>).cast<String, String>();
+        return (json.decode(data) as Map<String, dynamic>)
+            .cast<String, String>();
       } catch (e) {
         AppLogger.info('Tafsir', 'Bundled $language text did not load: $e');
         return const <String, String>{};

@@ -171,7 +171,8 @@ class ReadingCanvasState extends State<ReadingCanvas> {
             child: _SurahHeader(
               chapterNumber: chapterNum,
               nameArabic: chapter?.nameArabic ?? '',
-              nameSimple: chapter?.nameSimple ??
+              nameSimple:
+                  chapter?.nameSimple ??
                   VerseRefFormatter.surahName(chapterNum, 'en'),
               versesCount: chapter?.versesCount ?? 0,
             ),
@@ -662,10 +663,7 @@ class _ContextualMenu extends StatelessWidget {
                 final readingProv = ctx.read<QuranReadingProvider>();
                 final chapterId =
                     int.tryParse(verse.verseKey.split(':').first) ?? 1;
-                String surahName = VerseRefFormatter.surahName(
-                  chapterId,
-                  'en',
-                );
+                String surahName = VerseRefFormatter.surahName(chapterId, 'en');
                 try {
                   surahName = readingProv.chapters
                       .firstWhere((c) => c.id == chapterId)

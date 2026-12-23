@@ -219,7 +219,10 @@ class SurahDetailSheet extends StatelessWidget {
                         entry.ayahs.last,
                       );
 
-                      final versesArabic = MushafText.passage(surah.id, entry.ayahs);
+                      final versesArabic = MushafText.passage(
+                        surah.id,
+                        entry.ayahs,
+                      );
 
                       return Container(
                         width: double.infinity,

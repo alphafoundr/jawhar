@@ -97,9 +97,7 @@ class _TopicSectionCardState extends State<TopicSectionCard>
     final translationId = contextProvider.selectedTranslationId;
     final tafsirService = TafsirService();
 
-    final keys = {
-      for (final key in _shownKeys) ...MushafText.meaningKeys(key),
-    };
+    final keys = {for (final key in _shownKeys) ...MushafText.meaningKeys(key)};
     for (final key in keys) {
       try {
         final result = await tafsirService.getTranslation(

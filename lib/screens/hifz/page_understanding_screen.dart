@@ -310,11 +310,9 @@ class _PageUnderstandingScreenState extends State<PageUnderstandingScreen> {
                         _verses[_activeVerseIndex],
                       );
                       final isActiveVersePlaying =
-                          isActiveVerse &&
-                          audioProvider.isPlaying;
+                          isActiveVerse && audioProvider.isPlaying;
                       final isActiveVerseLoading =
-                          isActiveVerse &&
-                          audioProvider.isLoading;
+                          isActiveVerse && audioProvider.isLoading;
 
                       if (isActiveVerseLoading) {
                         return SizedBox(

@@ -274,7 +274,12 @@ class OfflineAudioService extends ChangeNotifier {
           result = OfflineAudioResult.limitReached;
           break;
         }
-        final clip = await _download(voice, part.surah, plan, () => run == _run);
+        final clip = await _download(
+          voice,
+          part.surah,
+          plan,
+          () => run == _run,
+        );
         if (clip == null) {
           result = OfflineAudioResult.incomplete;
           continue;

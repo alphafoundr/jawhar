@@ -160,7 +160,9 @@ class FlashcardProvider extends ChangeNotifier {
     _safeNotify();
 
     try {
-      _dueCards = _answerable(await _db.getDueFlashcardsByType(profileId, type));
+      _dueCards = _answerable(
+        await _db.getDueFlashcardsByType(profileId, type),
+      );
       AppLogger.info(
         'Flashcard',
         '[FlashcardProvider] Loaded ${_dueCards.length} cards for type: ${type?.name ?? "mixed"}',
