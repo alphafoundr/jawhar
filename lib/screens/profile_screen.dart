@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:jawhar/services/cloud_sync_service.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -24,6 +26,9 @@ import 'package:jawhar/screens/hifz/assessment_screen.dart';
 import 'package:jawhar/widgets/sheets/nav_menu_sheet.dart';
 import 'package:jawhar/widgets/sheets/notification_settings_sheet.dart';
 import 'package:jawhar/screens/hifz/accountability_screen.dart';
+import 'package:jawhar/providers/session_provider.dart';
+import 'package:jawhar/providers/werd_provider.dart';
+import 'package:jawhar/services/account_deletion.dart';
 import 'package:jawhar/services/auth_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:jawhar/theme/geist_typography.dart';
@@ -50,6 +55,69 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     _loadAppVersion();
+  }
+
+  /// Asks what to delete, deletes it, and says what happened.
+  Future<void> _deleteAccount(BuildContext context) async {
+    final uid = context.read<AuthService>().uid;
+    if (uid == null) return;
+    final eraseDevice = await showDialog<bool>(
+      context: context,
+      builder: (_) => const _DeleteAccountDialog(),
+    );
+    if (eraseDevice == null || !context.mounted) return;
+
+    // The sign-out rebuilds this screen, so take everything from the context
+    // before the first wait.
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final deletion = context.read<AccountDeletion>();
+    final profiles = context.read<HifzProfileProvider>();
+    final plans = context.read<PlanProvider>();
+    final session = context.read<SessionProvider>();
+    final bookmarks = context.read<BookmarkProvider>();
+    final werd = context.read<WerdProvider>();
+
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const PopScope(
+          canPop: false,
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ),
+    );
+    final AccountDeletionResult result;
+    try {
+      result = await deletion.run(uid, eraseDevice: eraseDevice);
+      if (eraseDevice && result.status != AccountDeletionStatus.notDeleted) {
+        plans.clearPlan();
+        session.clearSession();
+        bookmarks.reload();
+        werd.reload();
+        await profiles.refresh();
+      }
+    } finally {
+      navigator.pop();
+    }
+
+    final outcome = switch (result.status) {
+      AccountDeletionStatus.deleted => l10n.profileAccountDeleted,
+      AccountDeletionStatus.notDeleted => l10n.accountNotDeleted,
+      AccountDeletionStatus.loginRemains => l10n.accountLoginRemains,
+    };
+    messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 8),
+        content: Text(
+          result.deviceEraseFailed
+              ? '$outcome ${l10n.accountDeviceNotErased}'
+              : outcome,
+        ),
+      ),
+    );
   }
 
   Future<void> _loadAppVersion() async {
@@ -920,82 +988,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 10),
             // Delete Account button
             GestureDetector(
-              onTap: () async {
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    backgroundColor: theme.cardColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(theme.radiusLg),
-                    ),
-                    title: Text(
-                      AppLocalizations.of(
-                        context,
-                      )!.profileDeleteAccountDialogTitle,
-                      style: TextStyle(
-                        fontFamily: GeistTypography.primaryFontFamily,
-                        color: GeistTokens.red800,
-                      ),
-                    ),
-                    content: Text(
-                      AppLocalizations.of(
-                        context,
-                      )!.profileDeleteAccountDialogDesc,
-                      style: TextStyle(
-                        fontFamily: GeistTypography.primaryFontFamily,
-                        fontSize: 13,
-                        color: theme.secondaryText,
-                      ),
-                    ),
-                    actions: [
-                      GeistButton(
-                        onPressed: () => Navigator.pop(ctx, false),
-                        label: AppLocalizations.of(
-                          context,
-                        )!.profileActionCancel,
-                        type: GeistButtonType.tertiary,
-                        size: GeistButtonSize.small,
-                      ),
-                      GeistButton(
-                        onPressed: () => Navigator.pop(ctx, true),
-                        label: AppLocalizations.of(context)!.actionDelete,
-                        type: GeistButtonType.error,
-                        size: GeistButtonSize.small,
-                      ),
-                    ],
-                  ),
-                );
-                if (confirmed == true && context.mounted) {
-                  final sync = Provider.of<CloudSyncService>(
-                    context,
-                    listen: false,
-                  );
-                  try {
-                    await sync.deleteAccount(auth.uid!);
-                    if (context.mounted) {
-                      await auth.signOut();
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            AppLocalizations.of(context)!.profileAccountDeleted,
-                          ),
-                        ),
-                      );
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            '${AppLocalizations.of(context)!.profileError}: $e',
-                          ),
-                        ),
-                      );
-                    }
-                  }
-                }
-              },
+              onTap: () => _deleteAccount(context),
               child: Text(
                 AppLocalizations.of(context)!.profileDeleteAccount,
                 style: TextStyle(
@@ -1016,7 +1009,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (success && auth.uid != null && context.mounted) {
         // Trigger initial sync
         final syncService = context.read<CloudSyncService>();
-        syncService.performInitialSync(auth.uid!);
+        final profiles = context.read<HifzProfileProvider>();
+        final plans = context.read<PlanProvider>();
+        final session = context.read<SessionProvider>();
+        final profileBefore = profiles.activeProfile?.id;
+        unawaited(
+          syncService.performInitialSync(auth.uid!).then((_) async {
+            await profiles.refresh();
+            // The cloud profile replaced an unused starter. Today's plan
+            // still belongs to the starter, so Today must load a new one.
+            if (profiles.activeProfile?.id != profileBefore &&
+                !session.isActive) {
+              plans.clearPlan();
+            }
+          }),
+        );
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -1026,10 +1033,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           );
         }
-      } else if (auth.error != null && context.mounted) {
+      } else if ((auth.error != null || auth.appleNotFinished) &&
+          context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(auth.error!),
+            content: Text(
+              auth.appleNotFinished
+                  ? AppLocalizations.of(context)!.appleSignInNotFinished
+                  : auth.error!,
+            ),
             backgroundColor: GeistTokens.red800,
             behavior: SnackBarBehavior.floating,
           ),
@@ -1382,6 +1394,82 @@ class _MiniSegmentedControl extends StatelessWidget {
           );
         }),
       ),
+    );
+  }
+}
+
+/// Says what a deletion removes and asks whether to erase this device too.
+/// Pops null on cancel, otherwise whether to erase the device.
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog();
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  bool _eraseDevice = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.watch<ThemeProvider>();
+    final l10n = AppLocalizations.of(context)!;
+    final body = TextStyle(
+      fontFamily: GeistTypography.primaryFontFamily,
+      fontSize: 13,
+      color: theme.secondaryText,
+    );
+
+    return AlertDialog(
+      backgroundColor: theme.cardColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(theme.radiusLg),
+      ),
+      title: Text(
+        l10n.profileDeleteAccountDialogTitle,
+        style: TextStyle(
+          fontFamily: GeistTypography.primaryFontFamily,
+          color: GeistTokens.red800,
+        ),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.profileDeleteAccountDialogDesc, style: body),
+            const SizedBox(height: 8),
+            // The dialog paints its own background, so the tile needs a
+            // Material of its own for the ink.
+            Material(
+              type: MaterialType.transparency,
+              child: CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                activeColor: GeistTokens.red800,
+                value: _eraseDevice,
+                onChanged: (value) =>
+                    setState(() => _eraseDevice = value ?? false),
+                title: Text(l10n.accountEraseDevice, style: body),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        GeistButton(
+          onPressed: () => Navigator.pop(context),
+          label: l10n.profileActionCancel,
+          type: GeistButtonType.tertiary,
+          size: GeistButtonSize.small,
+        ),
+        GeistButton(
+          onPressed: () => Navigator.pop(context, _eraseDevice),
+          label: l10n.actionDelete,
+          type: GeistButtonType.error,
+          size: GeistButtonSize.small,
+        ),
+      ],
     );
   }
 }

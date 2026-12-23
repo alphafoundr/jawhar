@@ -1,7 +1,7 @@
 // `DELETE /v1/me` client (§5 #11): API-first account deletion with a
-// null-result contract — every "API not available" condition returns null so
-// CloudSyncService.deleteAccount falls back to the legacy client-side
-// cascade, and a 200 reports whether the server also deleted the Auth user.
+// null-result contract: null means the server did not confirm that the data is
+// gone, so AccountDeletion keeps the account. A 200 reports whether the server
+// also deleted the Auth user.
 
 import 'dart:convert';
 
@@ -81,7 +81,7 @@ void main() {
     expect(requests.last.headers['Authorization'], 'Bearer fresh-token');
   });
 
-  test('persistent 401 -> null (fallback), no infinite retry', () async {
+  test('persistent 401 -> null, no infinite retry', () async {
     final outcome = await api(
       handler: (_) async => http.Response('nope', 401),
     ).deleteAccount();
@@ -90,11 +90,28 @@ void main() {
     expect(requests, hasLength(2));
   });
 
-  test('5xx -> null (caller falls back to client-side cascade)', () async {
+  test('5xx -> null (nothing confirmed)', () async {
+    for (final body in [
+      'boom',
+      '{"error":{"code":"delete-incomplete","retryable":true}}',
+    ]) {
+      final outcome = await api(
+        handler: (_) async => http.Response(body, 502),
+      ).deleteAccount();
+      expect(outcome, isNull);
+    }
+  });
+
+  test('502 auth-delete-failed -> data deleted, login still there', () async {
     final outcome = await api(
-      handler: (_) async => http.Response('boom', 502),
+      handler: (_) async => http.Response(
+        '{"error":{"code":"auth-delete-failed","retryable":true}}',
+        502,
+      ),
     ).deleteAccount();
-    expect(outcome, isNull);
+
+    expect(outcome!.deleted, isTrue);
+    expect(outcome.authUserDeleted, isFalse);
   });
 
   test('network error -> null, never throws', () async {
