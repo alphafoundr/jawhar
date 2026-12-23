@@ -14,6 +14,11 @@ final class VerseMeaning {
   /// `surah:ayah`. A lookup key. Format it before showing it to a person.
   final String verseKey;
   final String translation;
+
+  /// The translator's numbered notes, "[1] ...", one to a line. The numbers
+  /// stand in [translation]. Null when the verse has none. They start again at
+  /// 1 for each verse of a key that covers two.
+  final String? notes;
   final String? briefTafsir;
 
   /// The occasions of revelation, empty when none is recorded.
@@ -26,6 +31,7 @@ final class VerseMeaning {
   const VerseMeaning({
     required this.verseKey,
     required this.translation,
+    this.notes,
     this.briefTafsir,
     this.occasions = const [],
     this.translationSource,

@@ -31,6 +31,31 @@ class TodayInputs {
 /// The language and transmission to show today's verses in.
 typedef ContentPreferences = ({String languageCode, Riwaya riwaya});
 
+/// What the provider holds for the person using the device: where their rows
+/// are, and what was read from them.
+///
+/// An action takes the one in use when it is asked for and keeps it to its
+/// end, so an action that is still waiting never touches the rows of whoever
+/// uses the device next.
+class _Held {
+  final HifzDatabaseService db;
+  final DailySessionStore store;
+  final SessionBuilder builder;
+
+  _Held(this.db, OutboxService outbox)
+    : store = DailySessionStore(db, outbox),
+      builder = SessionBuilder(db);
+
+  TodayInputs inputs = const TodayInputs();
+  Today? today;
+  DailySession? session;
+  DailySession? lastFinished;
+  Flashcard? currentCard;
+  Map<String, VerseMeaning> meanings = const {};
+  Map<String, VerseAudio> audio = const {};
+  FinishedToday finished = (records: const [], sessions: const []);
+}
+
 /// Drives Today and the four-step session.
 ///
 /// Every action is saved to SQLite before listeners hear of it, so the app
@@ -39,9 +64,6 @@ typedef ContentPreferences = ({String languageCode, Riwaya riwaya});
 class DailySessionProvider extends ChangeNotifier {
   static const Duration _clockSaveInterval = Duration(seconds: 15);
 
-  final HifzDatabaseService _db;
-  final DailySessionStore _store;
-  final SessionBuilder _builder;
   final String? Function() _uid;
   final LegacySessionMirror? _mirror;
   final VerseMeaningSource _meaningSource;
@@ -64,9 +86,7 @@ class DailySessionProvider extends ChangeNotifier {
     VoidCallback? onStarted,
     VoidCallback? onFinished,
     DateTime Function()? clock,
-  }) : _db = db,
-       _store = DailySessionStore(db, outbox),
-       _builder = SessionBuilder(db),
+  }) : _held = _Held(db, outbox),
        _preferences = preferences,
        _uid = uid ?? (() => null),
        _mirror = mirror,
@@ -76,14 +96,7 @@ class DailySessionProvider extends ChangeNotifier {
        _onFinished = onFinished,
        _clock = clock ?? DateTime.now;
 
-  TodayInputs _inputs = const TodayInputs();
-  Today? _today;
-  DailySession? _session;
-  DailySession? _lastFinished;
-  Flashcard? _currentCard;
-  Map<String, VerseMeaning> _meanings = const {};
-  Map<String, VerseAudio> _audio = const {};
-  FinishedToday _finished = (records: const [], sessions: const []);
+  final _Held _held;
 
   Future<void> _queue = Future.value();
   Future<void> _contentLoad = Future.value();
@@ -91,26 +104,28 @@ class DailySessionProvider extends ChangeNotifier {
   bool _disposed = false;
 
   /// Null until the first [load].
-  Today? get today => _today;
+  Today? get today => _held.today;
 
   /// The session in progress, or null.
-  DailySession? get session => _session;
+  DailySession? get session => _held.session;
 
   /// The session that just ended, for the done moment.
-  DailySession? get lastFinished => _lastFinished;
+  DailySession? get lastFinished => _held.lastFinished;
 
   /// The flashcard to show when the review is at one.
-  Flashcard? get currentCard => _currentCard;
+  Flashcard? get currentCard => _held.currentCard;
 
   /// Meanings of today's verses that are on the device. `session.meaning`
   /// says whether any are missing.
-  Map<String, VerseMeaning> get meanings => _meanings;
-  Map<String, VerseAudio> get audio => _audio;
+  Map<String, VerseMeaning> get meanings => _held.meanings;
+  Map<String, VerseAudio> get audio => _held.audio;
 
   /// True when the plan passed to [load] is for another day. The screen then
   /// asks the plan provider for today's.
-  bool get needsNewPlan {
-    final plan = _inputs.plan;
+  bool get needsNewPlan => _needsNewPlan(_held);
+
+  bool _needsNewPlan(_Held on) {
+    final plan = on.inputs.plan;
     return plan != null &&
         SessionEngine.localDate(plan.date) != SessionEngine.localDate(_clock());
   }
@@ -119,8 +134,9 @@ class DailySessionProvider extends ChangeNotifier {
   @visibleForTesting
   Future<void> get contentLoaded => _contentLoad;
 
-  Future<T> _run<T>(Future<T> Function() action) {
-    final result = _queue.then((_) => action());
+  Future<T> _run<T>(Future<T> Function(_Held on) action) {
+    final on = _held;
+    final result = _queue.then((_) => action(on));
     _queue = result.then<void>((_) {}, onError: (_) {});
     return result;
   }
@@ -129,56 +145,56 @@ class DailySessionProvider extends ChangeNotifier {
 
   /// Builds Today and picks up an unfinished session. Call it when the screen
   /// opens, when the app returns to the front, and when an input changes.
-  Future<void> load(TodayInputs inputs) => _run(() async {
-    _inputs = inputs;
+  Future<void> load(TodayInputs inputs) => _run((on) async {
+    on.inputs = inputs;
     final profileId = inputs.profileId;
-    final held = _session;
-    var active = profileId == null ? null : await _store.loadActive(profileId);
+    final held = on.session;
+    var active = profileId == null ? null : await on.store.loadActive(profileId);
     if (active != null) {
       // The one in memory keeps running. One from storage waits for a tap.
       active = active.id == held?.id ? held! : SessionEngine.restored(active);
       if (active.isComplete || SessionEngine.isExpired(active, _clock())) {
         // Work that was done counts, on the day it was done.
-        await _end(active);
+        await _end(on, active);
         active = null;
       }
     }
-    _session = active;
+    on.session = active;
     if (active == null) {
-      _meanings = const {};
-      _audio = const {};
+      on.meanings = const {};
+      on.audio = const {};
     } else if (active.id != held?.id) {
       _startContentLoad(active);
     }
-    await _loadFinished();
-    await _refresh();
+    await _loadFinished(on);
+    await _refresh(on);
   });
 
-  Future<void> _loadFinished() async {
-    final profileId = _inputs.profileId;
-    _finished = profileId == null
+  Future<void> _loadFinished(_Held on) async {
+    final profileId = on.inputs.profileId;
+    on.finished = profileId == null
         ? (records: const [], sessions: const [])
-        : await _store.finishedOn(profileId, _clock());
+        : await on.store.finishedOn(profileId, _clock());
   }
 
-  Future<void> _refresh() async {
-    final item = _session?.currentReviewItem;
-    _currentCard =
-        _session?.currentStep == SessionStep.review && item is CardReview
-        ? await _db.getFlashcard(item.cardId)
+  Future<void> _refresh(_Held on) async {
+    final item = on.session?.currentReviewItem;
+    on.currentCard =
+        on.session?.currentStep == SessionStep.review && item is CardReview
+        ? await on.db.getFlashcard(item.cardId)
         : null;
-    _publish();
+    _publish(on);
   }
 
-  void _publish() {
-    final werd = _inputs.werd;
-    _today = Today.build(
+  void _publish(_Held on) {
+    final werd = on.inputs.werd;
+    on.today = Today.build(
       now: _clock(),
-      plan: needsNewPlan ? null : _inputs.plan,
-      isRestDay: _inputs.isRestDay,
-      active: _session,
-      finished: _finished.records,
-      finishedSessions: _finished.sessions,
+      plan: _needsNewPlan(on) ? null : on.inputs.plan,
+      isRestDay: on.inputs.isRestDay,
+      active: on.session,
+      finished: on.finished.records,
+      finishedSessions: on.finished.sessions,
       werd: werd == null || !werd.isEnabled
           ? null
           : WerdSettings(
@@ -187,7 +203,7 @@ class DailySessionProvider extends ChangeNotifier {
               pagesRead: werd.pagesReadToday,
               countedOn: werd.lastResetDate,
             ),
-      lastReadPage: _inputs.lastReadPage,
+      lastReadPage: on.inputs.lastReadPage,
     );
     _syncClockTimer();
     notifyListeners();
@@ -197,21 +213,21 @@ class DailySessionProvider extends ChangeNotifier {
 
   /// Starts today's session, or continues the unfinished one. Does nothing
   /// without a plan for today, or when that plan is already completed.
-  Future<void> start() => _run(() async {
-    final held = _session;
+  Future<void> start() => _run((on) async {
+    final held = on.session;
     if (held != null) {
-      await _save(SessionEngine.resume(held, _clock()));
+      await _save(on, SessionEngine.resume(held, _clock()));
       return;
     }
-    final plan = _inputs.plan;
-    if (plan == null || needsNewPlan) return;
+    final plan = on.inputs.plan;
+    if (plan == null || _needsNewPlan(on)) return;
     // The stored plan decides: the one passed in may be older than the last
     // session, and a regenerated plan keeps its id.
-    if (await _store.isPlanCompleted(plan.id)) return;
-    final session = await _builder.build(plan, now: _clock());
-    _lastFinished = null;
+    if (await on.store.isPlanCompleted(plan.id)) return;
+    final session = await on.builder.build(plan, now: _clock());
+    on.lastFinished = null;
     _startContentLoad(session);
-    await _save(session);
+    await _save(on, session);
     _onStarted?.call();
   });
 
@@ -228,12 +244,12 @@ class DailySessionProvider extends ChangeNotifier {
       _change((s, now) => SessionEngine.rateRecitation(s, rating, now));
 
   /// Changes the last verse of today, as a position on the page.
-  Future<void> setLastVerse(int position) => _run(() async {
-    final before = _session;
+  Future<void> setLastVerse(int position) => _run((on) async {
+    final before = on.session;
     if (before == null) return;
     final after = SessionEngine.setLastVerse(before, position, _clock());
     if (after.passage.last > before.passage.last) _startContentLoad(after);
-    await _save(after);
+    await _save(on, after);
   });
 
   Future<void> completeStep(SessionStep step) =>
@@ -245,8 +261,8 @@ class DailySessionProvider extends ChangeNotifier {
       _change((s, now) => SessionEngine.ratePage(s, rating, now));
   Future<void> skipReviewItem() => _change(SessionEngine.skipReviewItem);
 
-  Future<void> rateCard(FlashcardRating rating) => _run(() async {
-    final before = _session;
+  Future<void> rateCard(FlashcardRating rating) => _run((on) async {
+    final before = on.session;
     final item = before?.currentReviewItem;
     if (before == null ||
         before.currentStep != SessionStep.review ||
@@ -254,21 +270,21 @@ class DailySessionProvider extends ChangeNotifier {
       return;
     }
     final now = _clock();
-    final card = await _db.getFlashcard(item.cardId);
+    final card = await on.db.getFlashcard(item.cardId);
     if (card == null) {
       // Deleted since the session started.
-      await _save(SessionEngine.skipReviewItem(before, now));
+      await _save(on, SessionEngine.skipReviewItem(before, now));
       return;
     }
     final next = SessionEngine.rateCard(before, rating, now);
     final uid = _uid();
-    final saved = await _store.rateCard(next, card, rating, now: now, uid: uid);
+    final saved = await on.store.rateCard(next, card, rating, now: now, uid: uid);
     _mirror?.review(uid, saved.card, saved.review);
-    await _saved(next);
+    await _saved(on, next);
   });
 
-  Future<void> answerSimilarVerses(MutashabihatStatus result) => _run(() async {
-    final before = _session;
+  Future<void> answerSimilarVerses(MutashabihatStatus result) => _run((on) async {
+    final before = on.session;
     final item = before?.currentReviewItem;
     if (before == null ||
         before.currentStep != SessionStep.review ||
@@ -276,8 +292,8 @@ class DailySessionProvider extends ChangeNotifier {
       return;
     }
     final next = SessionEngine.answerSimilarVerses(before, result, _clock());
-    await _store.answerSimilarVerses(next, item.groupId, result);
-    await _saved(next);
+    await on.store.answerSimilarVerses(next, item.groupId, result);
+    await _saved(on, next);
   });
 
   /// Ends the session now. The steps left are recorded as skipped.
@@ -294,48 +310,48 @@ class DailySessionProvider extends ChangeNotifier {
 
   Future<void> _change(
     DailySession Function(DailySession s, DateTime now) rule,
-  ) => _run(() async {
-    final before = _session;
+  ) => _run((on) async {
+    final before = on.session;
     if (before == null) return;
     final after = rule(before, _clock());
-    if (!identical(after, before)) await _save(after);
+    if (!identical(after, before)) await _save(on, after);
   });
 
-  Future<void> _save(DailySession next) async {
-    await _store.save(next);
-    await _saved(next);
+  Future<void> _save(_Held on, DailySession next) async {
+    await on.store.save(next);
+    await _saved(on, next);
   }
 
   /// Goes on from a state that is already stored.
-  Future<void> _saved(DailySession next) async {
+  Future<void> _saved(_Held on, DailySession next) async {
     if (next.isComplete) {
-      await _end(next);
-      _session = null;
-      await _loadFinished();
+      await _end(on, next);
+      on.session = null;
+      await _loadFinished(on);
     } else {
-      _session = next;
+      on.session = next;
     }
-    await _refresh();
+    await _refresh(on);
   }
 
-  Future<void> _end(DailySession session) async {
+  Future<void> _end(_Held on, DailySession session) async {
     if (!SessionOutcome.hasWork(session)) {
-      await _store.close(session);
+      await on.store.close(session);
       return;
     }
     final uid = _uid();
-    final done = await _store.record(session, uid: uid);
+    final done = await on.store.record(session, uid: uid);
     _mirror?.session(uid, done);
-    _lastFinished = session;
+    on.lastFinished = session;
     _onFinished?.call();
-    final plan = _inputs.plan;
+    final plan = on.inputs.plan;
     if (plan?.id == session.plan.id) {
-      _inputs = TodayInputs(
-        profileId: _inputs.profileId,
+      on.inputs = TodayInputs(
+        profileId: on.inputs.profileId,
         plan: plan!.copyWith(isCompleted: true),
-        isRestDay: _inputs.isRestDay,
-        werd: _inputs.werd,
-        lastReadPage: _inputs.lastReadPage,
+        isRestDay: on.inputs.isRestDay,
+        werd: on.inputs.werd,
+        lastReadPage: on.inputs.lastReadPage,
       );
     }
   }
@@ -365,19 +381,19 @@ class DailySessionProvider extends ChangeNotifier {
     } catch (e) {
       AppLogger.warn('Session', 'Audio lookup failed: $e');
     }
-    await _run(() async {
-      final current = _session;
+    await _run((on) async {
+      final current = on.session;
       if (current == null || current.id != sessionId) return;
-      _meanings = meanings;
-      _audio = audio;
-      await _save(SessionEngine.meaningLoaded(current, meanings.keys.toSet()));
+      on.meanings = meanings;
+      on.audio = audio;
+      await _save(on, SessionEngine.meaningLoaded(current, meanings.keys.toSet()));
     });
   }
 
   // ── Clock ──
 
   void _syncClockTimer() {
-    final running = !_disposed && _session != null && !_session!.isPaused;
+    final running = !_disposed && !(_held.session?.isPaused ?? true);
     if (!running) {
       _clockTimer?.cancel();
       _clockTimer = null;
