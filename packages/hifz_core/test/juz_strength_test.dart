@@ -20,12 +20,12 @@ PageProgress _page(
   memorizedAt: memorizedAt,
 );
 
-PageReview _review(
+PastReview _review(
   SelfAssessment rating,
   int daysAgo, {
   int page = 600,
   SessionPhase phase = SessionPhase.sabqi,
-}) => PageReview(
+}) => PastReview(
   pageNumber: page,
   reviewedAtUtc: _daysAgo(daysAgo),
   rating: rating,
@@ -34,7 +34,7 @@ PageReview _review(
 
 JuzProgress _juz30(
   List<PageProgress> pages,
-  List<PageReview> reviews, {
+  List<PastReview> reviews, {
   DateTime? now,
   int tzOffsetMinutes = 0,
 }) => JuzStrengthDerivation.derive(
@@ -73,7 +73,7 @@ void main() {
   });
 
   group('one memorised page, by its reviews (oldest first)', () {
-    final cases = <String, (List<PageReview>, JuzStrength)>{
+    final cases = <String, (List<PastReview>, JuzStrength)>{
       'one strong': ([_review(strong, 1)], JuzStrength.solid),
       'one okay is not enough': ([_review(okay, 1)], JuzStrength.due),
       'two okays': ([_review(okay, 3), _review(okay, 1)], JuzStrength.solid),
@@ -177,7 +177,7 @@ void main() {
 
   test('days follow the local calendar', () {
     // 23:30 on 12 December in UTC+3, which is 20:30 UTC.
-    final review = PageReview(
+    final review = PastReview(
       pageNumber: 600,
       reviewedAtUtc: DateTime.utc(2026, 12, 12, 20, 30),
       rating: strong,
@@ -195,7 +195,7 @@ void main() {
 
   group('reading reviews from what the app stores', () {
     test('a session gives its rated phases; a skipped one gives nothing', () {
-      final reviews = PageReview.fromSession(
+      final reviews = PastReview.fromSession(
         SessionRecord(
           id: 's1',
           profileId: 'p1',
@@ -248,7 +248,7 @@ void main() {
         recordedAtUtc: _now,
       );
       List<int> pages(List<int> covered) => [
-        for (final r in PageReview.fromFact(fact(covered))) r.pageNumber,
+        for (final r in PastReview.fromFact(fact(covered))) r.pageNumber,
       ];
       expect(pages([583, 584]), [583, 584, 590]);
       expect(pages(const []), [582, 590]);
@@ -265,8 +265,8 @@ void main() {
         answerData: const {},
         dueDate: _now,
       );
-      PageReview? read(Flashcard c) =>
-          PageReview.fromFailedCard(c, pageOfVerse: (_) => 600);
+      PastReview? read(Flashcard c) =>
+          PastReview.fromFailedCard(c, pageOfVerse: (_) => 600);
       Flashcard answer(Flashcard c, FlashcardRating rating) =>
           SrsEngine.processReview(
             c,

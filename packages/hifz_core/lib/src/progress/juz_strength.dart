@@ -59,7 +59,7 @@ enum PageStrength { notMemorised, learning, solid, slipping, due }
 enum JuzStrength { notMemorised, solid, slipping, due }
 
 /// One rated review of one page.
-final class PageReview {
+final class PastReview {
   final int pageNumber;
   final DateTime reviewedAtUtc;
   final SelfAssessment rating;
@@ -68,7 +68,7 @@ final class PageReview {
   /// failed card.
   final SessionPhase phase;
 
-  const PageReview({
+  const PastReview({
     required this.pageNumber,
     required this.reviewedAtUtc,
     required this.rating,
@@ -79,7 +79,7 @@ final class PageReview {
   ///
   /// A [SessionRecord] keeps only the planned sabaq page. Use [fromFact] when
   /// the fact is at hand, because it holds the pages actually covered.
-  static List<PageReview> fromSession(SessionRecord session) => [
+  static List<PastReview> fromSession(SessionRecord session) => [
     if (session.sabaqCompleted && session.sabaqPage != null)
       ..._rated(
         [session.sabaqPage!],
@@ -105,7 +105,7 @@ final class PageReview {
 
   /// Rated reviews in a session fact, with the same fallback as
   /// `ProgressDerivation`: no reported coverage means the planned page.
-  static List<PageReview> fromFact(SessionFact fact) => [
+  static List<PastReview> fromFact(SessionFact fact) => [
     if (fact.sabaq.completed)
       ..._rated(
         fact.actualPagesCovered.isNotEmpty
@@ -138,7 +138,7 @@ final class PageReview {
   /// never leaves it below 1.5 after a good one, so the card alone tells.
   /// [pageOfVerse] maps a `surah:ayah` key to its mushaf page. It may return
   /// null for a key it does not know.
-  static PageReview? fromFailedCard(
+  static PastReview? fromFailedCard(
     Flashcard card, {
     required int? Function(String verseKey) pageOfVerse,
   }) {
@@ -149,7 +149,7 @@ final class PageReview {
     if (card.verseKey.isEmpty) return null; // identity has not synced yet
     final page = pageOfVerse(card.verseKey);
     if (page == null) return null;
-    return PageReview(
+    return PastReview(
       pageNumber: page,
       reviewedAtUtc: reviewedAt.toUtc(),
       rating: SelfAssessment.needsWork,
@@ -157,7 +157,7 @@ final class PageReview {
     );
   }
 
-  static Iterable<PageReview> _rated(
+  static Iterable<PastReview> _rated(
     List<int> pages,
     DateTime at,
     SelfAssessment? rating,
@@ -165,7 +165,7 @@ final class PageReview {
   ) => rating == null
       ? const []
       : pages.map(
-          (page) => PageReview(
+          (page) => PastReview(
             pageNumber: page,
             reviewedAtUtc: at.toUtc(),
             rating: rating,
@@ -222,12 +222,12 @@ final class JuzStrengthDerivation {
   /// any order. [tzOffsetMinutes] is the person's current UTC offset.
   static List<JuzProgress> derive({
     required Map<int, PageProgress> progress,
-    required Iterable<PageReview> reviews,
+    required Iterable<PastReview> reviews,
     required DateTime nowUtc,
     required int tzOffsetMinutes,
   }) {
     final now = nowUtc.toUtc();
-    final byPage = <int, List<PageReview>>{};
+    final byPage = <int, List<PastReview>>{};
     for (final review in reviews) {
       byPage.putIfAbsent(review.pageNumber, () => []).add(review);
     }
@@ -241,7 +241,7 @@ final class JuzStrengthDerivation {
   static JuzProgress _juz(
     int juz,
     Map<int, PageProgress> progress,
-    Map<int, List<PageReview>> reviews,
+    Map<int, List<PastReview>> reviews,
     DateTime now,
     int tzOffsetMinutes,
   ) {
@@ -289,7 +289,7 @@ final class JuzStrengthDerivation {
 
   static (PageStrength, DateTime? dueOn) _page(
     PageProgress? progress,
-    List<PageReview> reviews,
+    List<PastReview> reviews,
     DateTime now,
     int tzOffsetMinutes,
   ) {
@@ -345,18 +345,18 @@ final class JuzStrengthDerivation {
   }
 
   /// The page's usable reviews, oldest first, worst last on equal instants.
-  static List<PageReview> _history({
-    required List<PageReview> reviews,
+  static List<PastReview> _history({
+    required List<PastReview> reviews,
     required DateTime? strongManzilAt,
     required DateTime now,
   }) {
-    DateTime instant(PageReview r) =>
+    DateTime instant(PastReview r) =>
         r.reviewedAtUtc.isAfter(now) ? now : r.reviewedAtUtc;
 
     return [
         ...reviews,
         if (strongManzilAt != null)
-          PageReview(
+          PastReview(
             pageNumber: 0, // the page is known; only date and rating are read
             reviewedAtUtc: strongManzilAt.toUtc(),
             rating: SelfAssessment.strong,
