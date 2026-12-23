@@ -17,6 +17,7 @@ import 'package:jawhar/services/cloud_sync_service.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
 import 'package:jawhar/services/card_generation_service.dart';
 import 'package:jawhar/services/outbox_service.dart';
+import 'package:jawhar/services/usage_counts_service.dart';
 import 'package:jawhar/services/write_path_store.dart';
 import 'package:jawhar/utils/app_logger.dart';
 import 'package:jawhar/utils/id_generator.dart';
@@ -29,6 +30,7 @@ class SessionProvider extends ChangeNotifier {
   final CloudSyncService _sync;
   final OutboxService? _outbox;
   final WritePathStore? _writePathStore;
+  final UsageCountsService? _usageCounts;
 
   DailyPlan? _plan;
   SessionPhase _currentPhase = SessionPhase.sabaq;
@@ -76,8 +78,10 @@ class SessionProvider extends ChangeNotifier {
     this._sync, {
     OutboxService? outbox,
     WritePathStore? writePathStore,
+    UsageCountsService? usageCounts,
   }) : _outbox = outbox,
-       _writePathStore = writePathStore;
+       _writePathStore = writePathStore,
+       _usageCounts = usageCounts;
 
   bool _disposed = false;
 
@@ -245,6 +249,7 @@ class SessionProvider extends ChangeNotifier {
     _currentStepIndex = 0;
     _stepRepCount = 0;
 
+    _usageCounts?.sessionStarted();
     notifyListeners();
   }
 
@@ -510,6 +515,7 @@ class SessionProvider extends ChangeNotifier {
     } else {
       await _db.saveSessionRecord(record);
     }
+    _usageCounts?.sessionFinished();
 
     // ── Save page progress with status promotion ──
     // Sabaq pages → learning (new memorization)

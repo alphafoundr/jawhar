@@ -24,6 +24,12 @@ const bool kUseApiV1Ai = bool.fromEnvironment(
   defaultValue: true,
 );
 
+/// Whether this build records usage counts
+/// (`lib/services/usage_counts_service.dart`). Default OFF: turning it on is
+/// Khalid's decision, and the server has its own switch
+/// (`USAGE_COUNTS_ENABLED`). Steps in `docs/privacy/usage-counts.md`.
+const bool kUsageCounts = bool.fromEnvironment('USAGE_COUNTS');
+
 /// Base URL of the jawhar-api Cloud Run service, without a trailing slash
 /// and without the `/v1` suffix (e.g. `https://jawhar-api-xyz.a.run.app`).
 const String kJawharApiBaseUrl = String.fromEnvironment(
