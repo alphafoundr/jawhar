@@ -10,9 +10,7 @@ List<PageVerse> versesOfPage(int page) => [
 ];
 
 // U+06D2 is how the Warsh mushaf writes a final yeh.
-final RegExp _arabicLetter = RegExp(
-  '[\u0621-\u063A\u0641-\u064A\u0671\u06D2]',
-);
+final RegExp _arabicLetter = RegExp('[\u0621-\u063A\u0641-\u064A\u0671\u06D2]');
 final RegExp _space = RegExp(r'\s+');
 
 PageVerse _pageVerse(String key) {
