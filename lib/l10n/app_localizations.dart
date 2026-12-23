@@ -2651,7 +2651,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileDeleteAccountDialogDesc.
   ///
   /// In en, this message translates to:
-  /// **'This will permanently delete your cloud data and Google account link. Your local data will remain on this device.'**
+  /// **'This permanently deletes your Jawhar account and everything it keeps in the cloud: your profile, page progress, sessions, plans, flashcards, active days, bookmarks and settings. Your Google or Apple account is not affected. The data on this device stays unless you choose to erase it.'**
   String get profileDeleteAccountDialogDesc;
 
   /// No description provided for @profileSignInGoogle.
@@ -4939,6 +4939,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get retry;
+
+  /// No description provided for @appleSignInNotFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple did not finish the sign-in. Try again, use Google, or continue without an account.'**
+  String get appleSignInNotFinished;
+
+  /// No description provided for @accountEraseDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Also erase my data on this device'**
+  String get accountEraseDevice;
+
+  /// No description provided for @accountNotDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account was not deleted. Check your connection and try again.'**
+  String get accountNotDeleted;
+
+  /// No description provided for @accountLoginRemains.
+  ///
+  /// In en, this message translates to:
+  /// **'Your cloud data is deleted, but your login is not. Sign in and delete the account again to finish.'**
+  String get accountLoginRemains;
+
+  /// No description provided for @accountDeviceNotErased.
+  ///
+  /// In en, this message translates to:
+  /// **'The data on this device could not be erased.'**
+  String get accountDeviceNotErased;
+
+  /// No description provided for @starterProfileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend'**
+  String get starterProfileName;
 }
 
 class _AppLocalizationsDelegate

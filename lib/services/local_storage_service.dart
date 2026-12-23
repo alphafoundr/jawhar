@@ -32,6 +32,7 @@ class LocalStorageService {
     if (verseKey != null) _prefs.setString(_keyLastVerseKey, verseKey);
     _prefs.setInt(_keyLastTimestamp, DateTime.now().millisecondsSinceEpoch);
     _prefs.setBool(_keyHasReadingHistory, true);
+    _prefs.remove('last_read_date_estimated');
   }
 
   /// Returns the last read position, or null if none saved.
@@ -173,6 +174,49 @@ class LocalStorageService {
       _prefs.setString(_keyBookmarkCollections, json);
 
   String? getCollections() => _prefs.getString(_keyBookmarkCollections);
+
+  // ── Starter profile ──
+
+  /// The starter profile exactly as the first open generated it, or null when
+  /// the person chose something in it.
+  String? get generatedStarter => _prefs.getString('starter_profile');
+
+  Future<void> saveGeneratedStarter(String json) =>
+      _prefs.setString('starter_profile', json);
+
+  // ── Erase ──
+
+  /// How the app looks and behaves on this device. [eraseUserData] keeps
+  /// these and removes every other key, so a new key that holds something
+  /// about the person is erased without a change here.
+  static const _deviceSettings = {
+    'app_locale',
+    'app_theme',
+    'audio_offset_ms',
+    'sync.datasetEpoch',
+    'sync.minSupportedBuild',
+    _keyRewaya,
+    _keyOnboardingComplete,
+    _keyReadingMode,
+    _keyCenterLock,
+    _keyAutoScrollSpeed,
+    _keySessionGuidedMode,
+  };
+  static const _deviceSettingPrefixes = [
+    'default_reciter_',
+    'notif_',
+    'spotlight_',
+  ];
+
+  /// Removes what the person did or saved on this device: reading position,
+  /// bookmarks, werd and sync markers.
+  Future<void> eraseUserData() async {
+    for (final key in _prefs.getKeys().toList()) {
+      if (_deviceSettings.contains(key)) continue;
+      if (_deviceSettingPrefixes.any(key.startsWith)) continue;
+      await _prefs.remove(key);
+    }
+  }
 }
 
 /// Simple data class for last read position.
