@@ -7,17 +7,21 @@ import 'package:test/test.dart';
 
 import 'support/test_app.dart';
 
-const vercelOrigin = 'https://website-lilac-phi-50.vercel.app';
+const allowedOrigin = 'http://localhost:51737';
 
 void main() {
   group('CorsPolicy', () {
     final policy = CorsPolicy(kDefaultCorsAllowedOrigins);
 
-    test('allows the default Vercel origin exactly', () {
-      expect(policy.isAllowed(vercelOrigin), isTrue);
-      // Origins are scheme-sensitive; http != https.
+    test('an exact entry is scheme-sensitive', () {
+      final exact = CorsPolicy(const ['https://app.example']);
+      expect(exact.isAllowed('https://app.example'), isTrue);
+      expect(exact.isAllowed('http://app.example'), isFalse);
+    });
+
+    test('the default list no longer trusts the retired Vercel address', () {
       expect(
-        policy.isAllowed('http://website-lilac-phi-50.vercel.app'),
+        policy.isAllowed('https://website-lilac-phi-50.vercel.app'),
         isFalse,
       );
     });
@@ -49,7 +53,6 @@ void main() {
       );
       final custom = CorsPolicy(config.corsAllowedOrigins);
       expect(custom.isAllowed('https://staging.example'), isTrue);
-      expect(custom.isAllowed(vercelOrigin), isFalse);
       expect(custom.isAllowed('http://localhost:3000'), isFalse);
 
       // Unset/empty env keeps the default allow-list.
@@ -78,9 +81,9 @@ void main() {
     test('preflight from an allowed origin succeeds WITHOUT a token',
         () async {
       final response = await handler(preflight('/v1/me/plan',
-          origin: vercelOrigin)); // no Authorization header anywhere
+          origin: allowedOrigin)); // no Authorization header anywhere
       expect(response.statusCode, 204);
-      expect(response.headers['access-control-allow-origin'], vercelOrigin);
+      expect(response.headers['access-control-allow-origin'], allowedOrigin);
       expect(
         response.headers['access-control-allow-methods'],
         'GET, POST, PUT, DELETE',
@@ -129,11 +132,11 @@ void main() {
         Uri.parse('http://localhost/v1/me/whoami'),
         headers: {
           'authorization': 'Bearer $testToken',
-          'origin': vercelOrigin,
+          'origin': allowedOrigin,
         },
       ));
       expect(response.statusCode, 200);
-      expect(response.headers['access-control-allow-origin'], vercelOrigin);
+      expect(response.headers['access-control-allow-origin'], allowedOrigin);
       expect(response.headers['vary'], 'Origin');
     });
 
@@ -142,10 +145,10 @@ void main() {
       final response = await handler(Request(
         'GET',
         Uri.parse('http://localhost/v1/me/whoami'),
-        headers: {'origin': vercelOrigin}, // no token
+        headers: {'origin': allowedOrigin}, // no token
       ));
       expect(response.statusCode, 401);
-      expect(response.headers['access-control-allow-origin'], vercelOrigin);
+      expect(response.headers['access-control-allow-origin'], allowedOrigin);
     });
 
     test('responses to disallowed or absent origins get no CORS headers',
@@ -176,12 +179,12 @@ void main() {
       final response = await handler(Request(
         'OPTIONS',
         Uri.parse('http://localhost/v1/me/plan'),
-        headers: {'origin': vercelOrigin},
+        headers: {'origin': allowedOrigin},
       ));
       // Falls through to the router (404 here) instead of being answered
       // as a preflight — but still gets the allow-origin echo.
       expect(response.statusCode, isNot(204));
-      expect(response.headers['access-control-allow-origin'], vercelOrigin);
+      expect(response.headers['access-control-allow-origin'], allowedOrigin);
     });
   });
 }
