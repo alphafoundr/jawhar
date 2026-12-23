@@ -13,12 +13,12 @@ const String kDefaultProjectId = 'quran-app-e5e86';
 /// Same default the client compiled in (`quran_auth_service.dart`).
 const String kDefaultQuranAuthUrl = 'https://oauth2.quran.foundation/oauth2/token';
 
-/// Default CORS allow-list when CORS_ALLOWED_ORIGINS is not set: the
-/// production web app (Vercel) plus local Flutter-web dev servers, which
-/// bind a RANDOM localhost port per `flutter run` (hence the `:*` port
-/// wildcard — see [Config.corsAllowedOrigins] for the entry syntax).
+/// Default CORS allow-list when CORS_ALLOWED_ORIGINS is not set: local
+/// Flutter-web dev servers, which bind a RANDOM localhost port per
+/// `flutter run` (hence the `:*` port wildcard — see
+/// [Config.corsAllowedOrigins] for the entry syntax). A deployed web app
+/// adds its own origin.
 const List<String> kDefaultCorsAllowedOrigins = [
-  'https://website-lilac-phi-50.vercel.app',
   'http://localhost:*',
   'http://127.0.0.1:*',
 ];

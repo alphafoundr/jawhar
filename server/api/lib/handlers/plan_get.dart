@@ -171,11 +171,16 @@ Handler planGetHandler({
         )[profile.id]?.juz ??
         const <int>[];
 
+    final instant = now();
     final plan = PlanGenerator.generate(
       profile: profile,
       progress: progress,
       rotationJuz: rotationJuz,
-      now: day,
+      // The real instant, as the app passes it. Midnight would hide a page
+      // reviewed since then as future-dated. A day still ahead starts at its
+      // own midnight.
+      now: instant.isAfter(day) ? instant : day,
+      localToday: day,
     );
     // `day` as the recipe clock keeps recipe ids deterministic per
     // (plan, date) — identical across replays and racing instances.

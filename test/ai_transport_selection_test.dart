@@ -185,34 +185,35 @@ void main() {
       expect(result['plan'], 'from-callable');
     });
 
-    test('flag on + no ID token → API skipped, callable used', () async {
-      var apiCalls = 0;
-      var callableCalls = 0;
-      final service = AIPlanService(
-        useApiV1Ai: true,
-        apiBaseUrl: 'https://api.example.com',
-        httpClient: MockClient((request) async {
-          apiCalls++;
-          return http.Response('{}', 200);
-        }),
-        idTokenProvider: () async => null,
-        callableInvoker: (payload) async {
-          callableCalls++;
-          return {'plan': 'from-callable'};
-        },
-      );
+    for (final useApi in [false, true]) {
+      test('signed out → nothing leaves the device (API flag $useApi)', () async {
+        var calls = 0;
+        final service = AIPlanService(
+          useApiV1Ai: useApi,
+          apiBaseUrl: 'https://api.example.com',
+          httpClient: MockClient((request) async {
+            calls++;
+            return http.Response('{}', 200);
+          }),
+          idTokenProvider: () async => null,
+          callableInvoker: (payload) async {
+            calls++;
+            return {'plan': 'from-callable'};
+          },
+        );
 
-      final result = await service.generatePlan(
-        profile: _profile(),
-        progressSnapshot: const {},
-        recentSessions: const [],
-        systemPromptOverride: 'prompt',
-      );
-
-      expect(apiCalls, 0);
-      expect(callableCalls, 1);
-      expect(result['plan'], 'from-callable');
-    });
+        await expectLater(
+          service.generatePlan(
+            profile: _profile(),
+            progressSnapshot: const {},
+            recentSessions: const [],
+            systemPromptOverride: 'prompt',
+          ),
+          throwsA(isA<AIPlanException>()),
+        );
+        expect(calls, 0);
+      });
+    }
 
     test('flag on + non-JSON API body → falls back to callable', () async {
       var callableCalls = 0;
@@ -414,5 +415,33 @@ void main() {
 
       expect(suggestions, isEmpty);
     });
+
+    for (final useApi in [false, true]) {
+      test('signed out → nothing leaves the device (API flag $useApi)', () async {
+        var calls = 0;
+        final service = AICalibrationService(
+          useApiV1Ai: useApi,
+          apiBaseUrl: 'https://api.example.com',
+          httpClient: MockClient((request) async {
+            calls++;
+            return http.Response('{}', 200);
+          }),
+          idTokenProvider: () async => null,
+          callableInvoker: (payload) async {
+            calls++;
+            return {'suggestions': <Object?>[]};
+          },
+        );
+
+        final suggestions = await service.generateCalibration(
+          profile: _profile(),
+          currentWeek: _week(),
+          totalSessionCount: 7,
+        );
+
+        expect(suggestions, isEmpty);
+        expect(calls, 0);
+      });
+    }
   });
 }

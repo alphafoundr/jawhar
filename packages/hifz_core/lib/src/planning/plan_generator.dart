@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../models/hifz_models.dart';
 import '../models/session_recipe_models.dart';
 import '../quran_meta/quran_meta.dart';
@@ -27,10 +29,9 @@ class PlanGenerator {
   /// so its date components ARE the local day and its epoch IS the true
   /// instant — one value serves both. A server folding facts on a UTC host
   /// has no such DateTime: it passes the fact's `recordedAtUtc` as [now]
-  /// (exact instant comparisons for the sabqi window and future-date
-  /// guard) and the fact's client-local `date` here (plan id/date and
-  /// manzil rotation day). When null, the historical behavior is
-  /// byte-identical: the day is taken from [now]'s own components.
+  /// (exact instant comparisons for the sabqi window and future-date guard) and the
+  /// fact's client-local `date` here (plan id/date and manzil turn). When
+  /// null, the day is taken from [now]'s own components.
   static DailyPlan generate({
     required MemoryProfile profile,
     required Map<int, PageProgress> progress,
@@ -60,8 +61,15 @@ class PlanGenerator {
     // Generate sabqi (recent review) — only pages we've actually studied
     final sabqiPages = _getSabqiPages(progress, params, localNow);
 
-    // Generate manzil (long-term review) — only if user has memorized juz
-    final manzilData = _getManzilAssignment(rotationJuz, params, today);
+    // Generate manzil (long-term review) — only pages held in memory
+    final manzilData = _getManzilAssignment(
+      profile,
+      progress,
+      sabaqAssignment.page,
+      rotationJuz,
+      params,
+      today,
+    );
 
     // For brand new users: if there's nothing to review, skip those phases
     final hasReviewContent = sabqiPages.isNotEmpty;
@@ -230,67 +238,156 @@ class PlanGenerator {
     );
   }
 
-  /// Get pages that need sabqi (recent review).
-  /// These are pages marked as "learning" in the last 7-10 days.
+  /// Get pages that need sabqi (recent review): pages still marked as
+  /// learning.
+  ///
+  /// The newest pages are the easiest to forget, so they keep at least half
+  /// of the places, rounded up. Overdue pages, last reviewed before the sabqi
+  /// window, fill the rest, longest unreviewed first. They have to return
+  /// here, because manzil takes no learning page. A group that is short
+  /// leaves its places to the other.
   static List<int> _getSabqiPages(
     Map<int, PageProgress> progress,
     _FrameworkParams params,
     DateTime now,
   ) {
     final cutoff = now.subtract(Duration(days: params.sabqiDaysBack));
+    final recent = <int>[];
+    final overdue = <int>[];
+    for (final p in progress.values) {
+      if (p.status != PageStatus.learning) continue;
+      final last = p.lastReviewedAt;
+      // A future date is clock skew or multi-device sync. The page returns
+      // when that date has passed.
+      if (last != null && last.isAfter(now)) continue;
+      (last != null && last.isAfter(cutoff) ? recent : overdue).add(
+        p.pageNumber,
+      );
+    }
+    final oldestFirst = _longestUnreviewedFirst(progress);
+    recent.sort((a, b) => oldestFirst(b, a));
+    overdue.sort(oldestFirst);
 
-    final candidates =
-        progress.values
-            .where(
-              (p) =>
-                  p.status == PageStatus.learning &&
-                  p.lastReviewedAt != null &&
-                  p.lastReviewedAt!.isAfter(cutoff) &&
-                  // Exclude future-dated progress (clock skew / multi-device sync).
-                  !p.lastReviewedAt!.isAfter(now),
-            )
-            .toList()
-          ..sort(
-            (a, b) =>
-                (a.lastReviewedAt ?? now).compareTo(b.lastReviewedAt ?? now),
-          );
-
-    return candidates
-        .take(params.sabqiMaxPages)
-        .map((p) => p.pageNumber)
-        .toList();
+    final places = params.sabqiMaxPages;
+    final forRecent = math.max((places / 2).ceil(), places - overdue.length);
+    final chosen = recent.take(forRecent).toList();
+    chosen.addAll(overdue.take(places - chosen.length));
+    return chosen..sort(oldestFirst);
   }
 
-  /// Get manzil assignment from the rotation. [localToday] is the user-local
-  /// calendar day as a naive midnight (already resolved by [generate]).
+  /// Orders page numbers by last review, never reviewed first. The page number
+  /// breaks ties, so the app and the server agree.
+  static int Function(int, int) _longestUnreviewedFirst(
+    Map<int, PageProgress> progress,
+  ) => (a, b) {
+    final lastA = progress[a]?.lastReviewedAt;
+    final lastB = progress[b]?.lastReviewedAt;
+    if (lastA != null && lastB != null) {
+      final byDate = lastA.compareTo(lastB);
+      if (byDate != 0) return byDate;
+    } else if (lastA != null || lastB != null) {
+      return lastA == null ? -1 : 1;
+    }
+    return a.compareTo(b);
+  };
+
+  /// Get the manzil (long-term review) assignment. [localToday] is the
+  /// user-local calendar day as a naive midnight (already resolved by
+  /// [generate]).
+  ///
+  /// The juz that take turns are the stored rotation, then every other juz
+  /// with a page in long-term memory. They take turns by active day. Within a
+  /// juz the pages reviewed longest ago come first, so each page returns
+  /// however the list changes or days are missed.
   static _ManzilData _getManzilAssignment(
+    MemoryProfile profile,
+    Map<int, PageProgress> progress,
+    int sabaqPage,
     List<int> rotationJuz,
     _FrameworkParams params,
     DateTime localToday,
   ) {
-    if (rotationJuz.isEmpty) {
+    final turns = [
+      for (final juz in {
+        ...rotationJuz,
+        for (var juz = 1; juz <= QuranMeta.totalJuz; juz++) juz,
+      })
+        (
+          juz: juz,
+          pages: _longTermPages(
+            juz,
+            progress,
+            sabaqPage,
+            isDeclaredKnown: rotationJuz.contains(juz),
+          ),
+        ),
+    ].where((turn) => turn.pages.isNotEmpty).toList();
+    if (turns.isEmpty) {
       return _ManzilData(juz: 0, pages: []);
     }
 
-    // Round-robin through rotation juz
-    final dayIndex = localToday.difference(DateTime(2024, 1, 1)).inDays;
-    final currentJuz = rotationJuz[dayIndex % rotationJuz.length];
+    final today = _activeDayIndex(localToday, profile.activeDays);
+    final (:juz, :pages) = turns[today % turns.length];
+    pages.sort(_longestUnreviewedFirst(progress));
 
-    // Get pages for this juz (approximate: 20 pages per juz)
-    final juzStartPage = QuranMeta.juzStartPage(currentJuz);
-    final juzEndPage = QuranMeta.juzEndPage(currentJuz);
+    return _ManzilData(
+      juz: juz,
+      pages: pages.take(params.manzilPagesPerDay).toList()..sort(),
+    );
+  }
 
-    // Pick a subset of pages for today's manzil
-    final manzilPages = <int>[];
-    for (
-      int p = juzStartPage;
-      p <= juzEndPage && manzilPages.length < params.manzilPagesPerDay;
-      p++
-    ) {
-      manzilPages.add(p);
-    }
+  /// The pages of [juz] the person has learned, without today's sabaq page.
+  ///
+  /// [isDeclaredKnown] says the juz is in the stored rotation: the person knew
+  /// it before Jawhar, so a page with no progress counts as learned. That
+  /// stops being true while new pages come from this juz: then the pages
+  /// without progress are the ones still ahead.
+  static List<int> _longTermPages(
+    int juz,
+    Map<int, PageProgress> progress,
+    int sabaqPage, {
+    required bool isDeclaredKnown,
+  }) {
+    final pages = [
+      for (
+        var page = QuranMeta.juzStartPage(juz);
+        page <= QuranMeta.juzEndPage(juz);
+        page++
+      )
+        page,
+    ];
+    final isKnownWithoutProgress =
+        isDeclaredKnown && !pages.contains(sabaqPage);
+    return [
+      for (final page in pages)
+        if (page != sabaqPage &&
+            switch (progress[page]?.status) {
+              PageStatus.reviewing || PageStatus.memorized => true,
+              PageStatus.learning || PageStatus.notStarted => false,
+              null => isKnownWithoutProgress,
+            })
+          page,
+    ];
+  }
 
-    return _ManzilData(juz: currentJuz, pages: manzilPages);
+  /// How many of the person's active days lie between 2024-01-01, a Monday,
+  /// and [localToday]. Counting calendar days would tie a juz to a weekday
+  /// when the rotation has seven, and a rest day would then always skip it.
+  static int _activeDayIndex(DateTime localToday, List<int> activeDays) {
+    // In UTC, because a local day can last 23 hours.
+    final days = DateTime.utc(
+      localToday.year,
+      localToday.month,
+      localToday.day,
+    ).difference(DateTime.utc(2024)).inDays;
+    final active = {
+      for (final day in activeDays)
+        if (day >= 0 && day < DateTime.daysPerWeek) day,
+    };
+    if (active.isEmpty) return days;
+    final weekday = days % DateTime.daysPerWeek;
+    return days ~/ DateTime.daysPerWeek * active.length +
+        active.where((day) => day < weekday).length;
   }
 
   /// Get framework parameters based on the profile's assessment.
