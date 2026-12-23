@@ -2,7 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:hifz_core/hifz_core.dart'
-    show FactBounds, IdGenerator, PlanGeneratedFact, hifzCoreVersion;
+    show
+        AiRecipeCheck,
+        FactBounds,
+        IdGenerator,
+        PlanGeneratedFact,
+        PlanGenerator,
+        hifzCoreVersion;
 import 'package:jawhar/models/hifz_models.dart';
 import 'package:jawhar/models/session_recipe_models.dart';
 import 'package:jawhar/services/ai_plan_service.dart';
@@ -391,15 +397,36 @@ class PlanProvider extends ChangeNotifier {
     final sabaq = planData['sabaq'] as Map<String, dynamic>;
     final sabqi = planData['sabqi'] as Map<String, dynamic>? ?? {};
     final manzil = planData['manzil'] as Map<String, dynamic>? ?? {};
-    final reasoning = validated['reasoning'] as String? ?? '';
+    final sabaqPage = sabaq['page'] as int? ?? profile.startingPage;
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final planId = '${profile.id}_${today.toIso8601String()}';
 
-    // Extract pages first to determine if phases should be active
-    final sabqiPages = (sabqi['pages'] as List<dynamic>?)?.cast<int>() ?? [];
-    final manzilPages = (manzil['pages'] as List<dynamic>?)?.cast<int>() ?? [];
+    // The AI sees only counts, so its review pages are guesses. The review
+    // comes from what the person has learned, as in the plan without AI.
+    final rotationJuz = await _db.getRotationJuz(profile.id);
+    if (!_isCurrent(generation)) return false;
+    final review = PlanGenerator.generate(
+      profile: profile,
+      progress: allProgress,
+      rotationJuz: rotationJuz,
+      now: now,
+    );
+    final sabqiPages = review.sabqiPages;
+    final manzilPages = [
+      for (final page in review.manzilPages)
+        if (page != sabaqPage) page,
+    ];
+    final aiReasoning = validated['reasoning'] as String? ?? '';
+    final reasoning =
+        AiRecipeCheck.namesOnly(aiReasoning, [
+          sabaqPage,
+          ...sabqiPages,
+          ...manzilPages,
+        ])
+        ? aiReasoning
+        : '';
     final hasSabqiContent = sabqiPages.isNotEmpty;
     final hasManzilContent = manzilPages.isNotEmpty;
 
@@ -446,7 +473,7 @@ class PlanProvider extends ChangeNotifier {
       id: planId,
       profileId: profile.id,
       date: today,
-      sabaqPage: sabaq['page'] as int? ?? profile.startingPage,
+      sabaqPage: sabaqPage,
       sabaqLineStart: sabaq['lineStart'] as int? ?? 1,
       sabaqLineEnd: sabaq['lineEnd'] as int? ?? 15,
       sabaqRepetitionTarget: sabaq['repetitionTarget'] as int? ?? 10,
@@ -454,7 +481,7 @@ class PlanProvider extends ChangeNotifier {
       sabqiPages: sabqiPages,
       sabqiTargetMinutes: sabqiTargetMin,
       manzilPages: manzilPages,
-      manzilJuz: manzil['juz'] as int? ?? 0,
+      manzilJuz: manzilPages.isEmpty ? 0 : review.manzilJuz,
       manzilTargetMinutes: manzilTargetMin,
       isAiGenerated: true,
       aiReasoning: reasoning,
@@ -467,27 +494,41 @@ class PlanProvider extends ChangeNotifier {
     if (!_isCurrent(generation)) return false;
     unawaited(_enqueuePlanClaim(plan));
 
-    // Parse and save recipes if present
-    final recipesRaw = validated['recipes'] as Map<String, dynamic>? ?? {};
-    if (recipesRaw.isNotEmpty) {
-      _todayRecipes = [];
-      for (final entry in recipesRaw.entries) {
-        final phaseKey = entry.key;
-        if (entry.value is! Map<String, dynamic>) continue;
-        _todayRecipes.add(
+    // Keep each AI recipe that fits the assigned pages. The default recipe
+    // takes the place of the others.
+    final aiRecipes = validated['recipes'] as Map<String, dynamic>? ?? {};
+    final written = {
+      'sabaq': [sabaqPage],
+      'sabqi': (sabqi['pages'] as List<dynamic>?)?.cast<int>() ?? const <int>[],
+      'manzil':
+          (manzil['pages'] as List<dynamic>?)?.cast<int>() ?? const <int>[],
+    };
+    final assigned = {
+      'sabaq': [sabaqPage],
+      'sabqi': sabqiPages,
+      'manzil': manzilPages,
+    };
+    _todayRecipes = [
+      for (final fallback in PlanGenerationService.generateDefaultRecipes(plan))
+        if (aiRecipes[fallback.phase] case final Map<String, dynamic> recipe
+            when AiRecipeCheck.fits(
+              recipe,
+              assigned: assigned[fallback.phase]!,
+              written: written[fallback.phase]!,
+            ))
           SessionRecipe.fromAIResponse(
             planId: planId,
-            phase: phaseKey,
-            recipeMap: entry.value as Map<String, dynamic>,
-          ),
-        );
-      }
-      try {
-        await _db.saveRecipes(_todayRecipes);
-        if (!_isCurrent(generation)) return false;
-      } catch (e) {
-        AppLogger.info('Plan', '[AI] AI recipe save failed: $e');
-      }
+            phase: fallback.phase,
+            recipeMap: recipe,
+          )
+        else
+          fallback,
+    ];
+    try {
+      await _db.saveRecipes(_todayRecipes);
+      if (!_isCurrent(generation)) return false;
+    } catch (e) {
+      AppLogger.info('Plan', '[AI] AI recipe save failed: $e');
     }
 
     _todayPlan = plan;
