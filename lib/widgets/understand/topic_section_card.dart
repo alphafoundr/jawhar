@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:jawhar/services/mushaf_text.dart';
-import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/data/surah_metadata.dart';
 import 'package:jawhar/data/topic_content.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
@@ -400,7 +399,7 @@ class _TopicSectionCardState extends State<TopicSectionCard>
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: () {
-                final page = quran.getPageNumber(surahNum, verseNum);
+                final page = MushafText.pageOf(surahNum, verseNum);
                 context.read<BookmarkProvider>().setHighlight(verseKey);
                 context.read<ContextProvider>().setHighlightVerse(verseKey);
                 Navigator.push(

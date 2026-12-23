@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Fails when a change could show a reader a raw verse reference ("12:87"), or
-// Hafs text to someone who reads Warsh. AGENTS.md section 5 has the rule.
+// Hafs text or a Hafs page to someone who reads Warsh. AGENTS.md section 5 has the rule.
 //
 //   node scripts/ci/check-reader-text.mjs [folder]
 //
@@ -41,6 +41,17 @@ const rules = [
     applies: (file) =>
       !['services/mushaf_text.dart', 'services/local_verse_service.dart'].includes(file),
     patterns: [/\bquran\.getVerse\(/, /\bGoogleFonts\.amiriQuran\b/],
+  },
+  {
+    name: 'Hafs page for a reader of any mushaf',
+    fix: 'Use MushafText.pageOf, pageOfKey or keysOnPage. Warsh breaks some pages at another verse.',
+    applies: (file) =>
+      ![
+        'services/mushaf_text.dart',
+        'services/local_verse_service.dart',
+        'services/offline/offline_audio_service.dart',
+      ].includes(file),
+    patterns: [/\bquran\.(?:getPageNumber|getPageData)\(/],
   },
   {
     name: 'reading changed without its reciter',
@@ -94,4 +105,4 @@ if (found.length > 0) {
   console.error(`\n${found.length} problem(s) in text a reader can see.`);
   process.exit(1);
 }
-console.log(`Reader text: ${files.length} files, no raw verse reference, no Hafs-only text.`);
+console.log(`Reader text: ${files.length} files, no raw verse reference, no Hafs-only text or page.`);

@@ -24,9 +24,10 @@ void main() {
     );
   });
 
-  test('every Hafs verse has Warsh text on the same page', () {
+  test('every Hafs verse has Warsh text on the page the app opens for it', () {
     MushafText.select(rewayaWarsh);
     var verses = 0;
+    var otherPage = 0;
     final missing = <String>[];
     for (var surah = 1; surah <= quran.totalSurahCount; surah++) {
       expect(warsh.verseCount(surah), warshVerseCounts[surah]);
@@ -36,7 +37,8 @@ void main() {
       for (var ayah = 1; ayah <= quran.getVerseCount(surah); ayah++) {
         final (first, last) = MushafText.numbers(surah, ayah);
         reached.addAll([for (var n = first; n <= last; n++) n]);
-        final page = quran.getPageNumber(surah, ayah);
+        final page = MushafText.pageOf(surah, ayah);
+        if (page != quran.getPageNumber(surah, ayah)) otherPage++;
         if (MushafText.verse(surah, ayah).isEmpty ||
             !MushafText.keysOnPage(page).contains('$surah:$ayah')) {
           missing.add('$surah:$ayah');
@@ -50,6 +52,8 @@ void main() {
       );
     }
     expect(verses, 6214);
+    // The printed mushafs differ here. The page follows the reader's own.
+    expect(otherPage, 60);
     expect(missing, isEmpty);
   });
 

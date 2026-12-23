@@ -134,6 +134,29 @@ class MushafText {
     ];
   }
 
+  /// The page of the chosen mushaf where a Hafs verse starts. The two printed
+  /// mushafs break some pages at another verse, so 60 verses start one page
+  /// earlier or later in Warsh.
+  static int pageOf(int surah, int ayah) {
+    final range = isWarsh ? _warsh.rangeOf(surah, ayah) : null;
+    if (range == null) return quran.getPageNumber(surah, ayah);
+    return _warsh.verse(surah, range.$1)!.firstPage;
+  }
+
+  /// [pageOf] for a stored key, or null for a key that names no verse.
+  static int? pageOfKey(String? verseKey) {
+    final parts = (verseKey ?? '').split(':').map(int.tryParse).toList();
+    if (parts.length != 2) return null;
+    final surah = parts[0], ayah = parts[1];
+    if (surah == null || surah < 1 || surah > quran.totalSurahCount) {
+      return null;
+    }
+    if (ayah == null || ayah < 1 || ayah > quran.getVerseCount(surah)) {
+      return null;
+    }
+    return pageOf(surah, ayah);
+  }
+
   /// Every Hafs verse with words on a page of the chosen mushaf.
   static List<String> keysOnPage(int page) {
     if (isWarsh) {
