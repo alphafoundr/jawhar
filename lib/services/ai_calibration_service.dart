@@ -72,6 +72,11 @@ class AICalibrationService {
     WeeklySnapshot? previousWeek,
     required int totalSessionCount,
   }) async {
+    // The request carries the profile's age group and progress. The server
+    // refuses it without an account, so signed out it must never leave the
+    // device.
+    if ((await _getIdToken() ?? '').isEmpty) return [];
+
     try {
       final contextMap = _buildCalibrationContext(
         profile: profile,
@@ -196,7 +201,9 @@ class AICalibrationService {
     final provider = _idTokenProvider;
     try {
       if (provider != null) return await provider();
-      return await FirebaseAuth.instance.currentUser?.getIdToken();
+      return await FirebaseAuth.instance.currentUser?.getIdToken().timeout(
+        const Duration(seconds: 20),
+      );
     } catch (e) {
       AppLogger.warn('AICalib', 'Failed to get ID token: $e');
       return null;
