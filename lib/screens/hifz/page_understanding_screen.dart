@@ -590,8 +590,13 @@ class _PageUnderstandingScreenState extends State<PageUnderstandingScreen> {
   ) {
     final l10n = AppLocalizations.of(context)!;
     final tabs = [
-      _TabItem(id: 'translation', label: l10n.readingTranslation),
-      _TabItem(id: 'tafseer', label: l10n.readingTafsir),
+      // In Arabic the first text is itself a tafsir, so both share one tab.
+      if (l10n.localeName.startsWith('ar'))
+        _TabItem(id: 'translation', label: l10n.readingTafsir)
+      else ...[
+        _TabItem(id: 'translation', label: l10n.readingTranslation),
+        _TabItem(id: 'tafseer', label: l10n.readingTafsir),
+      ],
       if (hasAsbab) _TabItem(id: 'asbab', label: l10n.tafsirTabOccasion),
     ];
 
@@ -664,47 +669,11 @@ class _PageUnderstandingScreenState extends State<PageUnderstandingScreen> {
           );
         }
         return SingleChildScrollView(
-          child: TranslationText(
-            translation: translation,
-            textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
-            style: isArabic
-                ? GoogleFonts.amiri(
-                    fontSize: 16,
-                    height: 1.8,
-                    color: theme.primaryText,
-                  )
-                : TextStyle(
-                    fontFamily: GeistTypography.primaryFontFamily,
-                    fontSize: 14,
-                    height: 1.6,
-                    color: theme.primaryText,
-                  ),
-          ),
-        );
-
-      case 'tafseer':
-        if (contextProvider.isLoadingDetailedTafsir) {
-          return _buildLoadingPlaceholder(theme);
-        }
-        final detailedTafsir = contextProvider.activeDetailedTafsir?.text;
-        if (detailedTafsir == null || detailedTafsir.isEmpty) {
-          return SingleChildScrollView(
-            child: Text(
-              l10n.tafsirEmptyDetailed,
-              style: TextStyle(
-                fontFamily: GeistTypography.primaryFontFamily,
-                fontSize: 14,
-                color: theme.mutedText,
-              ),
-            ),
-          );
-        }
-        return SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                detailedTafsir,
+              TranslationText(
+                translation: translation,
                 textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
                 style: isArabic
                     ? GoogleFonts.amiri(
@@ -719,17 +688,17 @@ class _PageUnderstandingScreenState extends State<PageUnderstandingScreen> {
                         color: theme.primaryText,
                       ),
               ),
-              const SizedBox(height: 12),
-              Text(
-                l10n.tafsirSourceDetailed,
-                style: TextStyle(
-                  fontFamily: GeistTypography.primaryFontFamily,
-                  fontSize: 11,
-                  color: theme.mutedText,
-                ),
-              ),
+              if (isArabic) ...[
+                Divider(height: 24, color: theme.dividerColor),
+                _buildDetailedTafsir(theme, contextProvider, isArabic),
+              ],
             ],
           ),
+        );
+
+      case 'tafseer':
+        return SingleChildScrollView(
+          child: _buildDetailedTafsir(theme, contextProvider, isArabic),
         );
 
       case 'asbab':
@@ -793,6 +762,58 @@ class _PageUnderstandingScreenState extends State<PageUnderstandingScreen> {
       default:
         return const SizedBox.shrink();
     }
+  }
+
+  Widget _buildDetailedTafsir(
+    ThemeProvider theme,
+    ContextProvider contextProvider,
+    bool isArabic,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    if (contextProvider.isLoadingDetailedTafsir) {
+      return _buildLoadingPlaceholder(theme);
+    }
+    final detailedTafsir = contextProvider.activeDetailedTafsir?.text;
+    if (detailedTafsir == null || detailedTafsir.isEmpty) {
+      return Text(
+        l10n.tafsirEmptyDetailed,
+        style: TextStyle(
+          fontFamily: GeistTypography.primaryFontFamily,
+          fontSize: 14,
+          color: theme.mutedText,
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          detailedTafsir,
+          textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+          style: isArabic
+              ? GoogleFonts.amiri(
+                  fontSize: 16,
+                  height: 1.8,
+                  color: theme.primaryText,
+                )
+              : TextStyle(
+                  fontFamily: GeistTypography.primaryFontFamily,
+                  fontSize: 14,
+                  height: 1.6,
+                  color: theme.primaryText,
+                ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          l10n.tafsirSourceDetailed,
+          style: TextStyle(
+            fontFamily: GeistTypography.primaryFontFamily,
+            fontSize: 11,
+            color: theme.mutedText,
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildLoadingPlaceholder(ThemeProvider theme) {
