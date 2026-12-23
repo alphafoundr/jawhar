@@ -1,6 +1,7 @@
 import 'package:hifz_core/hifz_core.dart';
 
 import 'package:jawhar/services/asbab_nuzul_service.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/services/offline/offline_audio_service.dart';
 import 'package:jawhar/services/tafsir_service.dart';
 import 'package:jawhar/services/warsh_text_service.dart';
@@ -8,7 +9,8 @@ import 'package:jawhar/services/warsh_text_service.dart';
 /// The meaning of verses for the daily session, from the device only.
 ///
 /// Keys are in Hafs numbering for both transmissions, like every key the app
-/// stores. The meaning of a verse is the same text in both.
+/// stores. A Warsh verse can hold two Hafs verses, and then it gets the
+/// meaning of both.
 class OfflineVerseMeanings implements VerseMeaningSource {
   final TafsirService _texts;
   final AsbabNuzulService _occasions;
@@ -25,18 +27,27 @@ class OfflineVerseMeanings implements VerseMeaningSource {
     await _occasions.loadFromDevice();
     final result = <String, VerseMeaning>{};
     for (final key in verseKeys) {
-      final text = await _texts.bundledMeaning(key, languageCode);
-      if (text == null) continue;
-      final credit = TafsirService.creditFor(text.resourceId)?.label;
+      final covered = riwaya == Riwaya.warsh
+          ? MushafText.meaningKeys(key)
+          : [key];
+      final texts = [
+        for (final k in covered) ?await _texts.bundledMeaning(k, languageCode),
+      ];
+      if (texts.isEmpty) continue;
+      final text = texts.map((t) => t.text).join('\n\n');
+      final notes = texts.map((t) => t.notes).nonNulls;
+      final credit = TafsirService.creditFor(texts.first.resourceId)?.label;
       result[key] = VerseMeaning(
         verseKey: key,
-        // The session shows this as plain text, so the notes follow it.
-        translation: text.textWithNotes,
+        translation: text,
+        notes: notes.isEmpty ? null : notes.join('\n'),
         // For Arabic, Al-Muyassar is itself the brief tafsir. For English, no
         // source found allows keeping a brief tafsir on the device. See
         // docs/decisions/2026-12-22-offline-content-sources.md.
-        briefTafsir: isArabic ? text.text : null,
-        occasions: _occasions.getOccasionsByKey(key) ?? const [],
+        briefTafsir: isArabic ? text : null,
+        occasions: {
+          for (final k in covered) ...?_occasions.getOccasionsByKey(k),
+        }.toList(),
         translationSource: credit,
         tafsirSource: isArabic ? credit : null,
       );

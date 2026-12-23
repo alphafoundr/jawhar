@@ -48,8 +48,8 @@ git history.
 2217 verses have numbered notes, such as "[1]". QuranEnc asks for unmodified text, so they stay.
 `TranslationText` opens the notes from each number and from the count below the text. A Warsh verse
 that joins two Hafs verses keeps the notes of each apart, because the numbers start again at 1 in
-every verse. The daily session gets one plain text from `VerseMeaning`, so there the notes follow the
-translation.
+every verse. The daily session gets them in `VerseMeaning.notes`, one
+to a line, beside the translation.
 
 QuranEnc numbers the Hafs way. Its Arabic text was aligned with the Warsh text, letter by letter, and
 gives the same verse map as `assets/data/warsh/hafs_to_warsh.json` for every verse.

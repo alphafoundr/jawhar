@@ -181,6 +181,47 @@ class MushafText {
     return firstA <= lastB && firstB <= lastA;
   }
 
+  /// The nearest Hafs verse after ([step] 1) or before ([step] -1) this one
+  /// that shows other words, or null at the end of the surah.
+  static int? neighbour(int surah, int ayah, int step) {
+    final count = quran.getVerseCount(surah);
+    var other = ayah + step;
+    while (other >= 1 && other <= count && overlap(surah, ayah, other)) {
+      other += step;
+    }
+    return other >= 1 && other <= count ? other : null;
+  }
+
+  /// The stored key that stands for everything the reader sees as one verse.
+  /// In Warsh, Al-Baqarah 1 and 2 are one verse, and `2:1` stands for both. A
+  /// sequence such as `2:2-4` gives the key of its first verse.
+  static String shownKey(String verseKey) {
+    final key = verseKey.split('-').first;
+    if (!isWarsh || pageOfKey(key) == null) return key;
+    final [surah, ayah] = key.split(':').map(int.parse).toList();
+    int width(int a) {
+      final (first, last) = numbers(surah, a);
+      return last - first;
+    }
+
+    // The widest verse holds the words of the others. The first one wins.
+    var shown = ayah;
+    for (final other in meaningKeys(key)) {
+      final a = int.parse(other.split(':').last);
+      if (width(a) > width(shown) || (width(a) == width(shown) && a < shown)) {
+        shown = a;
+      }
+    }
+    return '$surah:$shown';
+  }
+
+  /// The verses to learn on a page, each shown once. A verse that runs over
+  /// two pages belongs to the page where it starts.
+  static List<String> versesToLearn(int page) => {
+    for (final key in keysOnPage(page))
+      if (pageOfKey(key) == page) shownKey(key),
+  }.toList();
+
   /// The style for Quran text. The Warsh text uses marks that only the
   /// publisher's own font draws. In Hafs, [plain] picks the Amiri font that
   /// cards and lists use in place of the page font.

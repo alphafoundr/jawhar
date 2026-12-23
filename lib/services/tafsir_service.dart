@@ -66,11 +66,6 @@ class VerseText {
     0,
     (sum, part) => sum + noteNumber.allMatches(part.notes ?? '').length,
   );
-
-  /// The text followed by its notes, for a place that shows plain text.
-  String get textWithNotes => [
-    for (final part in parts) ...[part.text, ?part.notes],
-  ].join('\n\n');
 }
 
 /// Who made a text in the app bundle, and where it is published. QuranEnc asks

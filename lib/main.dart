@@ -10,6 +10,7 @@ import 'package:jawhar/providers/audio_provider.dart';
 import 'package:jawhar/providers/navigation_provider.dart';
 import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/models/hifz_models.dart';
+import 'package:hifz_core/hifz_core.dart' show Riwaya;
 import 'package:jawhar/providers/quran_reading_provider.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/services/local_storage_service.dart';
@@ -17,6 +18,7 @@ import 'package:jawhar/services/hifz_database_service.dart';
 import 'package:jawhar/providers/hifz_profile_provider.dart';
 import 'package:jawhar/providers/plan_provider.dart';
 import 'package:jawhar/providers/session_provider.dart';
+import 'package:jawhar/providers/daily_session_provider.dart';
 import 'package:jawhar/providers/flashcard_provider.dart';
 import 'package:jawhar/services/mutashabihat_import_service.dart';
 import 'package:jawhar/providers/werd_provider.dart';
@@ -53,6 +55,7 @@ import 'package:jawhar/data/surah_metadata.dart' show rewayaHafs, rewayaWarsh;
 import 'package:jawhar/services/offline/offline_audio_service.dart';
 import 'package:jawhar/services/offline/offline_content_coordinator.dart';
 import 'package:jawhar/services/offline/offline_verse_content.dart';
+import 'package:jawhar/services/legacy_session_mirror.dart';
 import 'package:jawhar/services/outbox_service.dart';
 import 'package:jawhar/services/tafsir_service.dart';
 import 'package:jawhar/services/warsh_text_service.dart';
@@ -61,8 +64,6 @@ import 'package:jawhar/services/write_path_store.dart';
 import 'package:jawhar/widgets/update_required_banner.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:hifz_core/hifz_core.dart'
-    show VerseAudioSource, VerseMeaningSource;
 import 'package:jawhar/screens/splash_screen.dart';
 import 'package:device_preview_screenshot/device_preview_screenshot.dart';
 
@@ -360,6 +361,22 @@ Future<void> _bootstrap() async {
                 ),
               ),
               ChangeNotifierProvider(
+                create: (_) => DailySessionProvider(
+                  db: hifzDb,
+                  outbox: outboxService,
+                  uid: () => authService.uid,
+                  mirror: LegacySessionMirror(cloudSyncService, writePathStore),
+                  meanings: OfflineVerseMeanings(TafsirService(), asbabService),
+                  audio: OfflineVerseAudio(offlineAudio),
+                  preferences: () => (
+                    languageCode: prefs.getString('app_locale') ?? initialLang,
+                    riwaya: storageService.savedRewaya == 2
+                        ? Riwaya.warsh
+                        : Riwaya.hafs,
+                  ),
+                ),
+              ),
+              ChangeNotifierProvider(
                 create: (_) => FlashcardProvider(
                   hifzDb,
                   authService,
@@ -423,14 +440,6 @@ Future<void> _bootstrap() async {
                 dispose: (_, coordinator) => coordinator.dispose(),
               ),
               ChangeNotifierProvider.value(value: offlineAudio),
-              // What the daily session shows and plays without a network.
-              Provider<VerseMeaningSource>(
-                create: (_) =>
-                    OfflineVerseMeanings(TafsirService(), asbabService),
-              ),
-              Provider<VerseAudioSource>(
-                create: (_) => OfflineVerseAudio(offlineAudio),
-              ),
               Provider(
                 lazy: false,
                 create: (context) {
