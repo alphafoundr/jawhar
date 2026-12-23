@@ -66,8 +66,9 @@ class ApiClient {
     bool retryOn5xx = true,
   }) async {
     if (kIsWeb || Platform.isWindows) {
+      // Encoded, or the proxy reads every parameter after the first `&` as its own.
       uri = Uri.parse(
-        'https://jawhar.alphafoundr.com/api/proxy?url=${uri.toString()}',
+        'https://jawhar.alphafoundr.com/api/proxy?url=${Uri.encodeComponent(uri.toString())}',
       );
     }
 
@@ -195,7 +196,7 @@ class ApiClient {
   }) async {
     if (kIsWeb || Platform.isWindows) {
       uri = Uri.parse(
-        'https://jawhar.alphafoundr.com/api/proxy?url=${uri.toString()}',
+        'https://jawhar.alphafoundr.com/api/proxy?url=${Uri.encodeComponent(uri.toString())}',
       );
     }
 

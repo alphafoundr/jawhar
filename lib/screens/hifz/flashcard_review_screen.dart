@@ -76,7 +76,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
   // ════════════════════════════════
 
   Widget _buildCardView(ThemeProvider theme, FlashcardProvider fc) {
-    final card = fc.currentCard!;
+    final card = CardGenerationService.forReader(fc.currentCard!);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
