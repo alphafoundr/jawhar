@@ -65,4 +65,4 @@ jobs:
         with:
           name: jawhar-ios-${{ github.ref_name }}
           path: build/ios/ipa/*.ipa
-          retention-days: 90
+          retention-days: 7
