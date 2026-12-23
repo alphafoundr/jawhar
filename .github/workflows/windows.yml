@@ -72,9 +72,54 @@ jobs:
           }
           Write-Output "Produced build/windows/jawhar-setup.exe"
 
+      # The release below waits for this: the published 1.9.0.2 is installed, given data and upgraded.
+      - name: Check the upgrade from 1.9.0.2
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.9.0.2-windows -p jawhar-setup.exe -D "$env:RUNNER_TEMP/published"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not download the published installer' }
+          $old = "$env:RUNNER_TEMP/published/jawhar-setup.exe"
+          if ((Get-FileHash $old).Hash -ne 'a1f6444150b6d07b414095887812a703e48e69f68490487b8233a6fc216574e3') { throw 'The published installer changed' }
+          ./windows/installer/check-upgrade.ps1 -OldInstaller $old -NewInstaller build/windows/jawhar-setup.exe -EvidenceDir "$env:RUNNER_TEMP/upgrade-check"
+
+      # A window that shows the startup failure screen also "stays up", so a manual run keeps the
+      # screenshots for a person to look at before the tag is pushed.
+      - name: Keep the upgrade logs and screenshots
+        if: failure() || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: upgrade-check
+          path: ${{ runner.temp }}/upgrade-check
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # The site links to releases/latest/download/<name>. A Windows-only release becomes the latest
+      # one, so it has to carry every file the site names, copied from the newest release that has it.
+      - name: Carry over the other files the site links to
+        if: startsWith(github.ref, 'refs/tags/') && endsWith(github.ref, '-windows')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          names=$(grep -oE 'releases/latest/download/[A-Za-z0-9._-]+' website/app/download/page.js | sed 's|.*/||' | sort -u)
+          test -n "$names" || { echo "ERROR: no release links found in website/app/download/page.js"; exit 1; }
+          for name in $names; do
+            [ -f "build/windows/$name" ] && { echo "$name: built here"; continue; }
+            tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "[.[] | select(.draft == false) | select(any(.assets[]; .name == \"$name\"))] | sort_by(.published_at) | last | .tag_name // empty")
+            test -n "$tag" || { echo "ERROR: no published release has $name"; exit 1; }
+            gh release download "$tag" -p "$name" -D build/windows/carried
+            echo "$name: copied from $tag"
+          done
+
       - name: Upload to Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: build/windows/jawhar-setup.exe
+          files: |
+            build/windows/jawhar-setup.exe
+            build/windows/carried/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

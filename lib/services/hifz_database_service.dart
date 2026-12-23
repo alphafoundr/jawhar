@@ -14,7 +14,7 @@ import 'package:jawhar/utils/persisted_data_parser.dart';
 /// flashcards, and mutashabihat groups.
 class HifzDatabaseService {
   static const _dbName = 'hifz_data.db';
-  static const _dbVersion = 8;
+  static const _dbVersion = 9;
 
   Database? _db;
 
@@ -196,6 +196,9 @@ class HifzDatabaseService {
 
     // ── Sync outbox (cloud-first migration §7.2) ──
     await _createSyncOutboxTable(db);
+
+    // ── Daily session state ──
+    await _createDailySessionsTable(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -250,6 +253,33 @@ class HifzDatabaseService {
       // Cloud-first migration (roadmap §7.2): uid-partitioned sync outbox.
       await _createSyncOutboxTable(db);
     }
+    if (oldVersion < 9) {
+      await _createDailySessionsTable(db);
+    }
+  }
+
+  /// Creates the `daily_sessions` table: one row for each four-step session,
+  /// saved after every action so that a killed session can continue.
+  ///
+  /// `state` is `DailySession.toJson()`. `status` is `active`, `recorded`
+  /// (it is in session_history and the outbox), `closed` (it ended with
+  /// nothing to record) or `unreadable` (written by a newer app).
+  Future<void> _createDailySessionsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS daily_sessions (
+        id TEXT PRIMARY KEY,
+        profileId TEXT NOT NULL,
+        date TEXT NOT NULL,
+        status TEXT NOT NULL,
+        state TEXT NOT NULL,
+        updatedAt TEXT NOT NULL,
+        FOREIGN KEY (profileId) REFERENCES profiles(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_daily_sessions_profile_status
+        ON daily_sessions (profileId, status, updatedAt)
+    ''');
   }
 
   /// Creates the `sync_outbox` table (roadmap §7.2).
@@ -751,6 +781,28 @@ class HifzDatabaseService {
     return results.map(Flashcard.fromMap).toList();
   }
 
+  /// All of a profile's cards, due or not.
+  Future<List<Flashcard>> getAllFlashcards(String profileId) async {
+    final db = await database;
+    final results = await db.query(
+      'flashcards',
+      where: 'profile_id = ?',
+      whereArgs: [profileId],
+    );
+    return results.map(Flashcard.fromMap).toList();
+  }
+
+  /// One card, or null when it no longer exists.
+  Future<Flashcard?> getFlashcard(String id) async {
+    final db = await database;
+    final results = await db.query(
+      'flashcards',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    return results.isEmpty ? null : Flashcard.fromMap(results.first);
+  }
+
   /// Get total and due card counts for a profile.
   Future<Map<String, int>> getFlashcardStats(String profileId) async {
     final db = await database;
@@ -1002,7 +1054,8 @@ class HifzDatabaseService {
   }
 
   /// Reset all progress for a profile (keeps the profile itself).
-  /// Erases: page_progress, session_history, daily_plans, flashcards, streak data.
+  /// Erases: page_progress, session_history, daily_sessions, daily_plans,
+  /// flashcards, streak data.
   Future<void> resetProgress(String profileId) async {
     final db = await database;
     await db.delete(
@@ -1017,6 +1070,11 @@ class HifzDatabaseService {
     );
     await db.delete(
       'daily_plans',
+      where: 'profileId = ?',
+      whereArgs: [profileId],
+    );
+    await db.delete(
+      'daily_sessions',
       where: 'profileId = ?',
       whereArgs: [profileId],
     );

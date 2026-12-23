@@ -10,6 +10,7 @@ import 'package:jawhar/providers/audio_provider.dart';
 import 'package:jawhar/providers/navigation_provider.dart';
 import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/models/hifz_models.dart';
+import 'package:hifz_core/hifz_core.dart' show Riwaya;
 import 'package:jawhar/providers/quran_reading_provider.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/services/local_storage_service.dart';
@@ -17,6 +18,7 @@ import 'package:jawhar/services/hifz_database_service.dart';
 import 'package:jawhar/providers/hifz_profile_provider.dart';
 import 'package:jawhar/providers/plan_provider.dart';
 import 'package:jawhar/providers/session_provider.dart';
+import 'package:jawhar/providers/daily_session_provider.dart';
 import 'package:jawhar/providers/flashcard_provider.dart';
 import 'package:jawhar/services/mutashabihat_import_service.dart';
 import 'package:jawhar/providers/werd_provider.dart';
@@ -49,6 +51,7 @@ import 'package:jawhar/services/app_check_service.dart';
 import 'package:jawhar/services/auth_service.dart';
 import 'package:jawhar/services/auth_sync_coordinator.dart';
 import 'package:jawhar/services/cloud_sync_service.dart';
+import 'package:jawhar/services/legacy_session_mirror.dart';
 import 'package:jawhar/services/outbox_service.dart';
 import 'package:jawhar/services/sync_worker.dart';
 import 'package:jawhar/services/usage_counts_service.dart';
@@ -372,6 +375,20 @@ Future<void> _bootstrap() async {
                   outbox: outboxService,
                   writePathStore: writePathStore,
                   usageCounts: usageCounts,
+                ),
+              ),
+              ChangeNotifierProvider(
+                create: (_) => DailySessionProvider(
+                  db: hifzDb,
+                  outbox: outboxService,
+                  uid: () => authService.uid,
+                  mirror: LegacySessionMirror(cloudSyncService, writePathStore),
+                  preferences: () => (
+                    languageCode: prefs.getString('app_locale') ?? initialLang,
+                    riwaya: storageService.savedRewaya == 2
+                        ? Riwaya.warsh
+                        : Riwaya.hafs,
+                  ),
                 ),
               ),
               ChangeNotifierProvider(
