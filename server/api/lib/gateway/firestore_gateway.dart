@@ -139,12 +139,17 @@ class FirestoreGateway {
     throw lastError!;
   }
 
-  /// Matches both observed variants of the same defect: "Transaction is
-  /// invalid or expired" (when the failed rollback masks the commit error)
-  /// and "Transaction is invalid or closed" (when the commit error surfaces
-  /// directly).
-  static bool _isMaskedRetryableTransactionError(Object e) =>
-      e.toString().toLowerCase().contains('transaction is invalid');
+  /// Matches the observed variants of the same defect: "Transaction is
+  /// invalid or expired" (when the failed rollback masks the commit error),
+  /// "Transaction is invalid or closed" (when the commit error surfaces
+  /// directly) and "Can't swap from CLOSED to ACTIVE" (when a second read
+  /// meets the closed transaction before the commit does). The last wording
+  /// comes from the emulator's own transaction manager.
+  static bool _isMaskedRetryableTransactionError(Object e) {
+    final message = e.toString().toLowerCase();
+    return message.contains('transaction is invalid') ||
+        message.contains('swap from closed to active');
+  }
 
   /// Recursively deletes the document at [docPath] and every document in
   /// every (transitively) nested subcollection — `DELETE /v1/me` (§5 #11).
