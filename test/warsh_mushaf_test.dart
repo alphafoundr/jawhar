@@ -80,50 +80,58 @@ void main() {
     },
   );
 
-  test('a Warsh day shows every word of the mushaf once, and its cards too', () {
-    final hafsCard = Flashcard(
-      id: 'p_sd_2_2',
-      type: FlashcardType.surahDetective,
-      profileId: 'p',
-      verseKey: '2:2',
-      questionData: const {'verseText': 'Hafs', 'surah': 2, 'verse': 2, 'page': 2},
-      answerData: const {},
-      dueDate: DateTime(2026),
-    );
-    MushafText.select(rewayaWarsh);
-    final shown = <String>[];
-    final wrongCards = <String>[];
-    for (var page = 1; page <= 604; page++) {
-      final verses = versesOfPage(page);
-      expect(verses, isNotEmpty, reason: 'page $page');
-      for (final v in verses) {
-        final (first, last) = MushafText.numbers(v.surah, v.ayah);
-        shown.addAll([for (var n = first; n <= last; n++) '${v.surah}:$n']);
-        for (final type in [
-          FlashcardType.nextVerse,
-          FlashcardType.previousVerse,
-        ]) {
-          final step = type == FlashcardType.nextVerse ? 1 : -1;
-          if (MushafText.neighbour(v.surah, v.ayah, step) == null) continue;
-          final card = CardGenerationService.buildCard(
-            type,
-            profileId: 'p',
-            surah: v.surah,
-            verse: v.ayah,
-          );
-          if (card.questionData['page'] != page ||
-              !CardGenerationService.isAnswerable(card)) {
-            wrongCards.add(card.id);
+  test(
+    'a Warsh day shows every word of the mushaf once, and its cards too',
+    () {
+      final hafsCard = Flashcard(
+        id: 'p_sd_2_2',
+        type: FlashcardType.surahDetective,
+        profileId: 'p',
+        verseKey: '2:2',
+        questionData: const {
+          'verseText': 'Hafs',
+          'surah': 2,
+          'verse': 2,
+          'page': 2,
+        },
+        answerData: const {},
+        dueDate: DateTime(2026),
+      );
+      MushafText.select(rewayaWarsh);
+      final shown = <String>[];
+      final wrongCards = <String>[];
+      for (var page = 1; page <= 604; page++) {
+        final verses = versesOfPage(page);
+        expect(verses, isNotEmpty, reason: 'page $page');
+        for (final v in verses) {
+          final (first, last) = MushafText.numbers(v.surah, v.ayah);
+          shown.addAll([for (var n = first; n <= last; n++) '${v.surah}:$n']);
+          for (final type in [
+            FlashcardType.nextVerse,
+            FlashcardType.previousVerse,
+          ]) {
+            final step = type == FlashcardType.nextVerse ? 1 : -1;
+            if (MushafText.neighbour(v.surah, v.ayah, step) == null) continue;
+            final card = CardGenerationService.buildCard(
+              type,
+              profileId: 'p',
+              surah: v.surah,
+              verse: v.ayah,
+            );
+            if (card.questionData['page'] != page ||
+                !CardGenerationService.isAnswerable(card)) {
+              wrongCards.add(card.id);
+            }
           }
         }
       }
-    }
-    expect(shown.toSet(), hasLength(6215)); // with the unnumbered basmala
-    expect(shown, hasLength(6215));
-    expect(wrongCards, isEmpty);
+      expect(shown.toSet(), hasLength(6215)); // with the unnumbered basmala
+      expect(shown, hasLength(6215));
+      expect(wrongCards, isEmpty);
 
-    // A card made before the reader chose Warsh.
-    final card = CardGenerationService.forReader(hafsCard);
-    expect(card.questionData['verseText'], warsh.verse(2, 1)!.text);
-  });
+      // A card made before the reader chose Warsh.
+      final card = CardGenerationService.forReader(hafsCard);
+      expect(card.questionData['verseText'], warsh.verse(2, 1)!.text);
+    },
+  );
 }
