@@ -17,7 +17,8 @@ import '../../server/api/test/support/test_app.dart';
 /// calls it over HTTP. Only invented accounts: the project id starts with
 /// `demo-`, which the emulator never links to a real project.
 class AccountServer {
-  AccountServer._(this._app, this._gateway, this._http, this.deletedLogins);
+  AccountServer._(this._app, this._gateway, this._http, this.deletedLogins)
+    : baseUrl = 'http://127.0.0.1:${_http.port}';
 
   final FirebaseApp _app;
   final FirestoreGateway _gateway;
@@ -26,7 +27,8 @@ class AccountServer {
   /// Uids whose login the server deleted.
   final List<String> deletedLogins;
 
-  String get baseUrl => 'http://127.0.0.1:${_http.port}';
+  /// Kept from the start, because a stopped server has no port to read.
+  final String baseUrl;
 
   /// [tokens] maps each accepted bearer token to its uid.
   static Future<AccountServer> start(Map<String, String> tokens) async {

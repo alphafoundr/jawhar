@@ -125,7 +125,7 @@ void main() {
       'app still opens', () async {
     for (final cloud in <Future<bool> Function()>[
       () async => false,
-      () async => throw StateError('offline'),
+      () => Future<bool>.error(StateError('offline')),
       () => Completer<bool>().future,
     ]) {
       final f = flow(cloud: cloud);
