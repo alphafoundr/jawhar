@@ -9,6 +9,7 @@ MemoryProfile _profile({
   AgeGroup ageGroup = AgeGroup.youngAdult,
   int dailyTimeMinutes = 30,
   int startingPage = 582,
+  List<int> activeDays = const [0, 1, 2, 3, 4, 5, 6],
 }) => MemoryProfile(
   id: 'p1',
   name: 'Fixture',
@@ -21,6 +22,7 @@ MemoryProfile _profile({
   ageGroup: ageGroup,
   dailyTimeMinutes: dailyTimeMinutes,
   startingPage: startingPage,
+  activeDays: activeDays,
 );
 
 DailyPlan _plan({
@@ -42,7 +44,7 @@ void main() {
   group('PlanGenerator.generate — branch coverage beyond the goldens', () {
     test('sabaq + manzil only: sabqi budget redistributes 65/35', () {
       final plan = PlanGenerator.generate(
-        profile: _profile(dailyTimeMinutes: 60, startingPage: 1),
+        profile: _profile(dailyTimeMinutes: 60),
         progress: {},
         rotationJuz: [1],
         now: DateTime(2026, 6, 10, 9),
@@ -75,6 +77,116 @@ void main() {
       );
       expect(plan.manzilJuz, 10);
       expect(plan.manzilPages.first, QuranMeta.juzStartPage(10));
+    });
+
+    test('review brings back every learned page and no other, within the '
+        'daily time', () {
+      const lastLearned = 590; // Juz 30 is learned up to here.
+      // Juz 24 to 29 are learned, and pages 522 to 531 were left at their
+      // first stage two months ago. One of those has no review date.
+      final progress = <int, PageProgress>{
+        for (var page = QuranMeta.juzStartPage(24); page <= lastLearned; page++)
+          page: PageProgress(
+            pageNumber: page,
+            profileId: 'p1',
+            status: page >= 522 && page <= 531
+                ? PageStatus.learning
+                : page.isEven
+                ? PageStatus.reviewing
+                : PageStatus.memorized,
+            lastReviewedAt: page == 525 ? null : DateTime(2026, 4, 1),
+          ),
+      };
+      // Seven juz with one rest day a week, and no stored rotation. Then the
+      // person adds juz 1, which they knew before using the app.
+      final profile = _profile(activeDays: const [0, 1, 2, 3, 4, 5]);
+      final learned = {...progress.keys};
+      var day = DateTime(2026, 6, 1, 9);
+      for (final rotation in const [
+        <int>[],
+        [1],
+      ]) {
+        if (rotation.isNotEmpty) {
+          learned.addAll([
+            for (var page = 1; page <= QuranMeta.juzEndPage(1); page++) page,
+          ]);
+        }
+        final seen = <int>{};
+        // At most 21 pages of a juz are learned: five visits of five pages.
+        for (var i = 0; i < (7 + rotation.length) * 5; i++) {
+          while (day.weekday == DateTime.sunday) {
+            day = DateTime(day.year, day.month, day.day + 1, 9);
+          }
+          final plan = PlanGenerator.generate(
+            profile: profile,
+            progress: progress,
+            rotationJuz: rotation,
+            now: day,
+          );
+          expect(plan.estimatedMinutes, profile.dailyTimeMinutes);
+          for (final page in [...plan.sabqiPages, ...plan.manzilPages]) {
+            seen.add(page);
+            progress[page] = PageProgress(
+              pageNumber: page,
+              profileId: 'p1',
+              status: PageStatus.reviewing,
+              lastReviewedAt: day,
+            );
+          }
+          day = DateTime(day.year, day.month, day.day + 1, 9);
+        }
+        expect(seen, learned);
+      }
+    });
+
+    test('a page learned yesterday is reviewed today, and a large backlog '
+        'still clears', () {
+      final backlog = {for (var page = 322; page < 382; page++) page};
+      final progress = <int, PageProgress>{
+        for (final page in backlog)
+          page: PageProgress(
+            pageNumber: page,
+            profileId: 'p1',
+            status: PageStatus.learning,
+            lastReviewedAt: DateTime(2026, 4, 1),
+          ),
+      };
+      // Three new pages a day fill the places kept for the newest pages, so
+      // two of the five are left for the backlog of sixty.
+      var nextNew = 1;
+      var learnedYesterday = <int>[];
+      final seen = <int>{};
+      for (var i = 0; i < 30; i++) {
+        final day = DateTime(2026, 6, 1 + i, 9);
+        final plan = PlanGenerator.generate(
+          profile: _profile(startingPage: 1),
+          progress: progress,
+          rotationJuz: const [],
+          now: day,
+        );
+        expect(plan.sabqiPages, hasLength(lessThanOrEqualTo(5)));
+        expect(plan.sabqiPages, containsAll(learnedYesterday));
+        seen.addAll(plan.sabqiPages);
+        for (final page in plan.sabqiPages) {
+          progress[page] = PageProgress(
+            pageNumber: page,
+            profileId: 'p1',
+            status: PageStatus.reviewing,
+            lastReviewedAt: day,
+          );
+        }
+        learnedYesterday = [nextNew, nextNew + 1, nextNew + 2];
+        nextNew += 3;
+        for (final page in learnedYesterday) {
+          progress[page] = PageProgress(
+            pageNumber: page,
+            profileId: 'p1',
+            status: PageStatus.learning,
+            lastReviewedAt: day,
+          );
+        }
+      }
+      expect(seen, containsAll(backlog));
     });
 
     test('review mode: when every page has progress, sabaq returns to the '

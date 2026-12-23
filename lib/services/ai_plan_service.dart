@@ -141,6 +141,12 @@ Return valid JSON only.
     String? systemPromptOverride,
     bool isRecoveryMode = false,
   }) async {
+    // The request carries the profile's age and progress. The server refuses it
+    // without an account, so signed out it must never leave the device.
+    if (!await _hasAccount()) {
+      throw const AIPlanException('Signed out: the local plan is used.');
+    }
+
     // 1. Load system prompt
     final systemPrompt = systemPromptOverride ?? await _loadSystemPrompt();
 
@@ -286,12 +292,16 @@ Return valid JSON only.
     }
   }
 
+  Future<bool> _hasAccount() async => (await _getIdToken() ?? '').isNotEmpty;
+
   /// Current user's Firebase ID token, or `null` (signed out / auth error).
   Future<String?> _getIdToken() async {
     final provider = _idTokenProvider;
     try {
       if (provider != null) return await provider();
-      return await FirebaseAuth.instance.currentUser?.getIdToken();
+      return await FirebaseAuth.instance.currentUser?.getIdToken().timeout(
+        const Duration(seconds: 20),
+      );
     } catch (e) {
       AppLogger.warn('AIPlan', 'Failed to get ID token: $e');
       return null;

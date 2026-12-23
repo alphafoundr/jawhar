@@ -56,9 +56,9 @@ Checked against the code on 2026-12-22:
 - Sync writes need a signed-in account (`cloud_sync_service.dart`, `sync_worker.dart`). Signing in sends
   the active profile with its name and birthday, and work done before signing in follows.
 - "Stays on the device unless the account owner signs in" is not true on its own. `AIPlanService` and
-  `AICalibrationService` call the legacy function without checking for an account. The function answers
-  "unauthenticated", but the age and recent sessions have left the device by then. Pull request 24
-  checks for an account first in both services.
+  `AICalibrationService` called the legacy function without checking for an account. The function answered
+  "unauthenticated", but the age and recent sessions had left the device by then. Pull request 24, merged
+  on 2026-12-23, checks for an account first in both services. Released apps do not have it yet.
 - Android's own backup copies the app database to the device owner's Google account.
 
 ## Arabic, for the first-open notice and the settings row
