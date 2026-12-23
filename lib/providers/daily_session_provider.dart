@@ -149,7 +149,9 @@ class DailySessionProvider extends ChangeNotifier {
     on.inputs = inputs;
     final profileId = inputs.profileId;
     final held = on.session;
-    var active = profileId == null ? null : await on.store.loadActive(profileId);
+    var active = profileId == null
+        ? null
+        : await on.store.loadActive(profileId);
     if (active != null) {
       // The one in memory keeps running. One from storage waits for a tap.
       active = active.id == held?.id ? held! : SessionEngine.restored(active);
@@ -278,12 +280,20 @@ class DailySessionProvider extends ChangeNotifier {
     }
     final next = SessionEngine.rateCard(before, rating, now);
     final uid = _uid();
-    final saved = await on.store.rateCard(next, card, rating, now: now, uid: uid);
+    final saved = await on.store.rateCard(
+      next,
+      card,
+      rating,
+      now: now,
+      uid: uid,
+    );
     _mirror?.review(uid, saved.card, saved.review);
     await _saved(on, next);
   });
 
-  Future<void> answerSimilarVerses(MutashabihatStatus result) => _run((on) async {
+  Future<void> answerSimilarVerses(MutashabihatStatus result) => _run((
+    on,
+  ) async {
     final before = on.session;
     final item = before?.currentReviewItem;
     if (before == null ||
@@ -386,7 +396,10 @@ class DailySessionProvider extends ChangeNotifier {
       if (current == null || current.id != sessionId) return;
       on.meanings = meanings;
       on.audio = audio;
-      await _save(on, SessionEngine.meaningLoaded(current, meanings.keys.toSet()));
+      await _save(
+        on,
+        SessionEngine.meaningLoaded(current, meanings.keys.toSet()),
+      );
     });
   }
 

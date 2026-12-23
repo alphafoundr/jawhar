@@ -186,9 +186,8 @@ void main() {
           similar++;
           expect(verseKeys, [similarTo, '25:1']);
           await act(
-            () => sessions.answerSimilarVerses(
-              MutashabihatStatus.needsPractice,
-            ),
+            () =>
+                sessions.answerSimilarVerses(MutashabihatStatus.needsPractice),
           );
       }
     }
@@ -250,9 +249,7 @@ void main() {
               jsonDecode(row['payload'] as String) as Map<String, dynamic>,
         ],
     };
-    final fact = SessionFact.fromJson(
-      payloads[SessionFact.kindValue]!.single,
-    );
+    final fact = SessionFact.fromJson(payloads[SessionFact.kindValue]!.single);
     expect(fact.id, id);
     expect(fact.planId, plan.id);
     expect(fact.lastVerseLearned, passage.last);

@@ -208,8 +208,7 @@ final class ReviewPlanner {
   ) {
     if (learned.isEmpty) return null;
     final day = DateTime.utc(now.year, now.month, now.day);
-    final index =
-        day.difference(DateTime.utc(2024)).inDays % learned.length;
+    final index = day.difference(DateTime.utc(2024)).inDays % learned.length;
     final verse = learned[index];
     bool isNeighbour(int i) =>
         i >= 0 && i < learned.length && learned[i].surah == verse.surah;

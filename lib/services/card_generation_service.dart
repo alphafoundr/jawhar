@@ -195,11 +195,7 @@ class CardGenerationService {
           'surahName': surahName,
           'page': page,
         };
-        answer = {
-          'verseText': verseText,
-          ...place,
-          'surahName': surahName,
-        };
+        answer = {'verseText': verseText, ...place, 'surahName': surahName};
       case FlashcardType.connectSequence:
       case FlashcardType.mutashabihatDuel:
         throw ArgumentError.value(type, 'type', 'needs more than one verse');

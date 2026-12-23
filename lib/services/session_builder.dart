@@ -72,9 +72,7 @@ class SessionBuilder {
             page: request.page,
           );
           await _db.saveFlashcard(card);
-          cards.add(
-            StoredCard(card, phase: request.phase, page: request.page),
-          );
+          cards.add(StoredCard(card, phase: request.phase, page: request.page));
       }
     }
 

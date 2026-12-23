@@ -238,7 +238,8 @@ void main() {
       s = SessionEngine.ratePage(s, SelfAssessment.strong, _start);
       s = SessionEngine.skipStep(s, SessionStep.review, _start);
       final fact = SessionOutcome.factFor(s, recordedAt: _start);
-      expect((fact.sabqi.completed, fact.sabqi.pages), (true, [48]));
+      expect(fact.sabqi.completed, isTrue);
+      expect(fact.sabqi.pages, [48]);
     });
 
     test('the clock leaves out pauses, restarts and sleep', () {
@@ -543,13 +544,10 @@ void main() {
       isEmpty,
       ['3:1'],
     ]);
-    final audio = FakeVerseAudio({
-      '3:1': VerseAudio(file: Uri.file('/a.mp3')),
-    });
-    expect(
-      (await audio.audioFor(['3:1', '3:2'], riwaya: Riwaya.warsh)).keys,
-      ['3:1'],
-    );
+    final audio = FakeVerseAudio({'3:1': VerseAudio(file: Uri.file('/a.mp3'))});
+    expect((await audio.audioFor(['3:1', '3:2'], riwaya: Riwaya.warsh)).keys, [
+      '3:1',
+    ]);
     expect(
       await const NoVerseAudio().audioFor(['3:1'], riwaya: Riwaya.hafs),
       isEmpty,

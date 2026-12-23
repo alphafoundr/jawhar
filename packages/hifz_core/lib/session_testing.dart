@@ -14,9 +14,7 @@ final class FakeVerseMeanings implements VerseMeaningSource {
     List<String> verseKeys, {
     required String languageCode,
     required Riwaya riwaya,
-  }) async => {
-    for (final key in verseKeys) key: ?onDevice[key],
-  };
+  }) async => {for (final key in verseKeys) key: ?onDevice[key]};
 }
 
 /// Answers from a fixed map.
@@ -29,7 +27,5 @@ final class FakeVerseAudio implements VerseAudioSource {
   Future<Map<String, VerseAudio>> audioFor(
     List<String> verseKeys, {
     required Riwaya riwaya,
-  }) async => {
-    for (final key in verseKeys) key: ?onDevice[key],
-  };
+  }) async => {for (final key in verseKeys) key: ?onDevice[key]};
 }
