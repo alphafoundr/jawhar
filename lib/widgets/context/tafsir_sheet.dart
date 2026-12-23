@@ -119,8 +119,7 @@ class _TafsirSheetContentState extends State<_TafsirSheetContent>
   void _loadDetailedIfShown() {
     if (!mounted || _tabs[_tabController.index] != TafsirTab.detailed) return;
     // The provider can still hold the tafsir of the verse opened before.
-    if (_detailedRequested &&
-        (_detailedTafsir != null || _isLoadingDetailed)) {
+    if (_detailedRequested && (_detailedTafsir != null || _isLoadingDetailed)) {
       return;
     }
     _detailedRequested = true;

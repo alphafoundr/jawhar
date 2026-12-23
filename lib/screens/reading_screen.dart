@@ -1372,7 +1372,9 @@ class QuranPageState extends State<QuranPage>
                                       String? surahName;
                                       try {
                                         surahName = readingProv.chapters
-                                            .firstWhere((c) => c.id == chapterId)
+                                            .firstWhere(
+                                              (c) => c.id == chapterId,
+                                            )
                                             .nameSimple;
                                       } catch (_) {}
                                       showTafsirSheet(
@@ -1388,7 +1390,9 @@ class QuranPageState extends State<QuranPage>
                                       ),
                                       decoration: BoxDecoration(
                                         color: theme.pillBackground,
-                                        borderRadius: BorderRadius.circular(100),
+                                        borderRadius: BorderRadius.circular(
+                                          100,
+                                        ),
                                       ),
                                       child: Row(
                                         children: [
@@ -1498,7 +1502,9 @@ class QuranPageState extends State<QuranPage>
                                 ),
                                 margin: const EdgeInsets.only(bottom: 8),
                                 decoration: BoxDecoration(
-                                  color: theme.accentColor.withValues(alpha: 0.1),
+                                  color: theme.accentColor.withValues(
+                                    alpha: 0.1,
+                                  ),
                                   borderRadius: BorderRadius.circular(
                                     theme.radiusLg,
                                   ),
@@ -1510,7 +1516,8 @@ class QuranPageState extends State<QuranPage>
                                     tier: VerseRefFormat.compact,
                                   ),
                                   style: TextStyle(
-                                    fontFamily: GeistTypography.primaryFontFamily,
+                                    fontFamily:
+                                        GeistTypography.primaryFontFamily,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                     color: theme.accentColor,

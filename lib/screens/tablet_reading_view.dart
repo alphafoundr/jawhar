@@ -843,7 +843,9 @@ class _TabletReadingViewState extends State<TabletReadingView> {
                                       String? surahName;
                                       try {
                                         surahName = readingProv.chapters
-                                            .firstWhere((c) => c.id == chapterId)
+                                            .firstWhere(
+                                              (c) => c.id == chapterId,
+                                            )
                                             .nameSimple;
                                       } catch (_) {}
                                       showTafsirSheet(
@@ -859,7 +861,9 @@ class _TabletReadingViewState extends State<TabletReadingView> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: theme.pillBackground,
-                                        borderRadius: BorderRadius.circular(100),
+                                        borderRadius: BorderRadius.circular(
+                                          100,
+                                        ),
                                       ),
                                       child: Row(
                                         children: [
@@ -968,7 +972,9 @@ class _TabletReadingViewState extends State<TabletReadingView> {
                                 ),
                                 margin: const EdgeInsets.only(bottom: 8),
                                 decoration: BoxDecoration(
-                                  color: theme.accentColor.withValues(alpha: 0.1),
+                                  color: theme.accentColor.withValues(
+                                    alpha: 0.1,
+                                  ),
                                   borderRadius: BorderRadius.circular(
                                     theme.radiusLg,
                                   ),
@@ -980,7 +986,8 @@ class _TabletReadingViewState extends State<TabletReadingView> {
                                     tier: VerseRefFormat.compact,
                                   ),
                                   style: TextStyle(
-                                    fontFamily: GeistTypography.primaryFontFamily,
+                                    fontFamily:
+                                        GeistTypography.primaryFontFamily,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                     color: theme.accentColor,

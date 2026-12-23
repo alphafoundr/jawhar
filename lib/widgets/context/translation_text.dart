@@ -89,7 +89,10 @@ class _TranslationTextState extends State<TranslationText> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (widget.excludeTextSemantics) ExcludeSemantics(child: text) else text,
+        if (widget.excludeTextSemantics)
+          ExcludeSemantics(child: text)
+        else
+          text,
         if (noteCount > 0 || widget.showCredit)
           Wrap(
             spacing: 16,

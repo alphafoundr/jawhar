@@ -79,17 +79,20 @@ void main() {
     },
   );
 
-  test('a Warsh verse gets the translation and notes of all it covers', () async {
-    MushafText.select(rewayaWarsh);
-    final both = await ContextProvider.loadAll(
-      '2:2',
-      TafsirService().getTranslation,
-    );
-    // Both Hafs verses have a note [1], and each stays with its own verse.
-    expect(both!.parts.map((p) => p.verseKey), ['2:1', '2:2']);
-    expect(both.parts.first.text, startsWith('Alif Lām Mīm[1]'));
-    expect(both.parts.last.text, startsWith('This is the Book'));
-    expect(both.parts.map((p) => p.notes), everyElement(startsWith('[1] ')));
-    expect(both.noteCount, 2);
-  });
+  test(
+    'a Warsh verse gets the translation and notes of all it covers',
+    () async {
+      MushafText.select(rewayaWarsh);
+      final both = await ContextProvider.loadAll(
+        '2:2',
+        TafsirService().getTranslation,
+      );
+      // Both Hafs verses have a note [1], and each stays with its own verse.
+      expect(both!.parts.map((p) => p.verseKey), ['2:1', '2:2']);
+      expect(both.parts.first.text, startsWith('Alif Lām Mīm[1]'));
+      expect(both.parts.last.text, startsWith('This is the Book'));
+      expect(both.parts.map((p) => p.notes), everyElement(startsWith('[1] ')));
+      expect(both.noteCount, 2);
+    },
+  );
 }
