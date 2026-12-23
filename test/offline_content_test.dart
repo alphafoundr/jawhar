@@ -68,9 +68,7 @@ void main() {
       OfflineAudioService(
         client: MockClient((request) async {
           requests++;
-          final surah = int.parse(
-            p.basenameWithoutExtension(request.url.path),
-          );
+          final surah = int.parse(p.basenameWithoutExtension(request.url.path));
           final range = RegExp(
             r'bytes=(\d+)-(\d+)',
           ).firstMatch(request.headers['Range']!)!;

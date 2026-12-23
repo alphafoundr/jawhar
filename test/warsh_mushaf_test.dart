@@ -26,9 +26,10 @@ void main() {
     );
   });
 
-  test('every Hafs verse has Warsh text on the same page', () {
+  test('every Hafs verse has Warsh text on the page the app opens for it', () {
     MushafText.select(rewayaWarsh);
     var verses = 0;
+    var otherPage = 0;
     final missing = <String>[];
     for (var surah = 1; surah <= quran.totalSurahCount; surah++) {
       expect(warsh.verseCount(surah), warshVerseCounts[surah]);
@@ -38,7 +39,8 @@ void main() {
       for (var ayah = 1; ayah <= quran.getVerseCount(surah); ayah++) {
         final (first, last) = MushafText.numbers(surah, ayah);
         reached.addAll([for (var n = first; n <= last; n++) n]);
-        final page = quran.getPageNumber(surah, ayah);
+        final page = MushafText.pageOf(surah, ayah);
+        if (page != quran.getPageNumber(surah, ayah)) otherPage++;
         if (MushafText.verse(surah, ayah).isEmpty ||
             !MushafText.keysOnPage(page).contains('$surah:$ayah')) {
           missing.add('$surah:$ayah');
@@ -52,25 +54,30 @@ void main() {
       );
     }
     expect(verses, 6214);
+    // The printed mushafs differ here. The page follows the reader's own.
+    expect(otherPage, 60);
     expect(missing, isEmpty);
   });
 
-  test('a stored key shows Warsh numbers and the meaning of the whole verse', () {
-    String label(String key) => VerseRefFormatter.format(
-      key,
-      locale: 'en',
-      tier: VerseRefFormat.compact,
-    );
-    expect(label('1:7'), 'Al-Fatihah (The Opening) · 7');
+  test(
+    'a stored key shows Warsh numbers and the meaning of the whole verse',
+    () {
+      String label(String key) => VerseRefFormatter.format(
+        key,
+        locale: 'en',
+        tier: VerseRefFormat.compact,
+      );
+      expect(label('1:7'), 'Al-Fatihah (The Opening) · 7');
 
-    MushafText.select(rewayaWarsh);
-    // Hafs 7 is verses 6 and 7 in Warsh, and the basmala has no number.
-    expect(label('1:7'), 'Al-Fatihah (The Opening) · 6-7');
-    expect(label('1:1'), 'Al-Fatihah (The Opening)');
-    // "Alif Lam Mim" is not a verse of its own in Warsh.
-    expect(MushafText.meaningKeys('2:2'), ['2:1', '2:2']);
-    expect(MushafText.verse(2, 1), MushafText.verse(2, 2));
-  });
+      MushafText.select(rewayaWarsh);
+      // Hafs 7 is verses 6 and 7 in Warsh, and the basmala has no number.
+      expect(label('1:7'), 'Al-Fatihah (The Opening) · 6-7');
+      expect(label('1:1'), 'Al-Fatihah (The Opening)');
+      // "Alif Lam Mim" is not a verse of its own in Warsh.
+      expect(MushafText.meaningKeys('2:2'), ['2:1', '2:2']);
+      expect(MushafText.verse(2, 1), MushafText.verse(2, 2));
+    },
+  );
 
   test('a Warsh verse gets the translation and notes of all it covers', () async {
     MushafText.select(rewayaWarsh);

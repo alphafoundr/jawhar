@@ -7,7 +7,6 @@ import 'package:jawhar/widgets/floating_corner_card.dart';
 import 'package:jawhar/widgets/top_nav_bar.dart';
 import 'package:jawhar/widgets/bottom_dock.dart';
 import 'package:jawhar/widgets/audio_player_bridge.dart';
-import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/providers/audio_provider.dart';
@@ -139,17 +138,7 @@ class _TabletReadingViewState extends State<TabletReadingView> {
     return active;
   }
 
-  int _getVersePage(String verseKey) {
-    final parts = verseKey.split(':');
-    if (parts.length == 2) {
-      final surah = int.tryParse(parts[0]);
-      final ayah = int.tryParse(parts[1]);
-      if (surah != null && ayah != null) {
-        return quran.getPageNumber(surah, ayah);
-      }
-    }
-    return 1;
-  }
+  int _getVersePage(String verseKey) => MushafText.pageOfKey(verseKey) ?? 1;
 
   void _onAudioChanged() {
     if (!mounted) return;

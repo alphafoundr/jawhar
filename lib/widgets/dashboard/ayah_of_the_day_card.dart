@@ -66,10 +66,8 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
       // 1. Fetch translation via TafsirService (which handles caching & offline bundled fallback)
       final trans = await ContextProvider.loadAll(
         widget.verseKey,
-        (key) => TafsirService().getTranslation(
-          key,
-          translationId: translationId,
-        ),
+        (key) =>
+            TafsirService().getTranslation(key, translationId: translationId),
       );
 
       // 2. Check Asbab al-Nuzul data

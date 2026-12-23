@@ -346,10 +346,8 @@ class ContextProvider extends ChangeNotifier {
     try {
       final result = await loadAll(
         verseKey,
-        (key) => _tafsirService.getTafsir(
-          key,
-          tafsirId: _selectedDetailedTafsirId,
-        ),
+        (key) =>
+            _tafsirService.getTafsir(key, tafsirId: _selectedDetailedTafsirId),
       );
       if (_activeVerseKey == verseKey) {
         _activeDetailedTafsir = result;
@@ -447,8 +445,6 @@ class ContextProvider extends ChangeNotifier {
 
   /// Check if a verse has asbab al-nuzul data.
   bool verseHasAsbabNuzul(String verseKey) {
-    return MushafText.meaningKeys(
-      verseKey,
-    ).any(_asbabService.hasOccasionByKey);
+    return MushafText.meaningKeys(verseKey).any(_asbabService.hasOccasionByKey);
   }
 }

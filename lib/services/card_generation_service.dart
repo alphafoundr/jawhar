@@ -39,19 +39,17 @@ class CardGenerationService {
 
     // Collect all verses from eligible pages
     final verses = <_VerseRef>[];
+    final seen = <String>{};
     for (final entry in progress.entries) {
       final status = entry.value.status;
       if (status == PageStatus.learning ||
           status == PageStatus.memorized ||
           status == PageStatus.reviewing) {
-        final pageData = quran.getPageData(entry.key);
-        for (final section in pageData) {
-          final surah = section['surah'] as int;
-          final start = section['start'] as int;
-          final end = section['end'] as int;
-          for (int v = start; v <= end; v++) {
-            verses.add(_VerseRef(surah, v, entry.key));
-          }
+        for (final key in MushafText.keysOnPage(entry.key)) {
+          // A few Warsh verses run over two pages.
+          if (!seen.add(key)) continue;
+          final [surah, ayah] = key.split(':').map(int.parse).toList();
+          verses.add(_VerseRef(surah, ayah, entry.key));
         }
       }
     }

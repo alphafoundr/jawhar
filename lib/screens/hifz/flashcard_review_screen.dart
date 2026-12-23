@@ -272,12 +272,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
             const SizedBox(height: 16),
 
             // Question verse in Arabic
-            _verseWithMarker(
-              theme,
-              surah,
-              verse,
-              theme.primaryText,
-            ),
+            _verseWithMarker(theme, surah, verse, theme.primaryText),
             const SizedBox(height: 16),
 
             // Instruction
@@ -359,12 +354,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
             const SizedBox(height: 16),
 
             // Verse text
-            _verseWithMarker(
-              theme,
-              surahNum,
-              verseNum,
-              theme.primaryText,
-            ),
+            _verseWithMarker(theme, surahNum, verseNum, theme.primaryText),
             const SizedBox(height: 20),
 
             // Answer or reveal
@@ -594,12 +584,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
                 children: [
                   Container(width: 60, height: 1, color: theme.dividerColor),
                   const SizedBox(height: 16),
-                  _verseWithMarker(
-                    theme,
-                    surah,
-                    verse,
-                    Colors.green.shade700,
-                  ),
+                  _verseWithMarker(theme, surah, verse, Colors.green.shade700),
                 ],
               ),
           ],
@@ -643,12 +628,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
             const SizedBox(height: 16),
 
             // Question verse
-            _verseWithMarker(
-              theme,
-              surah,
-              verse,
-              theme.primaryText,
-            ),
+            _verseWithMarker(theme, surah, verse, theme.primaryText),
             const SizedBox(height: 16),
 
             // Instruction

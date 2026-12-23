@@ -414,17 +414,10 @@ class _WerdSetupSheetState extends State<WerdSetupSheet> {
     String summary;
     if (_mode == WerdMode.fixedRange) {
       final pages = (end - start + 1).clamp(1, 604);
-      summary = l.werdSummaryFixed(
-        end.toString(),
-        pages,
-        start.toString(),
-      );
+      summary = l.werdSummaryFixed(end.toString(), pages, start.toString());
     } else {
       final days = (604 / _pagesPerDay).ceil();
-      summary = l.werdSummaryDaily(
-        days,
-        _pagesPerDay.round(),
-      );
+      summary = l.werdSummaryDaily(days, _pagesPerDay.round());
     }
 
     return Container(

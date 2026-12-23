@@ -26,7 +26,6 @@ import 'package:jawhar/widgets/top_nav_bar.dart';
 import 'package:jawhar/services/local_storage_service.dart';
 import 'package:jawhar/providers/locale_provider.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
-import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/theme/geist_typography.dart';
 import 'package:jawhar/screens/tablet_reading_view.dart';
 
@@ -565,14 +564,9 @@ class _MobileReadingViewState extends State<MobileReadingView> {
                   );
 
                   if (!isViewingPlayingPage) {
-                    final parts = audioProvider.activeVerseKey!.split(':');
-                    if (parts.length == 2) {
-                      final surah = int.tryParse(parts[0]);
-                      final ayah = int.tryParse(parts[1]);
-                      if (surah != null && ayah != null) {
-                        targetPage = quran.getPageNumber(surah, ayah);
-                      }
-                    }
+                    targetPage = MushafText.pageOfKey(
+                      audioProvider.activeVerseKey,
+                    );
                   }
                 }
 

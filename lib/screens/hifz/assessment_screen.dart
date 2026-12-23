@@ -87,10 +87,8 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
       // Warsh has its own reciters, so the preselected one follows the rewaya.
       final rewaya = context.read<QuranReadingProvider>().selectedRewaya;
       setState(
-        () => _selectedReciterId = Reciter.defaultFor(
-          rewaya,
-          isArabic: false,
-        ).id,
+        () =>
+            _selectedReciterId = Reciter.defaultFor(rewaya, isArabic: false).id,
       );
       if (widget.isRetake) {
         final profileProvider = context.read<HifzProfileProvider>();

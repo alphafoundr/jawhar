@@ -30,7 +30,9 @@ the Warsh text, and stops when they disagree. The last run compared 6236 Hafs an
 with no difference.
 
 `test/warsh_mushaf_test.dart` compares the text with the SHA-256 above, and checks that every Hafs
-verse has Warsh text on the same page.
+verse has Warsh text on the page the app opens for it. The two printed mushafs break some pages at
+another verse: 60 Hafs verses start one page earlier or later in Warsh than in the Hafs page table of
+the `quran` package. `MushafText.pageOf` gives the page of the mushaf the reader chose.
 
 ## Rebuild
 

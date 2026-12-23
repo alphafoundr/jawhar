@@ -96,7 +96,9 @@ class WarshTextService {
     // The mushaf prints the basmala above Al-Fatihah without a number, so the
     // publisher's table has no row for it. An-Naml 30 (Hafs numbering) holds
     // the same words in the same script, at its end.
-    final naml = _bySurah[27]!.firstWhere((v) => v.text.contains(_basmalaStart));
+    final naml = _bySurah[27]!.firstWhere(
+      (v) => v.text.contains(_basmalaStart),
+    );
     _basmala = WarshVerse(
       id: 0,
       surah: 1,

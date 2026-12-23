@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:jawhar/services/mushaf_text.dart';
 import 'package:provider/provider.dart';
-import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/data/surah_metadata.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/providers/bookmark_provider.dart';
@@ -201,7 +200,7 @@ class AsbabDetailScreen extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: () {
                         final startAyah = entry.ayahs.first;
-                        final page = quran.getPageNumber(surah.id, startAyah);
+                        final page = MushafText.pageOf(surah.id, startAyah);
                         // verse-key: looks the verse up, never shown
                         final verseKey = '${surah.id}:$startAyah';
 
