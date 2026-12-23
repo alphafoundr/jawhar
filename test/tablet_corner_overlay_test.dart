@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:jawhar/widgets/floating_corner_card.dart';
 import 'package:jawhar/widgets/top_nav_bar.dart';
@@ -137,6 +138,10 @@ void main() {
       );
 
       expect(find.byType(TopLeftNavBar), findsOneWidget);
+      // The label's font loads after the first frame. Let it land, or Flutter 3.50 fails the test for
+      // the redraw it leaves pending.
+      await tester.runAsync(GoogleFonts.pendingFonts);
+      await tester.pumpAndSettle();
     });
 
     testWidgets(
