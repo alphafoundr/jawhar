@@ -17,6 +17,7 @@ class Bookmark {
   final int? colorIndex; // index into color palette (null = no color)
   final int?
   customColor; // ARGB int for custom-picked color (overrides colorIndex)
+  final DateTime? updatedAt; // last edit (null = never edited)
 
   const Bookmark({
     required this.id,
@@ -29,6 +30,7 @@ class Bookmark {
     this.note,
     this.colorIndex,
     this.customColor,
+    this.updatedAt,
   });
 
   Bookmark copyWith({
@@ -40,6 +42,7 @@ class Bookmark {
     bool clearNote = false,
     bool clearColor = false,
     bool clearCustomColor = false,
+    DateTime? updatedAt,
   }) => Bookmark(
     id: id,
     type: type,
@@ -51,6 +54,7 @@ class Bookmark {
     note: clearNote ? null : (note ?? this.note),
     colorIndex: clearColor ? null : (colorIndex ?? this.colorIndex),
     customColor: clearCustomColor ? null : (customColor ?? this.customColor),
+    updatedAt: updatedAt ?? this.updatedAt,
   );
 
   /// Generate a unique ID from the current timestamp.
@@ -68,6 +72,7 @@ class Bookmark {
     if (note != null) 'note': note,
     if (colorIndex != null) 'colorIndex': colorIndex,
     if (customColor != null) 'customColor': customColor,
+    if (updatedAt != null) 'updatedAt': updatedAt!.millisecondsSinceEpoch,
   };
 
   factory Bookmark.fromJson(Map<String, dynamic> json) => Bookmark(
@@ -81,6 +86,9 @@ class Bookmark {
     note: json['note'] as String?,
     colorIndex: json['colorIndex'] as int?,
     customColor: json['customColor'] as int?,
+    updatedAt: json['updatedAt'] is int
+        ? DateTime.fromMillisecondsSinceEpoch(json['updatedAt'] as int)
+        : null,
   );
 
   /// Encode the full list to a JSON string for SharedPreferences.

@@ -435,7 +435,7 @@
   "profileActionCancel": "Cancel",
   "profileDeleteAccount": "Delete Account",
   "profileDeleteAccountDialogTitle": "Delete Account?",
-  "profileDeleteAccountDialogDesc": "This will permanently delete your cloud data and Google account link. Your local data will remain on this device.",
+  "profileDeleteAccountDialogDesc": "This permanently deletes your Jawhar account and everything it keeps in the cloud: your profile, page progress, sessions, plans, flashcards, active days, bookmarks and settings. Your Google or Apple account is not affected. The data on this device stays unless you choose to erase it.",
   "profileSignInGoogle": "Sign in with Google",
   "profileSignInGoogleDesc": "Back up and sync your data across devices",
   "signInWithApple": "Sign in with Apple",
@@ -1341,5 +1341,11 @@
   "tafsirSourceIbnKathir": "Ibn Kathir",
   "tafsirReadMore": "Read more",
   "tafsirShowLess": "Show less",
-  "retry": "Retry"
+  "retry": "Retry",
+  "appleSignInNotFinished": "Apple did not finish the sign-in. Try again, use Google, or continue without an account.",
+  "accountEraseDevice": "Also erase my data on this device",
+  "accountNotDeleted": "Your account was not deleted. Check your connection and try again.",
+  "accountLoginRemains": "Your cloud data is deleted, but your login is not. Sign in and delete the account again to finish.",
+  "accountDeviceNotErased": "The data on this device could not be erased.",
+  "starterProfileName": "Friend"
 }

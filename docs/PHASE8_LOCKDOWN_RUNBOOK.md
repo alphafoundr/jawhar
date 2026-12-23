@@ -109,6 +109,10 @@ receipts confirmed on the tester channel.
 > chronologically into `profiles/{profileId}/progress` + plan. Pinned in
 > `server/api/lib/handlers/profiles.dart`.
 
+> **Since build 29 the app has no client-side deletion cascade.** `AccountDeletion` counts an account
+> as deleted only when `DELETE /v1/me` confirms it. The note below covers accounts deleted by older
+> builds.
+>
 > **OPERATOR NOTE (Wave 4) — fallback-path account deletions leave
 > server-only docs.** When `DELETE /v1/me` is unreachable, the client-side
 > cascade (`cloud_sync_service.dart`) deletes only what the rules allow it
