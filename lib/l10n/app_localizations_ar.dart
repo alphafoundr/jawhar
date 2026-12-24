@@ -3203,7 +3203,7 @@ class AppLocalizationsAr extends AppLocalizations {
       other: '$number دقيقة',
       many: '$number دقيقة',
       few: '$number دقائق',
-      two: 'دقيقتين',
+      two: 'دقيقتان',
       one: 'دقيقة واحدة',
     );
     return '$_temp0';
@@ -3314,6 +3314,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get kindWholePage => 'صفحة كاملة';
+
+  @override
+  String get kindPartOfPage => 'ما حفظته من الصفحة';
 
   @override
   String get beginSession => 'ابدأ جلسة اليوم';
@@ -3646,6 +3649,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get askWholePage => 'اقرأ هذه الصفحة من حفظك.';
+
+  @override
+  String get askPartOfPage => 'اقرأ هذه الآيات من حفظك.';
 
   @override
   String juzNumber(String juz) {

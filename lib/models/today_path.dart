@@ -8,10 +8,14 @@ enum ReviewKind {
   completeVerse,
 
   /// Recite a page from memory.
-  wholePage;
+  wholePage,
+
+  /// Recite the verses learned so far of a page that is not finished.
+  partOfPage;
 
   static ReviewKind of(ReviewItem item) => switch (item) {
-    PageReview() => wholePage,
+    PageReview(:final countsForProgress) =>
+      countsForProgress ? wholePage : partOfPage,
     SimilarVersesReview() => similarVerses,
     CardReview(:final type) => switch (type) {
       FlashcardType.nextVerse ||

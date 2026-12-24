@@ -1,13 +1,17 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Locale;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hifz_core/hifz_core.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/providers/daily_session_provider.dart';
+import 'package:jawhar/services/card_generation_service.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
 import 'package:jawhar/services/outbox_service.dart';
 import 'package:jawhar/services/plan_generation_service.dart';
 import 'package:jawhar/services/session_builder.dart';
+import 'package:jawhar/widgets/jawhar/review_card.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 const _profileId = 'p1';
@@ -265,6 +269,77 @@ void main() {
       payloads[ReviewFact.kindValue]!.map(ReviewFact.fromJson),
       hasLength(cards),
     );
+  });
+
+  test('a review asks only for verses that are learned', () async {
+    final beginner = MemoryProfile(
+      id: _profileId,
+      name: 'Test',
+      createdAt: DateTime(2026),
+      startDate: DateTime(2026),
+      startingPage: 582,
+    );
+    await db.createProfile(beginner);
+    final l10n = lookupAppLocalizations(const Locale('en'));
+
+    // The verses of An-Naba that the answers of a day's review hold.
+    Future<List<int>> asked(DateTime day) async {
+      final plan = PlanGenerator.generate(
+        profile: beginner,
+        progress: await db.getAllPageProgress(_profileId),
+        rotationJuz: const [],
+        now: day,
+      );
+      final session = await SessionBuilder(db).build(plan, now: day);
+      final cards = {
+        for (final card in await db.getAllFlashcards(_profileId)) card.id: card,
+      };
+      final sign = RegExp('\u06DD?([\u0660-\u0669]+)');
+      return [
+        for (final item in session.review)
+          for (final match in sign.allMatches(
+            ReviewQuestion.of(
+              l10n,
+              item,
+              item is CardReview ? cards[item.cardId] : null,
+            )!.answerText,
+          ))
+            int.parse(
+              String.fromCharCodes(
+                match[1]!.codeUnits.map((unit) => unit - 0x0660 + 0x30),
+              ),
+            ),
+      ];
+    }
+
+    final firstDay = await asked(now);
+    final learned = firstDay.length;
+    expect(learned, inInclusiveRange(2, 20));
+    expect(firstDay, everyElement(lessThanOrEqualTo(learned)));
+
+    await db.savePageProgress(
+      PageProgress(
+        pageNumber: 582,
+        profileId: _profileId,
+        status: PageStatus.learning,
+        lastReviewedAt: now.toUtc(),
+        reviewCount: 1,
+        lastVerseLearned: learned,
+        totalVersesOnPage: versesOfPage(582).length,
+      ),
+    );
+    // A card from the older app that asks for the verse after the last one.
+    await db.saveFlashcard(
+      CardGenerationService.buildCard(
+        FlashcardType.nextVerse,
+        profileId: _profileId,
+        surah: 78,
+        verse: learned,
+      ),
+    );
+    final secondDay = await asked(now.add(const Duration(days: 1)));
+    expect(secondDay, isNotEmpty);
+    expect(secondDay, everyElement(lessThanOrEqualTo(learned)));
   });
 
   test('without a plan, Today offers the reading portion', () async {

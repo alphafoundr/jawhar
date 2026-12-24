@@ -1558,6 +1558,7 @@
   "kindSimilarVerses": "Similar verses",
   "kindCompleteVerse": "Complete the verse",
   "kindWholePage": "Whole page",
+  "kindPartOfPage": "Verses so far",
   "beginSession": "Begin today’s session",
   "continueSession": "Continue",
   "todayDone": "Done for today",
@@ -1752,6 +1753,7 @@
     }
   },
   "askWholePage": "Recite this page from memory.",
+  "askPartOfPage": "Recite these verses from memory.",
   "juzNumber": "Juz {juz}",
   "@juzNumber": {
     "placeholders": {
