@@ -149,6 +149,15 @@ one above it is green. Steps 2 and 3 may run beside step 1.
 6. TestFlight from an `integrate/` branch that holds PR 26 and the merged iOS lane. Enable `ios.yml`
    for that run. Khalid then tries Sign in with Apple on a real iPhone.
 
+### Round 2, approved so far
+
+- Khalid approved the juz grid for Progress on 2026-12-24. M5 builds it, and first moves the design
+  tokens and IBM Plex into the app from `platform/design/figma-manifest.json`. M2 no longer owns that step.
+- New screens stay behind the compile-time switch `NEW_DESIGN`, off by default, until all four key
+  screens are in. A 1.9.x fix can then still be cut from `main`.
+- Today, the session header and the verse sheet wait for Khalid's pick in M2's thread. No code before it.
+- The app icon and store art follow the black and white diamond. M7 does that work.
+
 ### Round 2 additions found in round 1
 
 - M6: the optional plan setup asks which juz the person already knows and stores them through
