@@ -73,7 +73,10 @@ $null = Sql $appDb "INSERT INTO profiles (id, name, createdAt, startDate, isActi
 $null = Sql $appDb "INSERT INTO page_progress (pageNumber, profileId, status, reviewCount) VALUES (582, 'upgrade-check', 2, 7)"
 $null = Sql $outerDb "CREATE TABLE marker (v TEXT)"
 $null = Sql $outerDb "INSERT INTO marker VALUES ('keep me')"
-$schemaVersion = Sql $appDb 'PRAGMA user_version'
+$oldSchema = [int](Sql $appDb 'PRAGMA user_version')
+$m = [regex]::Match((Get-Content -Raw lib/services/hifz_database_service.dart), '_dbVersion = (\d+);')
+Assert $m.Success 'the app source names its database version'
+$newSchema = [int]$m.Groups[1].Value
 
 Write-Output '== 2. The new installer over it'
 $before = Hashes
@@ -93,7 +96,7 @@ Write-Output '== 3. The new version starts and keeps the data'
 Run-App $newExe 60 'new-app.png'
 Assert ((Sql $appDb "SELECT status, reviewCount FROM page_progress WHERE profileId = 'upgrade-check' AND pageNumber = 582") -eq '2|7') 'the memorisation progress is still in the database'
 Assert ((Sql $appDb 'PRAGMA integrity_check') -eq 'ok') 'the database passes its integrity check'
-Assert ((Sql $appDb 'PRAGMA user_version') -eq $schemaVersion) "the database schema version is still $schemaVersion"
+Assert ([int](Sql $appDb 'PRAGMA user_version') -eq $newSchema -and $newSchema -ge $oldSchema) "the database went from schema version $oldSchema to $newSchema"
 $outerLine = Hashes | Where-Object { $_.EndsWith(' \hifz_data.db') }
 Assert ($before -ccontains $outerLine) "$outerDb is byte-identical after the new version ran"
 
