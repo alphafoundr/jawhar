@@ -713,7 +713,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     LastReadPosition? lastRead,
     AppLocalizations l,
   ) {
-    final activeDays = hifzProfile.streak.totalActiveDays;
+    final profile = hifzProfile.activeProfile;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -730,11 +730,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Row(
           children: [
             Expanded(
-              child: _buildSingleStatCard(
-                theme,
-                value: '$activeDays',
-                label: l.profileMemorized,
-                icon: LucideIcons.brain,
+              child: FutureBuilder(
+                future: profile == null
+                    ? null
+                    : context.read<HifzDatabaseService>().getPageStatusCounts(
+                        profile.id,
+                      ),
+                builder: (context, counts) => _buildSingleStatCard(
+                  theme,
+                  value: switch (counts.data) {
+                    null => '-',
+                    final pages =>
+                      '${(pages[PageStatus.memorized] ?? 0) + (pages[PageStatus.reviewing] ?? 0)}',
+                  },
+                  label: l.profileMemorized,
+                  icon: LucideIcons.brain,
+                ),
               ),
             ),
             const SizedBox(width: 12),
