@@ -5129,6 +5129,12 @@ abstract class AppLocalizations {
   /// **'Listening then needs a connection until the audio is downloaded again.'**
   String get audioDownloadedClearDesc;
 
+  /// No description provided for @quranTextSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Quran text'**
+  String get quranTextSource;
+
   /// No description provided for @juzGridTitle.
   ///
   /// In en, this message translates to:

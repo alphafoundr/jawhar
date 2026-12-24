@@ -81,25 +81,26 @@ class _MutashabihatPracticeScreenState
     }
   }
 
-  /// The text of a verse. The dataset holds Hafs text, which a Warsh reader
-  /// must not see.
+  static bool get _isOwnText => MushafText.isWarsh || MushafText.isUthmani;
+
+  /// The text of a verse. The dataset holds Hafs text in modern spelling, which
+  /// a reader of Warsh or of the Uthmani text must not see.
   String _textOf(String verseKey, String datasetText) =>
-      MushafText.isWarsh || datasetText.isEmpty
+      _isOwnText || datasetText.isEmpty
       ? MushafText.verseByKey(verseKey)
       : datasetText;
 
   /// The words that only one of the two verses has. The dataset lists them for
-  /// Hafs. For Warsh they come from the two Warsh texts.
+  /// Hafs in modern spelling. Otherwise they come from the two texts.
   ({List<String> src, List<String> mut}) _uniqueWords(MutashabihatGroup group) {
-    if (!MushafText.isWarsh) {
+    if (!_isOwnText) {
       return (
         src: group.uniqueWords['src'] ?? const [],
         mut: group.uniqueWords['mut'] ?? const [],
       );
     }
     // Pause marks do not make a word different.
-    String bare(String word) =>
-        word.replaceAll(RegExp('[\u06D6-\u06DC\u06DE\u06E9]'), '');
+    const bare = MushafText.bareWord;
     final src = MushafText.verseByKey(group.sourceVerseKey).split(' ');
     final mut = MushafText.verseByKey(
       group.similarVerses.first.verseKey,

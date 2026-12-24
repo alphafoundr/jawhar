@@ -1287,6 +1287,7 @@
   "audioDownloadedClear": "حذف",
   "audioDownloadedClearTitle": "هل تريد حذف الصوت المحمّل؟",
   "audioDownloadedClearDesc": "سيحتاج الاستماع إلى اتصال حتى يُحمّل الصوت من جديد.",
+  "quranTextSource": "نص القرآن",
   "juzGridTitle": "التقدّم",
   "juzGridDueNow": "المستحق الآن",
   "juzGridNothingDue": "لا شيء مستحق اليوم.",

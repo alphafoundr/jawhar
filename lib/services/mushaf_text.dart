@@ -4,6 +4,7 @@ import 'package:quran/quran.dart' as quran;
 
 import 'package:jawhar/data/surah_metadata.dart';
 import 'package:jawhar/models/quran_models.dart';
+import 'package:jawhar/services/uthmani_text_service.dart';
 import 'package:jawhar/services/warsh_text_service.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
 
@@ -17,6 +18,7 @@ class MushafText {
   MushafText._();
 
   static final WarshTextService _warsh = WarshTextService();
+  static final UthmaniTextService _uthmani = UthmaniTextService();
 
   static int _rewaya = rewayaHafs;
 
@@ -25,9 +27,18 @@ class MushafText {
 
   static bool get isWarsh => _rewaya == rewayaWarsh && _warsh.isLoaded;
 
+  /// Whether the reader sees Hafs in the spelling of the printed mushaf. Only
+  /// the 2.0 design loads that text. Otherwise Hafs has modern spelling.
+  static bool get isUthmani => !isWarsh && _uthmani.isLoaded;
+
+  /// The Hafs text of a verse, whatever the reader chose.
+  static String hafsVerse(int surah, int ayah) => _uthmani.isLoaded
+      ? _uthmani.verse(surah, ayah)
+      : quran.getVerse(surah, ayah);
+
   static String verse(int surah, int ayah) {
     final range = isWarsh ? _warsh.rangeOf(surah, ayah) : null;
-    if (range == null) return quran.getVerse(surah, ayah);
+    if (range == null) return hafsVerse(surah, ayah);
     return [
       for (var a = range.$1; a <= range.$2; a++) _warsh.verse(surah, a)!.text,
     ].join(' ');
@@ -49,11 +60,40 @@ class MushafText {
       return (basmala: null, text: text);
     }
     if (isWarsh) return (basmala: _warsh.verse(1, 0)?.text, text: text);
-    final basmala = quran.getVerse(1, 1);
-    return text.startsWith('$basmala ')
+    final basmala = text.split(' ').take(4).join(' ');
+    // Before surahs 95 and 97 the Uthmani text doubles the first letter, which
+    // joins the last letter of the surah before.
+    final isBasmala =
+        _bare(basmala) == _bare(hafsVerse(1, 1)) &&
+        text.length > basmala.length;
+    return isBasmala
         ? (basmala: basmala, text: text.substring(basmala.length + 1))
         : (basmala: null, text: text);
   }
+
+  /// [text] for the screen, where a pause mark stays on the line of its word.
+  /// Only the space before the mark differs. Copies keep the original.
+  static String unbroken(String text) =>
+      text.replaceAll(_spaceBeforeSign, '\u00A0');
+
+  static final _spaceBeforeSign = RegExp(' (?=[\u06D6-\u06DC\u06E9])');
+
+  // Marks for the reciter: pauses, and in Uthmani also the ones that depend on
+  // the next or the previous word (sukun, madd, small letters).
+  static final _pauses = RegExp('[\u06D6-\u06DC\u06DE\u06E9]');
+  static final _joins = RegExp('[\u0652\u0653\u06E2\u06E5\u06E6\u06ED]');
+  static final _firstShadda = RegExp('^(.[\u064B-\u0650]?)\u0651');
+
+  /// A word without the marks that change with the words around it, to compare
+  /// it with the same word in another verse. Never for the screen.
+  static String bareWord(String word) {
+    final bare = word.replaceAll(_pauses, '');
+    return isWarsh ? bare : _bare(bare);
+  }
+
+  static String _bare(String word) => word
+      .replaceAll(_joins, '')
+      .replaceFirstMapped(_firstShadda, (match) => match[1]!);
 
   /// The number or numbers to show for a Hafs verse: `(6, 7)` for the last
   /// verse of Al-Fatihah in Warsh, `(0, 0)` for its unnumbered basmala.
@@ -116,9 +156,7 @@ class MushafText {
     String sign(int number) =>
         ' ﴿${VerseRefFormatter.delocalizeNumbers(quran.getVerseEndSymbol(number))}﴾';
     if (!isWarsh) {
-      return [
-        for (final a in ayahs) quran.getVerse(surah, a) + sign(a),
-      ].join(' ');
+      return [for (final a in ayahs) hafsVerse(surah, a) + sign(a)].join(' ');
     }
     final native = <int>{};
     for (final a in ayahs) {
@@ -149,9 +187,7 @@ class MushafText {
     return [
       for (var n = start; n <= end; n++)
         (
-          text: isWarsh
-              ? _warsh.verse(surah, n)!.text
-              : quran.getVerse(surah, n),
+          text: isWarsh ? _warsh.verse(surah, n)!.text : hafsVerse(surah, n),
           isTarget: n >= first && n <= last,
         ),
     ];

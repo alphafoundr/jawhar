@@ -3054,6 +3054,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'سيحتاج الاستماع إلى اتصال حتى يُحمّل الصوت من جديد.';
 
   @override
+  String get quranTextSource => 'نص القرآن';
+
+  @override
   String get juzGridTitle => 'التقدّم';
 
   @override

@@ -2940,6 +2940,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Listening then needs a connection until the audio is downloaded again.';
 
   @override
+  String get quranTextSource => 'Quran text';
+
+  @override
   String get juzGridTitle => 'Progress';
 
   @override

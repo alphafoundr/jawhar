@@ -337,7 +337,7 @@ class _PageLayout {
           ? ''
           : '\u00A0\u06DD'
                 '${VerseRefFormatter.designDigits(verse.verseNumber, 'ar')}';
-      spans.add(TextSpan(text: text));
+      spans.add(TextSpan(text: MushafText.unbroken(text)));
       if (end.isNotEmpty) spans.add(TextSpan(text: end, style: sign));
       final length = text.length + end.length;
       ranges.add((verse: verse, start: offset, end: offset + length));
@@ -393,12 +393,24 @@ class _PageLayout {
           lines[line] = lines[line]?.expandToInclude(rect) ?? rect;
         }
         final order = lines.keys.toList()..sort();
+        // The measured boxes can stop short of the edge on a stretched line.
+        // Where the verse goes on to another line, it fills this one.
+        final opensLine =
+            passage.text
+                .getLineBoundary(TextPosition(offset: range.start))
+                .start >=
+            range.start;
+        double left(int line) =>
+            line == order.last ? math.max(0, lines[line]!.left) : 0;
+        double right(int line) => line != order.first || opensLine
+            ? passage.text.width
+            : math.min(passage.text.width, lines[line]!.right);
         return [
           for (final line in order)
             Rect.fromLTRB(
-              textInset + math.max(0, lines[line]!.left),
+              textInset + left(line),
               passage.top + line * lineHeight + 5 * factor,
-              textInset + math.min(passage.text.width, lines[line]!.right),
+              textInset + right(line),
               passage.top + (line + 1) * lineHeight - 3 * factor,
             ),
         ];
