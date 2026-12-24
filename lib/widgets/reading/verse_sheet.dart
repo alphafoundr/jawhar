@@ -386,7 +386,7 @@ class _VerseSheetState extends State<VerseSheet> {
       TextSpan(
         children: [
           TextSpan(
-            text: MushafText.opening(widget.verse).text,
+            text: MushafText.unbroken(MushafText.opening(widget.verse).text),
             style: MushafText.isWarsh
                 ? style.copyWith(fontFamily: MushafText.style().fontFamily)
                 : style,

@@ -1378,6 +1378,7 @@
   "audioDownloadedClear": "Clear",
   "audioDownloadedClearTitle": "Clear the downloaded audio?",
   "audioDownloadedClearDesc": "Listening then needs a connection until the audio is downloaded again.",
+  "quranTextSource": "Quran text",
   "juzGridTitle": "Progress",
   "juzGridDueNow": "Due now",
   "juzGridNothingDue": "Nothing is due today.",

@@ -151,6 +151,7 @@ flutter:
     - assets/images/screenshots/
     - assets/prompts/
     - assets/data/translations/
+    - assets/data/uthmani/
     - assets/data/warsh/
 
   # An image asset can refer to one or more resolution-specific "variants", see

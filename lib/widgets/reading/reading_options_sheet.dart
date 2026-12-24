@@ -1,7 +1,10 @@
 import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/services/mushaf_text.dart';
+import 'package:jawhar/services/uthmani_text_service.dart';
 import 'package:jawhar/theme/jawhar_tokens.g.dart';
 import 'package:jawhar/widgets/reading/reading_parts.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 typedef ReadingOption = ({IconData icon, String label, VoidCallback onTap});
 
@@ -72,8 +75,37 @@ Future<void> showReadingOptions(
                 ),
               ),
             ),
+          if (MushafText.isUthmani) _textSource(sheet, colors),
         ],
       ),
     ),
   ),
 );
+
+/// The source of the Quran text, with the link that its terms ask for.
+Widget _textSource(BuildContext context, JawharColors colors) => Semantics(
+  link: true,
+  child: InkWell(
+    onTap: openUthmaniSource,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: JawharLayout.spacingXl),
+      child: DesignText(
+        '${AppLocalizations.of(context)!.quranTextSource} · '
+        '${UthmaniTextService.credit}',
+        JawharText.uiMeta,
+        colors.textSecondary,
+      ),
+    ),
+  ),
+);
+
+Future<void> openUthmaniSource() async {
+  try {
+    await launchUrl(
+      Uri.parse(UthmaniTextService.creditUrl),
+      mode: LaunchMode.externalApplication,
+    );
+  } catch (_) {
+    // No browser to open. The credit itself stays readable.
+  }
+}
