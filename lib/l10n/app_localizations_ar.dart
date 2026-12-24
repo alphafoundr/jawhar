@@ -2950,6 +2950,110 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String readingPageInfo(String juz, String page) {
+    return 'جزء $juz، صفحة $page';
+  }
+
+  @override
+  String readingGoToPage(String page) {
+    return 'صفحة $page';
+  }
+
+  @override
+  String get readingOptions => 'خيارات القراءة';
+
+  @override
+  String get readingOptionIndex => 'البحث في السور والأجزاء والعلامات';
+
+  @override
+  String get readingOptionBookmarkPage => 'وضع علامة على هذه الصفحة';
+
+  @override
+  String get readingOptionUnbookmarkPage => 'إزالة العلامة من هذه الصفحة';
+
+  @override
+  String get readingOptionTranslation => 'آية آية مع التفسير';
+
+  @override
+  String get readingOptionMushaf => 'العودة إلى صفحة المصحف';
+
+  @override
+  String get readingOptionText => 'حجم الخط والمظهر';
+
+  @override
+  String get readingOptionReciter => 'القارئ';
+
+  @override
+  String get readingOptionFullScreen => 'ملء الشاشة';
+
+  @override
+  String get versePrevious => 'الآية السابقة';
+
+  @override
+  String get verseNext => 'الآية التالية';
+
+  @override
+  String get versePlay => 'استماع';
+
+  @override
+  String get versePause => 'إيقاف مؤقت';
+
+  @override
+  String get verseBookmark => 'علامة';
+
+  @override
+  String get verseShare => 'مشاركة';
+
+  @override
+  String get verseOccasion => 'سبب النزول';
+
+  @override
+  String get verseOccasionCredit => 'صحيح أسباب النزول · إبراهيم محمد العلي';
+
+  @override
+  String get verseOccasionNotOnDevice =>
+      'أسباب النزول ليست على هذا الجهاز بعد. اتصل مرة واحدة لتنزيلها.';
+
+  @override
+  String get verseDetailedTafsir => 'التفسير المفصل';
+
+  @override
+  String get playerLoading => 'جارٍ تحميل الصوت...';
+
+  @override
+  String get playerNotDownloaded => 'غير محمّل. اتصل للاستماع.';
+
+  @override
+  String get playerPosition => 'الموضع';
+
+  @override
+  String get audioMobileData => 'التنزيل عبر بيانات الهاتف';
+
+  @override
+  String get audioMobileDataDesc => 'عند إيقافه تنتظر التنزيلات شبكة Wi-Fi.';
+
+  @override
+  String get audioDownloaded => 'الصوت المحمّل';
+
+  @override
+  String audioDownloadedSize(String size) {
+    return '$size م.ب على هذا الجهاز';
+  }
+
+  @override
+  String get audioDownloadedNone => 'لا يوجد صوت على هذا الجهاز';
+
+  @override
+  String get audioDownloadedClear => 'حذف';
+
+  @override
+  String get audioDownloadedClearTitle => 'هل تريد حذف الصوت المحمّل؟';
+
+  @override
+  String get audioDownloadedClearDesc =>
+      'سيحتاج الاستماع إلى اتصال حتى يُحمّل الصوت من جديد.';
+
+  @override
   String get juzGridTitle => 'التقدّم';
 
   @override
