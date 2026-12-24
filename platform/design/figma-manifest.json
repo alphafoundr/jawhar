@@ -13,7 +13,7 @@
   },
   "counts": {
     "variables": 227,
-    "components": 338,
+    "components": 337,
     "componentSetsAndSingles": 88,
     "paintStyles": 0,
     "textStyles": 16,
@@ -270,7 +270,6 @@
     "7c3924d75134d410dfa3798bf86fd97af65365ac",
     "aa4ec1e48d81f3d6d829aa73721fca4df6876420",
     "3ddf099929279e8a32a9bcd7b23f28d411fa3fe4",
-    "de90c2f709895b7d6ee6b3dcfb3099e41fee3618",
     "57cf8fe6f8066b991dfb4bb85d37c265237b0a0a",
     "2db98d7724a551ffe82225b30dc9c2958b864fee",
     "87852e6039b8e7de9cb284e114aca94b52ca29bd",
@@ -2143,17 +2142,13 @@
       "type": "COMPONENT_SET",
       "key": "7c3924d75134d410dfa3798bf86fd97af65365ac",
       "id": "11:383",
-      "width": 360,
+      "width": 248,
       "height": 136,
-      "variantCount": 3,
+      "variantCount": 2,
       "sampleVariants": [
         {
           "name": "Version=App icon",
           "key": "aa4ec1e48d81f3d6d829aa73721fca4df6876420"
-        },
-        {
-          "name": "Version=Four colours",
-          "key": "de90c2f709895b7d6ee6b3dcfb3099e41fee3618"
         },
         {
           "name": "Version=Black",
@@ -4119,21 +4114,6 @@
       "componentSetId": "11:383",
       "variantProperties": {
         "Version": "Black"
-      },
-      "width": 88,
-      "height": 88
-    },
-    {
-      "key": "de90c2f709895b7d6ee6b3dcfb3099e41fee3618",
-      "id": "11:365",
-      "name": "Version=Four colours",
-      "fullName": "brand/diamond / Version=Four colours",
-      "type": "COMPONENT",
-      "page": "Components",
-      "componentSetName": "brand/diamond",
-      "componentSetId": "11:383",
-      "variantProperties": {
-        "Version": "Four colours"
       },
       "width": 88,
       "height": 88
@@ -9179,6 +9159,78 @@
       "name": "Progress · A · nothing due · light · ar",
       "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
       "nodeId": "24:6913",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Today · D1 · Card above the path · light · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "34:6586",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Today · D2 · Card on the path · light · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "34:6683",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Today · D2 · Card on the path · step 2 · light · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "34:6806",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Session · E1 · One name, four bars · light · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "34:6928",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Session · E2 · Same marks as Today · light · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "34:6995",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Session · E3 · Current step as a pill · light · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "34:7084",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Mushaf · F · Sheet opens small · light · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "35:6935",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Mushaf · F · Sheet pulled up · light · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "35:7202",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Today · D2 · Card on the path · step 2 · dark · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "35:7490",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Session · E2 · Same marks as Today · dark · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "35:7546",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Mushaf · F · Sheet opens small · dark · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "35:7592",
+      "status": "in_exploration"
+    },
+    {
+      "name": "Mushaf · F · Sheet pulled up · dark · en",
+      "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
+      "nodeId": "35:7629",
       "status": "in_exploration"
     }
   ]
