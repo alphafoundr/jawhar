@@ -23,15 +23,18 @@ env:
 # on PATH and links the dependencies; there is no setup-* step.
 jobs:
   # A merge puts files on this branch that the pull request already tested. When this workflow was green on exactly these
-  # files, the jobs below are skipped (scripts/ci/same-tree-green.mjs). A pull request and a manual run never wait for it.
+  # files, the jobs below are skipped (scripts/ci/same-tree-green.mjs). A pass on
+  # direct machines (the commit status boat/quality) counts too, on a ready pull request as well. A manual run never waits for it.
   same-tree:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
     # boat-snapshot: none, four API reads
     runs-on: boat-small
     timeout-minutes: 3
     permissions:
       actions: read
       contents: read
+      pull-requests: read
+      statuses: read
     outputs:
       green: ${{ steps.look.outputs.green }}
     steps:
@@ -116,7 +119,7 @@ jobs:
   # Also the cheapest job, so it runs the Boat runner policy and the dependency census.
   hifz-core:
     needs: same-tree
-    if: ${{ !cancelled() && needs.same-tree.outputs.green != 'true' }}
+    if: ${{ !cancelled() && needs.same-tree.outputs.green != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: boat-small/from=ci-jawhar
     timeout-minutes: 20
     steps:
