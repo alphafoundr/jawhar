@@ -6,6 +6,8 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:jawhar/widgets/directional_icon.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/providers/flashcard_provider.dart';
+import 'package:jawhar/providers/analytics_provider.dart';
 import 'package:jawhar/providers/hifz_profile_provider.dart';
 import 'package:jawhar/providers/plan_provider.dart';
 import 'package:jawhar/providers/locale_provider.dart';
@@ -37,6 +39,7 @@ import 'package:jawhar/widgets/app_header.dart';
 import 'package:jawhar/widgets/geist_button.dart';
 import 'package:jawhar/widgets/geist_segmented_control.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:jawhar/utils/rewaya_switch.dart';
 
 enum ProfileTab { settings, hifz, account }
 
@@ -78,6 +81,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final session = context.read<SessionProvider>();
     final bookmarks = context.read<BookmarkProvider>();
     final werd = context.read<WerdProvider>();
+    final cards = context.read<FlashcardProvider>();
+    final analytics = context.read<AnalyticsProvider>();
 
     unawaited(
       showDialog<void>(
@@ -95,6 +100,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (eraseDevice && result.status != AccountDeletionStatus.notDeleted) {
         plans.clearPlan();
         session.clearSession();
+        cards.clear();
+        analytics.clear();
         bookmarks.reload();
         werd.reload();
         await profiles.refresh();
@@ -567,7 +574,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       options: ['Hafs', 'Warsh'],
       selectedIndex: isHafs ? 0 : 1,
       onSelected: (index) {
-        reading.setRewaya(index == 0 ? 1 : 2);
+        unawaited(switchRewaya(context, index == 0 ? 1 : 2));
       },
     );
   }
@@ -1012,13 +1019,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final profiles = context.read<HifzProfileProvider>();
         final plans = context.read<PlanProvider>();
         final session = context.read<SessionProvider>();
-        final profileBefore = profiles.activeProfile?.id;
+        final uid = auth.uid!;
         unawaited(
-          syncService.performInitialSync(auth.uid!).then((_) async {
+          Future(() async {
+            await syncService.performInitialSync(uid);
             await profiles.refresh();
-            // The cloud profile replaced an unused starter. Today's plan
-            // still belongs to the starter, so Today must load a new one.
-            if (profiles.activeProfile?.id != profileBefore &&
+            // The cloud profile replaced an unused starter, and Today loads
+            // its plan. Only a plan that is still the starter's goes.
+            final plan = plans.todayPlan;
+            if (plan != null &&
+                plan.profileId != profiles.activeProfile?.id &&
                 !session.isActive) {
               plans.clearPlan();
             }

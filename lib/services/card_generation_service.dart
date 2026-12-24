@@ -3,6 +3,7 @@ import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/models/flashcard_models.dart';
 import 'package:jawhar/models/hifz_models.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/utils/app_logger.dart';
 
 /// Generates flashcards from memorized content.
@@ -38,19 +39,17 @@ class CardGenerationService {
 
     // Collect all verses from eligible pages
     final verses = <_VerseRef>[];
+    final seen = <String>{};
     for (final entry in progress.entries) {
       final status = entry.value.status;
       if (status == PageStatus.learning ||
           status == PageStatus.memorized ||
           status == PageStatus.reviewing) {
-        final pageData = quran.getPageData(entry.key);
-        for (final section in pageData) {
-          final surah = section['surah'] as int;
-          final start = section['start'] as int;
-          final end = section['end'] as int;
-          for (int v = start; v <= end; v++) {
-            verses.add(_VerseRef(surah, v, entry.key));
-          }
+        for (final key in MushafText.keysOnPage(entry.key)) {
+          // A few Warsh verses run over two pages.
+          if (!seen.add(key)) continue;
+          final [surah, ayah] = key.split(':').map(int.parse).toList();
+          verses.add(_VerseRef(surah, ayah));
         }
       }
     }
@@ -129,16 +128,17 @@ class CardGenerationService {
     return createdCards.length;
   }
 
-  /// Builds the card that asks [type] about one verse. The id is the same
-  /// every time, so a verse never gets two cards of one type.
+  /// Builds the card that asks [type] about one verse, with the text and the
+  /// page of the reader's own mushaf. The id is the same every time, so a
+  /// verse never gets two cards of one type.
   static Flashcard buildCard(
     FlashcardType type, {
     required String profileId,
     required int surah,
     required int verse,
-    required int page,
   }) {
-    final verseText = quran.getVerse(surah, verse);
+    final verseText = MushafText.verse(surah, verse);
+    final page = MushafText.pageOf(surah, verse);
     final surahName = quran.getSurahNameArabic(surah);
     final place = {'surah': surah, 'verse': verse};
     final String code;
@@ -149,7 +149,10 @@ class CardGenerationService {
       case FlashcardType.nextVerse:
       case FlashcardType.previousVerse:
         final isNext = type == FlashcardType.nextVerse;
-        final other = isNext ? verse + 1 : verse - 1;
+        final other = MushafText.neighbour(surah, verse, isNext ? 1 : -1);
+        if (other == null) {
+          throw ArgumentError.value(verse, 'verse', 'has no such neighbour');
+        }
         code = isNext ? 'nv' : 'pv';
         question = {
           'instruction': isNext ? 'ما الآية التالية؟' : 'ما الآية السابقة؟',
@@ -159,7 +162,7 @@ class CardGenerationService {
           'page': page,
         };
         answer = {
-          'verseText': quran.getVerse(surah, other),
+          'verseText': MushafText.verse(surah, other),
           'surah': surah,
           'verse': other,
           'surahName': surahName,
@@ -179,18 +182,10 @@ class CardGenerationService {
           'surahNumber': surah,
         };
       case FlashcardType.verseCompletion:
-        final words = verseText.split(' ');
-        // Blank out last ~30% of words
-        final visibleCount = (words.length * 0.7).round().clamp(
-          2,
-          words.length - 1,
-        );
-        final visibleText = words.sublist(0, visibleCount).join(' ');
         code = 'vc';
         question = {
           'instruction': 'أكمل الآية',
-          'blankedText':
-              '$visibleText ${'___ ' * (words.length - visibleCount)}'.trim(),
+          'blankedText': blankEnding(verseText),
           ...place,
           'surahName': surahName,
           'page': page,
@@ -212,6 +207,74 @@ class CardGenerationService {
     );
   }
 
+  /// A stored card with the text and page of the mushaf the reader uses now.
+  /// The card may be older than their choice. Nothing is saved.
+  static Flashcard forReader(Flashcard card) {
+    final question = {...card.questionData};
+    final answer = {...card.answerData};
+    switch (card.type) {
+      case FlashcardType.nextVerse:
+      case FlashcardType.previousVerse:
+      case FlashcardType.surahDetective:
+      case FlashcardType.verseCompletion:
+        // A damaged key names no verse. The card then stays as stored.
+        if (MushafText.pageOfKey(card.verseKey) == null) return card;
+        final [surah, verse] = card.verseKey.split(':').map(int.parse).toList();
+        final step = switch (card.type) {
+          FlashcardType.nextVerse => 1,
+          FlashcardType.previousVerse => -1,
+          _ => 0,
+        };
+        if (step != 0 && MushafText.neighbour(surah, verse, step) == null) {
+          return card;
+        }
+        final fresh = buildCard(
+          card.type,
+          profileId: card.profileId,
+          surah: surah,
+          verse: verse,
+        );
+        question.addAll(fresh.questionData);
+        answer.addAll(fresh.answerData);
+      case FlashcardType.connectSequence:
+        final verses = [
+          for (final v in question['verses'] as List? ?? const [])
+            {
+              ...v as Map<String, dynamic>,
+              'text': MushafText.verseOrEmpty(
+                v['surah'] as int?,
+                v['verse'] as int?,
+              ),
+            },
+        ];
+        question['verses'] = verses;
+        question['page'] =
+            MushafText.pageOfKey(card.verseKey.split('-').first) ??
+            question['page'];
+        answer['verses'] = verses;
+      case FlashcardType.mutashabihatDuel:
+        question['sourceText'] = MushafText.verseByKey(
+          '${question['sourceVerseKey']}',
+        );
+        question['similarText'] = MushafText.verseByKey(
+          '${question['similarVerseKey']}',
+        );
+    }
+    return Flashcard(
+      id: card.id,
+      type: card.type,
+      profileId: card.profileId,
+      verseKey: card.verseKey,
+      questionData: question,
+      answerData: answer,
+      interval: card.interval,
+      easeFactor: card.easeFactor,
+      dueDate: card.dueDate,
+      lastReviewedAt: card.lastReviewedAt,
+      reviewCount: card.reviewCount,
+    );
+  }
+
   /// Next Verse: show a verse, ask what comes after it.
   Future<List<Flashcard>> _generateNextVerseCards(
     String profileId,
@@ -224,7 +287,11 @@ class CardGenerationService {
     final created = <Flashcard>[];
     // Pick up to max random verses (not the last verse of a surah)
     final eligible = verses
-        .where((v) => v.verse < quran.getVerseCount(v.surah))
+        .where(
+          (v) =>
+              v.verse < quran.getVerseCount(v.surah) &&
+              !MushafText.overlap(v.surah, v.verse, v.verse + 1),
+        )
         .toList();
     if (eligible.isEmpty) return [];
 
@@ -249,7 +316,6 @@ class CardGenerationService {
         profileId: profileId,
         surah: v.surah,
         verse: v.verse,
-        page: v.page,
       );
 
       created.add(card);
@@ -289,7 +355,6 @@ class CardGenerationService {
         profileId: profileId,
         surah: v.surah,
         verse: v.verse,
-        page: v.page,
       );
 
       created.add(card);
@@ -335,11 +400,11 @@ class CardGenerationService {
       try {
         final sSurah = int.parse(sourceparts[0]);
         final sVerse = int.parse(sourceparts[1]);
-        sourceText = quran.getVerse(sSurah, sVerse);
+        sourceText = MushafText.verse(sSurah, sVerse);
         final simParts = group.similarVerses.first.verseKey.split(':');
         final simSurah = int.parse(simParts[0]);
         final simVerse = int.parse(simParts[1]);
-        similarText = quran.getVerse(simSurah, simVerse);
+        similarText = MushafText.verse(simSurah, simVerse);
       } catch (e) {
         AppLogger.info(
           'CardGen',
@@ -387,7 +452,7 @@ class CardGenerationService {
     final created = <Flashcard>[];
     // Need verses with at least 5 words to blank meaningfully
     final eligible = verses.where((v) {
-      final text = quran.getVerse(v.surah, v.verse);
+      final text = MushafText.verse(v.surah, v.verse);
       return text.split(' ').length >= 5;
     }).toList();
     if (eligible.isEmpty) return [];
@@ -413,7 +478,6 @@ class CardGenerationService {
         profileId: profileId,
         surah: v.surah,
         verse: v.verse,
-        page: v.page,
       );
 
       created.add(card);
@@ -421,6 +485,52 @@ class CardGenerationService {
     }
     return created;
   }
+
+  /// The verse with about its last third of words replaced by blanks.
+  static String blankEnding(String fullText) {
+    final words = fullText.split(' ');
+    if (words.length < 3) return fullText;
+    final visibleCount = (words.length * 0.7).round().clamp(
+      2,
+      words.length - 1,
+    );
+    final visibleText = words.sublist(0, visibleCount).join(' ');
+    return '$visibleText ${'___ ' * (words.length - visibleCount)}'.trim();
+  }
+
+  /// Whether a card shows the reader two different texts. In Warsh, a "next
+  /// verse" card made in Hafs can have the same verse on both sides.
+  static bool isAnswerable(Flashcard card) {
+    if (!MushafText.isWarsh) return true;
+    final surah = int.tryParse('${card.questionData['surah']}');
+    if (surah == null) return true;
+    final List<int?> ayahs;
+    switch (card.type) {
+      case FlashcardType.nextVerse:
+      case FlashcardType.previousVerse:
+        ayahs = [
+          int.tryParse('${card.questionData['verse']}'),
+          int.tryParse('${card.answerData['verse']}'),
+        ];
+      case FlashcardType.connectSequence:
+        ayahs = [
+          for (final v in card.questionData['verses'] as List? ?? const [])
+            int.tryParse('${(v as Map)['verse']}'),
+        ];
+      case FlashcardType.surahDetective:
+      case FlashcardType.verseCompletion:
+      case FlashcardType.mutashabihatDuel:
+        return true;
+    }
+    final known = ayahs.nonNulls.toList();
+    for (var i = 0; i + 1 < known.length; i++) {
+      if (MushafText.overlap(surah, known[i], known[i + 1])) return false;
+    }
+    return true;
+  }
+
+  static bool _joined(_VerseRef a, _VerseRef b) =>
+      MushafText.overlap(a.surah, a.verse, b.verse);
 
   /// Previous Verse: show a verse, ask what came before it.
   Future<List<Flashcard>> _generatePreviousVerseCards(
@@ -433,7 +543,12 @@ class CardGenerationService {
     if (max <= 0) return [];
     final created = <Flashcard>[];
     // Must not be the first verse of a surah
-    final eligible = verses.where((v) => v.verse > 1).toList();
+    final eligible = verses
+        .where(
+          (v) =>
+              v.verse > 1 && !MushafText.overlap(v.surah, v.verse, v.verse - 1),
+        )
+        .toList();
     if (eligible.isEmpty) return [];
 
     eligible.shuffle(random);
@@ -457,7 +572,6 @@ class CardGenerationService {
         profileId: profileId,
         surah: v.surah,
         verse: v.verse,
-        page: v.page,
       );
 
       created.add(card);
@@ -490,7 +604,9 @@ class CardGenerationService {
         ..sort((a, b) => a.verse.compareTo(b.verse));
       for (int i = 0; i < sorted.length - 2; i++) {
         if (sorted[i].verse + 1 == sorted[i + 1].verse &&
-            sorted[i + 1].verse + 1 == sorted[i + 2].verse) {
+            sorted[i + 1].verse + 1 == sorted[i + 2].verse &&
+            !_joined(sorted[i], sorted[i + 1]) &&
+            !_joined(sorted[i + 1], sorted[i + 2])) {
           candidates.add([sorted[i], sorted[i + 1], sorted[i + 2]]);
         }
       }
@@ -519,7 +635,7 @@ class CardGenerationService {
             (v) => {
               'surah': v.surah,
               'verse': v.verse,
-              'text': quran.getVerse(v.surah, v.verse),
+              'text': MushafText.verse(v.surah, v.verse),
             },
           )
           .toList();
@@ -538,7 +654,7 @@ class CardGenerationService {
               '\u0631\u062a\u0628 \u0627\u0644\u0622\u064a\u0627\u062a',
           'surahName': surahName,
           'surah': seq[0].surah,
-          'page': seq[0].page,
+          'page': MushafText.pageOf(seq[0].surah, seq[0].verse),
           'shuffledIndices': indices,
           'verses': correctOrder,
         },
@@ -564,7 +680,7 @@ class CardGenerationService {
     for (int surah = 78; surah <= 114; surah++) {
       final verseCount = quran.getVerseCount(surah);
       for (int v = 1; v <= verseCount; v++) {
-        verses.add(_VerseRef(surah, v, 1));
+        verses.add(_VerseRef(surah, v));
       }
     }
 
@@ -702,6 +818,5 @@ class CardGenerationService {
 class _VerseRef {
   final int surah;
   final int verse;
-  final int page;
-  const _VerseRef(this.surah, this.verse, this.page);
+  const _VerseRef(this.surah, this.verse);
 }

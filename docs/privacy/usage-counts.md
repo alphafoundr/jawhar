@@ -34,11 +34,12 @@ therefore leave out children who have a profile.
 
 The app makes it at random. It is never linked to an account: requests carry no account token and the
 endpoint reads none. It changes on reinstall and after one year, and it is deleted when the person
-opts out. It sits in its own file, `usage_counts.json`, because Android backs up `hifz_data.db` and
-would bring the number back after a reinstall. For that reason database version 11 is not used.
+opts out or erases the device. It sits in its own file, `usage_counts.json`, because Android backs up
+`hifz_data.db` and would bring the number back after a reinstall. For that reason database version 11 is not used.
 
 An install that existed before counts are turned on counts as active, never as new. The same holds for
-a person who opts out and in again, and for a reinstall that Android restores from a backup.
+a person who opts out and in again, for an erased device, and for a reinstall that Android restores
+from a backup.
 
 ## Where counts go and how long they stay
 

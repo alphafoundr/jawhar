@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +7,7 @@ import 'package:jawhar/providers/audio_provider.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/widgets/reciter_avatar.dart';
+import 'package:jawhar/utils/rewaya_switch.dart';
 
 class ReciterMenuSheet extends StatefulWidget {
   final VoidCallback onClose;
@@ -106,7 +108,7 @@ class _ReciterMenuSheetState extends State<ReciterMenuSheet> {
                           Expanded(
                             child: GestureDetector(
                               onTap: () {
-                                rp.setRewaya(1);
+                                unawaited(switchRewaya(context, 1));
                               },
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 200),
@@ -139,7 +141,7 @@ class _ReciterMenuSheetState extends State<ReciterMenuSheet> {
                           Expanded(
                             child: GestureDetector(
                               onTap: () {
-                                rp.setRewaya(2);
+                                unawaited(switchRewaya(context, 2));
                               },
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 200),

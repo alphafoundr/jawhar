@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:provider/provider.dart';
-import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/data/surah_metadata.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/providers/theme_provider.dart';
@@ -68,20 +68,15 @@ class AsbabListScreen extends StatelessWidget {
               itemCount: entries.length,
               itemBuilder: (context, index) {
                 final entry = entries[index];
-                final verseRef = entry.ayahs.length == 1
-                    ? l10n.undSurahVerse(entry.ayahs.first)
-                    : l10n.undSurahVersesRange(
-                        entry.ayahs.first,
-                        entry.ayahs.last,
-                      );
+                final verseRef = VerseRefFormatter.versesLabel(
+                  l10n,
+                  surah.id,
+                  entry.ayahs.first,
+                  entry.ayahs.last,
+                );
 
                 // Join Arabic verse texts with end symbols
-                final versesArabic = entry.ayahs
-                    .map(
-                      (a) =>
-                          '${quran.getVerse(surah.id, a)} ﴿${VerseRefFormatter.delocalizeNumbers(quran.getVerseEndSymbol(a))}﴾',
-                    )
-                    .join(' ');
+                final versesArabic = MushafText.passage(surah.id, entry.ayahs);
 
                 final mainOccasion = entry.occasions.isNotEmpty
                     ? entry.occasions.first
@@ -143,7 +138,8 @@ class AsbabListScreen extends StatelessWidget {
                             textDirection: TextDirection.rtl,
                             child: Text(
                               versesArabic,
-                              style: GoogleFonts.amiri(
+                              style: MushafText.style(
+                                plain: true,
                                 fontSize: 16,
                                 height: 1.8,
                                 color: theme.primaryText,

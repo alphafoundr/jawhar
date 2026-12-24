@@ -48,15 +48,24 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:jawhar/services/account_api.dart';
 import 'package:jawhar/services/account_deletion.dart';
+import 'package:jawhar/services/account_slot.dart';
 import 'package:jawhar/services/app_check_service.dart';
 import 'package:jawhar/services/auth_service.dart';
 import 'package:jawhar/services/auth_sync_coordinator.dart';
 import 'package:jawhar/services/cloud_sync_service.dart';
+import 'package:jawhar/services/device_account.dart';
+import 'package:jawhar/data/surah_metadata.dart' show rewayaHafs, rewayaWarsh;
+import 'package:jawhar/services/offline/offline_audio_service.dart';
+import 'package:jawhar/services/offline/offline_content_coordinator.dart';
+import 'package:jawhar/services/offline/offline_verse_content.dart';
 import 'package:jawhar/services/legacy_session_mirror.dart';
 import 'package:jawhar/services/outbox_service.dart';
+import 'package:jawhar/services/tafsir_service.dart';
+import 'package:jawhar/services/warsh_text_service.dart';
 import 'package:jawhar/services/sync_worker.dart';
 import 'package:jawhar/services/usage_counts_service.dart';
 import 'package:jawhar/services/write_path_store.dart';
+import 'package:jawhar/utils/rewaya_switch.dart';
 import 'package:jawhar/widgets/update_required_banner.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -94,7 +103,18 @@ Future<void> _bootstrap() async {
   final storageService = LocalStorageService(prefs);
 
   // Create AudioProvider (works on all platforms for basic playback)
-  final audioProvider = AudioProvider();
+  final offlineAudio = OfflineAudioService();
+  final audioProvider = AudioProvider(offline: offlineAudio);
+
+  // A Warsh reader must not see a Hafs page first. The mushaf is in the app
+  // bundle, so this needs no network.
+  if (storageService.savedRewaya == rewayaWarsh) {
+    try {
+      await WarshTextService().preload();
+    } catch (e) {
+      debugPrint('The bundled Warsh mushaf did not load: $e');
+    }
+  }
 
   // Initialize push notification service
   final pushNotifService = PushNotificationService();
@@ -106,8 +126,10 @@ Future<void> _bootstrap() async {
 
   // Initialize Hifz database
   final hifzDb = HifzDatabaseService();
-  // Trigger DB creation/migration early
-  await hifzDb.database;
+  // Opens the database of the account that this device belongs to, which also
+  // creates or migrates it early.
+  final deviceAccount = DeviceAccount(prefs, hifzDb);
+  await deviceAccount.open();
 
   // Initialize Firebase (guarded so a startup retry doesn't hit duplicate-app)
   if (Firebase.apps.isEmpty) {
@@ -123,10 +145,8 @@ Future<void> _bootstrap() async {
 
   // Initialize auth service
   final authService = AuthService();
-  // Before `init`, which may finish a web sign-in. Until the first merge, no
-  // push may replace what the account already has.
-  authService.onSignedIn = (uid) =>
-      prefs.setBool(CloudSyncService.mergePendingKey(uid), true);
+  // Before `init`, which may finish a web sign-in.
+  authService.onSignedIn = deviceAccount.noteSignIn;
   authService.init();
 
   // Per-user sync flags + the §5 force-update gate. The build number feeds
@@ -146,23 +166,50 @@ Future<void> _bootstrap() async {
       FirebaseAuth.instance.currentUser?.getIdToken(forceRefresh);
 
   // Facts write path (roadmap §7): uid-partitioned outbox + drain worker.
-  final outboxService = OutboxService(hifzDb);
+  final outboxService = OutboxService(hifzDb, holds: deviceAccount.holds);
+
+  // Initialize cloud sync service (legacy direct-Firestore mirror, kept
+  // compiled-in as the Phase 4 rollback target).
+  final cloudSyncService = CloudSyncService(
+    hifzDb,
+    deviceAccount,
+    prefs,
+    writePathStore: writePathStore,
+  );
+
   final syncWorker = SyncWorker(
     outbox: outboxService,
     store: writePathStore,
-    authChanges: authService,
-    uidProvider: () => authService.uid,
+    authChanges: Listenable.merge([deviceAccount, cloudSyncService]),
+    // Null until the account's own data is in place on this device.
+    uidProvider: () {
+      final uid = deviceAccount.readyUid;
+      return uid != null && cloudSyncService.mayUpload(uid) ? uid : null;
+    },
     idTokenProvider: idTokenProvider,
     appCheckTokenProvider: AppCheckService.getToken,
     connectivityChanges: Connectivity().onConnectivityChanged,
   );
 
-  // Initialize cloud sync service (legacy direct-Firestore mirror — kept
-  // compiled-in as the Phase 4 rollback target).
-  final cloudSyncService = CloudSyncService(
-    hifzDb,
-    writePathStore: writePathStore,
-  );
+  deviceAccount
+    ..pauseUploads = syncWorker.quiesceForAccountDeletion
+    ..resumeUploads = syncWorker.resumeAfterFailedAccountDeletion
+    ..follow(authService, () => authService.uid);
+
+  // Usage counts: off unless the build turns them on. Never awaited.
+  final usageCounts = UsageCountsService(
+    prefs,
+    // Falls back to the first profile, which is the one HifzProfileProvider
+    // activates when none is.
+    activeProfile: () async {
+      final db = hifzDb.pinned();
+      return await db.getActiveProfile() ??
+          (await db.getAllProfiles()).firstOrNull;
+    },
+  )..start(isNewInstall: isNewInstall);
+
+  // Made below, once the content that it reads is loaded.
+  late final DailySessionProvider dailySessions;
 
   final accountDeletion = AccountDeletion(
     deleteOnServer: AccountApi(
@@ -177,35 +224,48 @@ Future<void> _bootstrap() async {
       await outboxService.clearForUid(uid);
       await writePathStore.clearBackfillMarkerFor(uid);
       await writePathStore.setPathFor(uid, WritePathStore.legacy);
-      await prefs.remove(CloudSyncService.mergePendingKey(uid));
+      await deviceAccount.setMergePending(uid, false);
+      await prefs.remove(AccountSlot.ownerKey(uid));
     },
     deleteLogin: authService.deleteLogin,
-    signOut: authService.signOut,
+    signOut: () async {
+      final uid = authService.uid;
+      await authService.signOut();
+      // The account is gone. What the person kept waits for the next sign-in.
+      if (uid != null) await deviceAccount.release(uid);
+    },
     eraseDevice: () async {
-      await hifzDb.eraseUserData();
-      await storageService.eraseUserData();
+      // First, or its clock would write the running session back.
+      await dailySessions.clear();
+      // One that fails does not keep the others from running.
+      await Future.wait([
+        hifzDb.eraseUserData(),
+        storageService.eraseUserData(),
+        usageCounts.erase(),
+        // The downloads are the pages this person was learning.
+        offlineAudio.clear(),
+      ]);
     },
   );
 
   // App-start trigger: bootstrap meta (writePath/datasetEpoch) + drain.
   unawaited(syncWorker.start());
 
-  // Usage counts: off unless the build turns them on. Never awaited.
-  final usageCounts = UsageCountsService(
-    prefs,
-    // Falls back to the first profile, which is the one HifzProfileProvider
-    // activates when none is.
-    activeProfile: () async =>
-        await hifzDb.getActiveProfile() ??
-        (await hifzDb.getAllProfiles()).firstOrNull,
-  )..start(isNewInstall: isNewInstall);
+  // Import mutashabihat dataset if needed (non-blocking). Each account's
+  // database has its own copy, with that person's marks.
+  final mutashabihatImport = MutashabihatImportService(hifzDb);
+  unawaited(mutashabihatImport.importIfNeeded());
+  var importedInto = deviceAccount.databaseFile;
+  deviceAccount.addListener(() {
+    if (importedInto == deviceAccount.databaseFile) return;
+    importedInto = deviceAccount.databaseFile;
+    unawaited(mutashabihatImport.importIfNeeded());
+  });
 
-  // Import mutashabihat dataset if needed (non-blocking)
-  unawaited(MutashabihatImportService(hifzDb).importIfNeeded());
-
-  // Import asbab al-nuzul dataset if needed (non-blocking)
+  // Occasions of revelation: read from the device here. The
+  // OfflineContentCoordinator downloads them, on Wi-Fi.
   final asbabService = AsbabNuzulService();
-  unawaited(asbabService.importIfNeeded());
+  unawaited(asbabService.loadFromDevice());
 
   // Determine initial language from saved or system locale
   final savedLocale = prefs.getString('app_locale');
@@ -259,40 +319,37 @@ Future<void> _bootstrap() async {
         apiSource: profileReciterSource == ReciterSource.mp3Quran
             ? ApiSource.mp3Quran
             : ApiSource.quranDotCom,
-        serverUrl:
-            profileReciterSource == ReciterSource.mp3Quran &&
-                profileReciterId == 16
-            ? "https://server11.mp3quran.net/koshi/"
-            : null,
-        moshafId:
-            profileReciterSource == ReciterSource.mp3Quran &&
-                profileReciterId == 16
-            ? 16
-            : null,
       );
     } else {
-      // Fallback to default rewaya reciter
-      if (storageService.savedRewaya == 2) {
-        // Warsh: Al Ayoun Al Koushi
-        final name = initialLang == 'ar'
-            ? 'العيون الكوشي'
-            : 'Al Ayoun Al Koushi';
-        audioProvider.setReciter(
-          16,
-          name: name,
-          apiSource: ApiSource.mp3Quran,
-          serverUrl: "https://server11.mp3quran.net/koshi/",
-          moshafId: 16,
-        );
-      } else {
-        // Hafs default: Mishary Rashid Alafasy (QDC id=7)
-        if (initialLang == 'ar') {
-          final arabicName = Reciter.arabicNamesById[7] ?? 'مشاري راشد العفاسي';
-          audioProvider.updateReciterName(arabicName);
-        }
-      }
+      final reciter = Reciter.defaultFor(
+        storageService.savedRewaya ?? rewayaHafs,
+        isArabic: initialLang == 'ar',
+      );
+      audioProvider.updateReciterName(reciter.reciterName);
     }
   }
+  // The saved reciter may recite the other rewaya than the one on the page.
+  audioProvider.useRewaya(
+    storageService.savedRewaya ?? rewayaHafs,
+    isArabic: initialLang == 'ar',
+  );
+
+  dailySessions = DailySessionProvider(
+    db: hifzDb,
+    outbox: outboxService,
+    uid: () => authService.uid,
+    mirror: LegacySessionMirror(cloudSyncService, writePathStore),
+    meanings: OfflineVerseMeanings(TafsirService(), asbabService),
+    audio: OfflineVerseAudio(offlineAudio),
+    preferences: () => (
+      languageCode: prefs.getString('app_locale') ?? initialLang,
+      riwaya: storageService.savedRewaya == rewayaWarsh
+          ? Riwaya.warsh
+          : Riwaya.hafs,
+    ),
+    onStarted: usageCounts.sessionStarted,
+    onFinished: usageCounts.sessionFinished,
+  );
 
   // Default tab: Dashboard (0) if user has reading history, else Read (2)
   final defaultTab = storageService.hasReadingHistory ? 0 : 2;
@@ -399,20 +456,7 @@ Future<void> _bootstrap() async {
                   usageCounts: usageCounts,
                 ),
               ),
-              ChangeNotifierProvider(
-                create: (_) => DailySessionProvider(
-                  db: hifzDb,
-                  outbox: outboxService,
-                  uid: () => authService.uid,
-                  mirror: LegacySessionMirror(cloudSyncService, writePathStore),
-                  preferences: () => (
-                    languageCode: prefs.getString('app_locale') ?? initialLang,
-                    riwaya: storageService.savedRewaya == 2
-                        ? Riwaya.warsh
-                        : Riwaya.hafs,
-                  ),
-                ),
-              ),
+              ChangeNotifierProvider.value(value: dailySessions),
               ChangeNotifierProvider(
                 create: (_) => FlashcardProvider(
                   hifzDb,
@@ -456,8 +500,15 @@ Future<void> _bootstrap() async {
                   );
                 },
               ),
-              ChangeNotifierProvider(
-                create: (_) => ContextProvider(asbabService: asbabService),
+              // Every screen reads texts in the app language, also before the
+              // reading screen was opened once.
+              ChangeNotifierProxyProvider<LocaleProvider, ContextProvider>(
+                create: (_) => ContextProvider(
+                  asbabService: asbabService,
+                  accountChanged: hifzDb.file,
+                ),
+                update: (_, locale, texts) =>
+                    texts!..setLocale(locale.locale.languageCode),
               ),
               Provider.value(value: storageService),
               Provider.value(value: hifzDb),
@@ -467,6 +518,7 @@ Future<void> _bootstrap() async {
               Provider.value(value: motivationalService),
               ChangeNotifierProvider.value(value: authService),
               ChangeNotifierProvider.value(value: cloudSyncService),
+              ChangeNotifierProvider.value(value: deviceAccount),
               Provider.value(value: accountDeletion),
               ChangeNotifierProvider.value(value: outboxService),
               ChangeNotifierProvider.value(value: syncWorker),
@@ -475,6 +527,35 @@ Future<void> _bootstrap() async {
               Provider(
                 create: (_) =>
                     AuthSyncCoordinator(authService, cloudSyncService),
+                dispose: (_, coordinator) => coordinator.dispose(),
+              ),
+              Provider(
+                lazy: false,
+                create: (context) {
+                  final locale = context.read<LocaleProvider>();
+                  return StoredRewaya(
+                    changed: cloudSyncService.localDataChanged,
+                    storage: storageService,
+                    audio: audioProvider,
+                    reading: context.read<QuranReadingProvider>(),
+                    isArabic: () => locale.isArabic,
+                  );
+                },
+                dispose: (_, stored) => stored.dispose(),
+              ),
+              ChangeNotifierProvider.value(value: offlineAudio),
+              Provider(
+                lazy: false,
+                create: (context) {
+                  final plans = context.read<PlanProvider>();
+                  return OfflineContentCoordinator(
+                    audio: offlineAudio,
+                    occasions: asbabService,
+                    plan: () => plans.todayPlan,
+                    voice: () => audioProvider.offlineVoice,
+                    changes: Listenable.merge([plans, audioProvider]),
+                  );
+                },
                 dispose: (_, coordinator) => coordinator.dispose(),
               ),
             ],

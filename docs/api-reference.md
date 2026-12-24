@@ -184,21 +184,18 @@ GET /verses/by_page/{page}?translations={translation_id}&per_page=50
 GET /verses/by_key/{verse_key}?tafsirs={tafsir_id}
 ```
 
-### Hybrid Tafsir Strategy
+### Tafsir by language
 
-The Quran Foundation API has **no concise English tafsir** — the smallest (Ibn Kathir Abridged, ID 169) returns ~14k chars/verse. For concise English tafsir, we use the QuranEnc API (see §8 below).
-
-| Tab | English Source | Arabic Source |
+| Tab | English source | Arabic source |
 |-----|---------------|--------------|
-| **Brief** | QuranEnc `english_mokhtasar` (~800 chars) | QF API ID=16 Al-Muyassar (~688 chars) |
-| **Detailed** | QF API ID=169 Ibn Kathir (~14k chars) | QF API ID=14 Ibn Kathir Arabic (~21k chars) |
+| **Brief** | None, the tab is hidden | Al-Muyassar, in the app bundle |
+| **Detailed** | QF API ID=168 Ma'arif al-Qur'an | QF API ID=14 Ibn Kathir Arabic (~21k chars) |
 | **Occasion** | Asbab al-Nuzul dataset | Asbab al-Nuzul dataset |
 
 ### Verified Resource IDs
 
 | ID | Resource | Type | Language |
 |----|----------|------|----------|
-| 85 | Abdel Haleem | Translation | English |
 | 1014 | Tafsir Al-Muyasser | Translation | Arabic |
 | 169 | Ibn Kathir Abridged | Tafsir (Detailed EN) | English |
 | 168 | Ma'arif al-Qur'an | Tafsir (Detailed EN alt) | English |
@@ -213,50 +210,24 @@ GET /resources/translations   — list all available translation resources
 GET /resources/tafsirs        — list all available tafsir resources
 ```
 
+> The English translation is not requested here. It is in the app bundle, see §8.
 > Resource IDs auto-switch by locale in `ContextProvider.setLocale()`.
 
 ---
 
-## 8. QuranEnc API — Concise English Tafsir
+## 8. QuranEnc: texts in the app bundle
 
-**Service**: `QuranEncService` (`quranenc_service.dart`)
+The app sends no request to QuranEnc. `tool/fetch_quranenc.py` downloads a text once, unchanged, into
+`assets/data/translations/`:
 
-Used exclusively for the **English Brief Tafsir** tab, which the Quran Foundation API cannot serve.
+| Key | Version | Use |
+|-----|---------|-----|
+| `english_rwwad` | 1.0.22 | English translation, with its notes |
+| `arabic_moyassar` | 1.0.1 | Arabic meaning and brief tafsir |
 
-### Base URL
 ```
-https://quranenc.com/api/v1
-```
-
-No authentication required — public API.
-
-### Key Endpoint
-```
-GET /translation/aya/{key}/{sura}/{aya}
+GET https://quranenc.com/api/v1/translation/sura/{key}/{sura}
+GET https://quranenc.com/api/v1/translations/updates?key={key}
 ```
 
-### Available Keys
-
-| Key | Language | Content | Use Case |
-|-----|----------|---------|----------|
-| `english_mokhtasar` | English | Al-Mukhtasar fi Tafsir | EN Brief tab |
-| `arabic_moyassar` | Arabic | Al-Muyassar | Backup AR Brief |
-
-### Response Format
-```json
-{
-  "result": {
-    "id": "262",
-    "sura": "2",
-    "aya": "255",
-    "arabic_text": "...",
-    "translation": "255. Allah is the One Who alone deserves to be worshipped...",
-    "footnotes": null
-  }
-}
-```
-
-> **Note:** The `translation` field includes a leading verse number prefix (e.g. "255. ")
-> which `QuranEncService` strips automatically.
-
-
+No authentication. The conditions are in `docs/decisions/2026-12-22-offline-content-sources.md`.

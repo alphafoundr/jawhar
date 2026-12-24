@@ -17,15 +17,15 @@ class LegacySessionMirror {
   void session(String? uid, RecordedSession done) {
     if (uid == null || _writePath.isFactsUser(uid)) return;
     unawaited(_sync.syncSession(uid, done.record));
-    unawaited(_sync.syncStreak(uid, done.streak));
+    unawaited(_sync.syncStreak(uid, done.record.profileId, done.streak));
     for (final page in done.pages) {
-      unawaited(_sync.syncProgress(uid, page.pageNumber, page.toMap()));
+      unawaited(_sync.syncProgress(uid, page));
     }
   }
 
   void review(String? uid, Flashcard card, FlashcardReview review) {
     if (uid == null || _writePath.isFactsUser(uid)) return;
     unawaited(_sync.syncFlashcard(uid, card));
-    unawaited(_sync.syncFlashcardReview(uid, review));
+    unawaited(_sync.syncFlashcardReview(uid, card.profileId, review));
   }
 }

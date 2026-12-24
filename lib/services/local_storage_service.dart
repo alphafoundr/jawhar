@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/models/werd_models.dart';
+import 'package:jawhar/services/cloud_settings.dart';
 
 /// Persists user reading state using SharedPreferences.
 class LocalStorageService {
@@ -61,6 +65,25 @@ class LocalStorageService {
 
   /// Returns the saved rewaya, or null if not yet set.
   int? get savedRewaya => _prefs.getInt(_keyRewaya);
+
+  // ── Reciter lists, for use without a network ──
+
+  void saveReciters(String name, List<Reciter> reciters) => _prefs.setString(
+    'reciters_$name',
+    jsonEncode([for (final r in reciters) r.toJson()]),
+  );
+
+  List<Reciter> storedReciters(String name) {
+    try {
+      final json = jsonDecode(_prefs.getString('reciters_$name') ?? '[]');
+      return [
+        for (final r in json as List)
+          Reciter.fromStored(r as Map<String, dynamic>),
+      ];
+    } catch (_) {
+      return const []; // A damaged copy is replaced by the next download.
+    }
+  }
 
   // ── Default Reciter Preference ──
   static const _keyDefaultReciterId = 'default_reciter_id';
@@ -175,6 +198,13 @@ class LocalStorageService {
 
   String? getCollections() => _prefs.getString(_keyBookmarkCollections);
 
+  /// Remembers a deletion, so that the next merge does not bring the item back
+  /// from the account.
+  void noteBookmarkDeleted(String id) => noteDeleted(_prefs, 'bookmarks', id);
+
+  void noteCollectionDeleted(String id) =>
+      noteDeleted(_prefs, 'bookmark_collections', id);
+
   // ── Starter profile ──
 
   /// The starter profile exactly as the first open generated it, or null when
@@ -206,14 +236,41 @@ class LocalStorageService {
     'default_reciter_',
     'notif_',
     'spotlight_',
+    // Lists that anyone can download, kept for use without a network.
+    'reciters_',
+    // The counts are per install. Without these, an opt-out would end with a
+    // sign-in, and an erased device would count as a new install.
+    'usage_counts_',
   ];
 
+  static bool _isDeviceSetting(String key) =>
+      _deviceSettings.contains(key) ||
+      _deviceSettingPrefixes.any(key.startsWith);
+
+  /// Device settings that also travel with the account. Someone else's sign-in
+  /// must not send them to the wrong one.
+  static const _accountSettings = {
+    _keyRewaya,
+    _keyOnboardingComplete,
+    _keyReadingMode,
+    _keyCenterLock,
+    _keyAutoScrollSpeed,
+  };
+
+  /// Whether a value is set aside when another account takes over this device.
+  /// A key added later is, unless it is listed as a device setting.
+  static bool belongsToAccount(String key) {
+    if (key.startsWith('account.')) return false;
+    // These carry their account's uid, except the edits of a profile.
+    if (key.startsWith('sync.')) return key.startsWith('sync.profileEdited.');
+    return _accountSettings.contains(key) || !_isDeviceSetting(key);
+  }
+
   /// Removes what the person did or saved on this device: reading position,
-  /// bookmarks, werd and sync markers.
+  /// bookmarks, werd and sync markers. What is kept for other accounts stays.
   Future<void> eraseUserData() async {
     for (final key in _prefs.getKeys().toList()) {
-      if (_deviceSettings.contains(key)) continue;
-      if (_deviceSettingPrefixes.any(key.startsWith)) continue;
+      if (_isDeviceSetting(key) || key.startsWith('account.')) continue;
       await _prefs.remove(key);
     }
   }

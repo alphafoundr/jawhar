@@ -32,6 +32,8 @@ class DailySessionStore {
   final HifzDatabaseService _db;
   final OutboxService _outbox;
 
+  /// Give it a [HifzDatabaseService.pinned] database, so that a session ends
+  /// in the file of the person who did it.
   DailySessionStore(this._db, this._outbox);
 
   /// The profile's unfinished session, or null.
@@ -113,6 +115,7 @@ class DailySessionStore {
       record,
       fact,
       uid: uid,
+      into: _db,
       alongside: (txn) async {
         final byProfile = [session.profileId];
         final rows = await txn.query(
@@ -202,6 +205,7 @@ class DailySessionStore {
         ),
       ),
       uid: uid,
+      into: _db,
       alongside: (txn) => _write(txn, next, _active),
     );
     return (card: updated, review: review);

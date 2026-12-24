@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:hifz_core/hifz_core.dart';
 import 'package:jawhar/models/werd_models.dart';
+import 'package:jawhar/services/card_generation_service.dart';
 import 'package:jawhar/services/daily_session_store.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
 import 'package:jawhar/services/legacy_session_mirror.dart';
@@ -32,7 +33,8 @@ class TodayInputs {
 typedef ContentPreferences = ({String languageCode, Riwaya riwaya});
 
 /// What the provider holds for the person using the device: where their rows
-/// are, and what was read from them.
+/// are, and what was read from them. [db] is pinned, so it stays on that
+/// person's file.
 ///
 /// An action takes the one in use when it is asked for and keeps it to its
 /// end, so an action that is still waiting never touches the rows of whoever
@@ -64,6 +66,8 @@ class _Held {
 class DailySessionProvider extends ChangeNotifier {
   static const Duration _clockSaveInterval = Duration(seconds: 15);
 
+  final HifzDatabaseService _db;
+  final OutboxService _outbox;
   final String? Function() _uid;
   final LegacySessionMirror? _mirror;
   final VerseMeaningSource _meaningSource;
@@ -86,7 +90,9 @@ class DailySessionProvider extends ChangeNotifier {
     VoidCallback? onStarted,
     VoidCallback? onFinished,
     DateTime Function()? clock,
-  }) : _held = _Held(db, outbox),
+  }) : _db = db,
+       _outbox = outbox,
+       _held = _Held(db.pinned(), outbox),
        _preferences = preferences,
        _uid = uid ?? (() => null),
        _mirror = mirror,
@@ -94,16 +100,31 @@ class DailySessionProvider extends ChangeNotifier {
        _audioSource = audio,
        _onStarted = onStarted,
        _onFinished = onFinished,
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now {
+    _db.file.addListener(clear);
+  }
 
-  final _Held _held;
+  _Held _held;
 
   Future<void> _queue = Future.value();
   Future<void> _contentLoad = Future.value();
   Timer? _clockTimer;
   bool _disposed = false;
 
-  /// Null until the first [load].
+  /// Forgets what is in memory. It runs when another account takes over the
+  /// device, and must run before the rows are erased. Stored sessions stay:
+  /// the next [load] reads them.
+  ///
+  /// Completes when the actions asked for before it are over. They end in the
+  /// file they began in and no longer change what is shown.
+  Future<void> clear() {
+    _held = _Held(_db.pinned(), _outbox);
+    _syncClockTimer();
+    notifyListeners();
+    return _queue;
+  }
+
+  /// Null until the first [load], and again after [clear].
   Today? get today => _held.today;
 
   /// The session in progress, or null.
@@ -181,14 +202,18 @@ class DailySessionProvider extends ChangeNotifier {
 
   Future<void> _refresh(_Held on) async {
     final item = on.session?.currentReviewItem;
-    on.currentCard =
+    final card =
         on.session?.currentStep == SessionStep.review && item is CardReview
         ? await on.db.getFlashcard(item.cardId)
         : null;
+    on.currentCard = card == null
+        ? null
+        : CardGenerationService.forReader(card);
     _publish(on);
   }
 
   void _publish(_Held on) {
+    if (!identical(on, _held)) return;
     final werd = on.inputs.werd;
     on.today = Today.build(
       now: _clock(),
@@ -230,7 +255,7 @@ class DailySessionProvider extends ChangeNotifier {
     on.lastFinished = null;
     _startContentLoad(session);
     await _save(on, session);
-    _onStarted?.call();
+    if (on.db.isInUse) _onStarted?.call();
   });
 
   Future<void> resume() => _change(SessionEngine.resume);
@@ -287,7 +312,8 @@ class DailySessionProvider extends ChangeNotifier {
       now: now,
       uid: uid,
     );
-    _mirror?.review(uid, saved.card, saved.review);
+    // The next sign-in of an account that left sends its rows.
+    if (on.db.isInUse) _mirror?.review(uid, saved.card, saved.review);
     await _saved(on, next);
   });
 
@@ -351,9 +377,12 @@ class DailySessionProvider extends ChangeNotifier {
     }
     final uid = _uid();
     final done = await on.store.record(session, uid: uid);
-    _mirror?.session(uid, done);
     on.lastFinished = session;
-    _onFinished?.call();
+    // The counts ask who uses the device now, which may be a child.
+    if (on.db.isInUse) {
+      _mirror?.session(uid, done);
+      _onFinished?.call();
+    }
     final plan = on.inputs.plan;
     if (plan?.id == session.plan.id) {
       on.inputs = TodayInputs(
@@ -425,6 +454,7 @@ class DailySessionProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _db.file.removeListener(clear);
     _clockTimer?.cancel();
     super.dispose();
   }

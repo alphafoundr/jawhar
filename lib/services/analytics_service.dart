@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:jawhar/models/hifz_models.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
 
@@ -8,6 +9,9 @@ class AnalyticsService {
   final HifzDatabaseService _db;
 
   AnalyticsService(this._db);
+
+  /// See [HifzDatabaseService.file].
+  ValueListenable<String> get databaseFile => _db.file;
 
   // ════════════════════════════════════════════
   // WEEKLY SNAPSHOT GENERATION

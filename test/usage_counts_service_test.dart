@@ -177,6 +177,27 @@ void main() {
     expect(batches().single.installId, isNot(first));
   });
 
+  test('erasing the device deletes the number and the queue, also when counts '
+      'are off, and is not a new install', () async {
+    respond = (_) async => throw const SocketException('offline');
+    final service = create();
+    await useEverything(service);
+    final first = batches().first.installId;
+    await service.erase();
+    expect(file().existsSync(), isFalse);
+
+    respond = (_) async => http.Response('{}', 200);
+    requests.clear();
+    service.sessionStarted();
+    await service.settled;
+    expect(names(), [UsageEventName.appActive, UsageEventName.sessionStarted]);
+    expect(batches().single.installId, isNot(first));
+
+    expect(file().existsSync(), isTrue);
+    await create(enabled: false).erase();
+    expect(file().existsSync(), isFalse);
+  });
+
   test('a request carries the install number, names and days, and no '
       'credentials', () async {
     await useEverything(create());

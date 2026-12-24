@@ -12,6 +12,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// of both sides. Any other value on the device stays, and the cloud fills
 /// what is missing. Running it again changes nothing.
 ///
+/// An item deleted here stays deleted, unless the account has an edit that is
+/// newer than the deletion ([noteDeleted]).
+///
 /// It reads and writes without waiting, so no edit can land in between.
 /// [pushedAt] is when the cloud copy was written.
 void mergeCloudSettings(
@@ -79,6 +82,59 @@ void mergeCloudSettings(
   final speed = cloud['autoScrollSpeed'];
   if (!prefs.containsKey('auto_scroll_speed') && speed is num) {
     prefs.setDouble('auto_scroll_speed', speed.toDouble());
+  }
+  // Last, because the riwaya above depends on it.
+  if (cloud['onboardingComplete'] == true) {
+    prefs.setBool('onboarding_complete', true);
+  }
+}
+
+const _listsWithDeletions = ['bookmarks', 'bookmark_collections'];
+String _deletedKey(String list) => 'deleted.$list';
+
+/// Remembers that the item [id] of the stored list [list] was deleted now.
+void noteDeleted(
+  SharedPreferences prefs,
+  String list,
+  String id, {
+  DateTime? at,
+}) {
+  final deleted = _deletedIn(prefs, list);
+  deleted[id] = (at ?? DateTime.now()).millisecondsSinceEpoch;
+  prefs.setString(_deletedKey(list), jsonEncode(deleted));
+}
+
+Map<String, int> _deletedIn(SharedPreferences prefs, String list) {
+  final raw = prefs.getString(_deletedKey(list));
+  if (raw == null) return {};
+  try {
+    return (jsonDecode(raw) as Map<String, dynamic>).cast<String, int>();
+  } catch (_) {
+    return {};
+  }
+}
+
+/// The remembered deletions of every list, to pass to [forgetDeletions] once a
+/// push that was built at the same moment succeeded.
+Map<String, Map<String, int>> pendingDeletions(SharedPreferences prefs) => {
+  for (final list in _listsWithDeletions) list: _deletedIn(prefs, list),
+};
+
+/// Drops the deletions that the account now has. One made during the push has
+/// a date that [sent] does not hold, and stays.
+void forgetDeletions(
+  SharedPreferences prefs,
+  Map<String, Map<String, int>> sent,
+) {
+  for (final MapEntry(key: list, value: ids) in sent.entries) {
+    if (ids.isEmpty) continue;
+    final left = _deletedIn(prefs, list)
+      ..removeWhere((id, at) => ids[id] == at);
+    if (left.isEmpty) {
+      prefs.remove(_deletedKey(list));
+    } else {
+      prefs.setString(_deletedKey(list), jsonEncode(left));
+    }
   }
 }
 
@@ -161,8 +217,15 @@ void _mergeList<T>(
   final merged = {
     for (final item in _readList(prefs.getString(key), decode)) id(item): item,
   };
+  final deleted = _deletedIn(prefs, key);
   for (final other in cloud) {
     final local = merged[id(other)];
+    final deletedAt = deleted[id(other)];
+    if (local == null &&
+        deletedAt != null &&
+        changedAt(other).millisecondsSinceEpoch <= deletedAt) {
+      continue;
+    }
     if (local == null || changedAt(other).isAfter(changedAt(local))) {
       merged[id(other)] = other;
     } else if (changedAt(other).isAtSameMomentAs(changedAt(local))) {

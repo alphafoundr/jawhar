@@ -150,6 +150,17 @@ class UsageCountsService extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Deletes the install number and everything queued, for the person who
+  /// erases this device. The choice to opt out stays. If the app counts on, it
+  /// makes a new number and does not announce a new install.
+  ///
+  /// Also when counts are off, because an earlier build may have left the
+  /// file. Unlike the other calls it throws when it fails.
+  Future<void> erase() async {
+    if (kIsWeb) return;
+    await _onFile(_removeFile);
+  }
+
   /// Completes when the work started so far is done, sending included.
   @visibleForTesting
   Future<void> get settled async {
@@ -307,12 +318,14 @@ class UsageCountsService extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _removeFile() async {
+    final file = await _file();
+    if (await file.exists()) await file.delete();
+  }
+
   Future<void> _deleteFile() async {
     try {
-      await _onFile(() async {
-        final file = await _file();
-        if (await file.exists()) await file.delete();
-      });
+      await _onFile(_removeFile);
     } catch (e) {
       // [start] tries again. Nothing is sent meanwhile.
       AppLogger.warn('UsageCounts', 'Delete failed: ${e.runtimeType}');

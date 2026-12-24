@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:jawhar/data/surah_metadata.dart';
 import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/services/local_storage_service.dart';
 import 'package:jawhar/services/local_verse_service.dart';
 import 'package:jawhar/services/quran_api_service.dart';
 import 'package:jawhar/services/mp3quran_service.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/services/warsh_text_service.dart';
 import 'package:jawhar/utils/app_logger.dart';
 
@@ -14,7 +16,7 @@ import 'package:jawhar/utils/app_logger.dart';
 /// ## Offline-First Architecture
 ///
 /// All verse and chapter data is served from the bundled `quran` package
-/// via [LocalVerseService]. This eliminates network dependency for core
+/// (Hafs) or the bundled King Fahd Complex mushaf (Warsh) via [LocalVerseService]. This eliminates network dependency for core
 /// reading — pages load in <1ms with 0% failure rate.
 ///
 /// The Quran Foundation API is only used for:
@@ -68,38 +70,32 @@ class QuranReadingProvider extends ChangeNotifier {
   bool get isLoadingReciters => _isLoadingReciters;
   String get recitersError => _recitersError;
 
-  /// Whether the Warsh text data is loaded and ready
-  bool get isWarshTextLoaded => _warshTextService.isLoaded;
-
-  void setRewaya(int rewaya) {
+  /// [save] is false when the choice comes from storage. Only
+  /// `rewaya_switch.dart` calls this, because the reciter changes with it.
+  Future<void> setRewaya(int rewaya, {bool save = true}) async {
     if (_selectedRewaya == rewaya) return;
     _selectedRewaya = rewaya;
-    _storage?.saveRewaya(rewaya);
-    // Clear page cache so pages re-render with the new text
+    if (save) _storage?.saveRewaya(rewaya);
+    await _applyRewaya();
+  }
+
+  /// Show the pages of the chosen rewaya. The Warsh mushaf is in the app
+  /// bundle, so this never waits for the network.
+  Future<void> _applyRewaya() async {
+    if (_selectedRewaya == rewayaWarsh && !_warshTextService.isLoaded) {
+      try {
+        await _warshTextService.preload();
+      } catch (e) {
+        // Only a damaged install gets here. The pages stay in Hafs, with Hafs
+        // numbers, and the log says why.
+        AppLogger.error('Warsh', 'The bundled Warsh mushaf did not load', e);
+      }
+      if (_disposed) return;
+    }
+    MushafText.select(_selectedRewaya);
     _pageCache.clear();
-    // Rebuild chapters with correct rewaya verse counts
-    _chapters = _localService.getChapters(rewaya: rewaya);
-    notifyListeners();
-    if (rewaya == 2) {
-      unawaited(_preloadWarshText());
-    }
-    // Reload the current page to reflect new rewaya
+    _chapters = _localService.getChapters(rewaya: _selectedRewaya);
     loadPage(_activePage);
-  }
-
-  /// Preload Warsh text data from CDN
-  Future<void> _preloadWarshText() async {
-    if (_warshTextService.isLoaded) return;
-    await _warshTextService.preload();
-    if (_selectedRewaya == 2) {
-      _pageCache.clear();
-      _safeNotify();
-    }
-  }
-
-  /// Get Warsh text for a verse key (e.g. "2:255")
-  String? getWarshVerseText(String verseKey) {
-    return _warshTextService.getVerseText(verseKey);
   }
 
   QuranReadingProvider({LocalStorageService? storage, String language = 'en'})
@@ -107,16 +103,17 @@ class QuranReadingProvider extends ChangeNotifier {
       _language = language {
     // Load persisted rewaya preference
     _selectedRewaya = storage?.savedRewaya ?? 1;
-    if (_selectedRewaya == 2) {
-      unawaited(_preloadWarshText());
+    if (_selectedRewaya == rewayaWarsh && !_warshTextService.isLoaded) {
+      unawaited(_applyRewaya());
     }
+    MushafText.select(_selectedRewaya);
 
     // ── OFFLINE-FIRST STARTUP ──
     // Chapters: built instantly from local data (no API call)
     _chapters = _localService.getChapters(rewaya: _selectedRewaya);
 
     // Page 1: loaded instantly from local data (no API call)
-    _verses = _localService.getVersesByPage(1);
+    _verses = _localService.getVersesByPage(1, rewaya: _selectedRewaya);
     _pageCache[1] = _verses;
 
     // Reciters: only API call at startup (non-blocking, deferred)
@@ -143,25 +140,41 @@ class QuranReadingProvider extends ChangeNotifier {
     _recitersError = '';
     _safeNotify();
 
+    _hafsReciters = await _recitersOrStored(
+      'hafs',
+      () => _apiService.getReciters(language: _language),
+      onError: (e) => _recitersError = '$e',
+    );
+    _warshReciters = await _recitersOrStored(
+      'warsh',
+      () => _mp3QuranService.getRecitersWithTimingInfo(
+        rewaya: rewayaWarsh,
+        language: _language,
+      ),
+      onError: (e) {
+        if (_selectedRewaya == rewayaWarsh) _recitersError = '$e';
+      },
+    );
+    if (_disposed) return;
+    _isLoadingReciters = false;
+    _safeNotify();
+  }
+
+  /// The list from the network, or the last one that arrived.
+  Future<List<Reciter>> _recitersOrStored(
+    String name,
+    Future<List<Reciter>> Function() load, {
+    required void Function(Object error) onError,
+  }) async {
     try {
-      _hafsReciters = await _apiService.getReciters(language: _language);
-      try {
-        _warshReciters = await _mp3QuranService.getRecitersWithTimingInfo(
-          rewaya: 2,
-          language: _language,
-        );
-      } catch (e) {
-        AppLogger.info('Reader', "Failed to load Warsh reciters: $e");
-      }
-      if (_disposed) return;
-      _isLoadingReciters = false;
-      _safeNotify();
+      final reciters = await load();
+      if (reciters.isNotEmpty) _storage?.saveReciters(name, reciters);
+      return reciters;
     } catch (e) {
-      if (_disposed) return;
-      _isLoadingReciters = false;
-      _recitersError = e.toString();
-      AppLogger.info('Reader', "Failed to load Hafs reciters: $e");
-      _safeNotify();
+      AppLogger.info('Reader', 'Failed to load the $name reciters: $e');
+      final stored = _storage?.storedReciters(name) ?? const [];
+      if (stored.isEmpty) onError(e);
+      return stored;
     }
   }
 
@@ -176,7 +189,10 @@ class QuranReadingProvider extends ChangeNotifier {
     }
 
     // Build from local data — instant, no exceptions
-    final verses = _localService.getVersesByPage(pageNumber);
+    final verses = _localService.getVersesByPage(
+      pageNumber,
+      rewaya: _selectedRewaya,
+    );
     if (verses.isNotEmpty) {
       _pageCache[pageNumber] = verses;
       // Trim cache to 20 pages max (generous since local data is free)

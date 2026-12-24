@@ -1,5 +1,8 @@
 import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/data/surah_metadata.dart';
+import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/models/quran_models.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 
 enum VerseRefFormat { full, standard, compact }
 
@@ -20,15 +23,14 @@ class VerseRefFormatter {
     return result;
   }
 
-  /// Parse a verseKey "12:14" → (surahId: 12, verse: 14)
+  static final _keyPattern = RegExp(r'^(\d+):(\d+)(?:-(\d+))?$');
+
+  /// Parse a verseKey "12:14" → (surahId: 12, verse: 14).
+  /// A range "2:1-3" gives its first verse.
   static (int surahId, int verse) parse(String verseKey) {
-    final parts = verseKey.split(':');
-    if (parts.length != 2) {
-      return (1, 1); // Fallback
-    }
-    final surahId = int.tryParse(parts[0]) ?? 1;
-    final verse = int.tryParse(parts[1]) ?? 1;
-    return (surahId, verse);
+    final match = _keyPattern.firstMatch(verseKey);
+    if (match == null) return (1, 1); // Fallback
+    return (int.parse(match[1]!), int.parse(match[2]!));
   }
 
   /// Get surah name for a given ID and locale
@@ -42,56 +44,114 @@ class VerseRefFormatter {
     return '${info.nameSimple} ($translation)';
   }
 
-  /// Format a verse reference from a verseKey like "12:14"
+  /// Format a verse reference from a verseKey like "12:14", or a range like
+  /// "2:1-3".
+  ///
+  /// The key is in Hafs numbering, as stored. For a Warsh reader the result
+  /// shows the Warsh number.
   static String format(
     String verseKey, {
     required String locale,
     VerseRefFormat tier = VerseRefFormat.standard,
     int? page,
   }) {
-    final parsed = parse(verseKey);
+    final (surahId, verse) = parse(verseKey);
+    final last = _keyPattern.firstMatch(verseKey)?[3];
     return formatParts(
-      surahId: parsed.$1,
-      verse: parsed.$2,
+      surahId: surahId,
+      verse: verse,
+      lastVerse: last == null ? null : int.parse(last),
       locale: locale,
       tier: tier,
       page: page,
     );
   }
 
-  /// Format from individual parts
+  /// Format the reference of a verse on the page being read. In Warsh, where
+  /// one Hafs verse can be two verses, this gives the number printed on it.
+  static String formatVerse(
+    Verse verse, {
+    required String locale,
+    VerseRefFormat tier = VerseRefFormat.standard,
+  }) {
+    final (surahId, _) = parse(verse.verseKey);
+    return _build(
+      surahId: surahId,
+      first: verse.verseNumber,
+      last: verse.verseNumber,
+      locale: locale,
+      tier: tier,
+    );
+  }
+
+  /// Format from individual parts, in Hafs numbering like [format].
   static String formatParts({
     required int surahId,
     required int verse,
+    int? lastVerse,
     required String locale,
     VerseRefFormat tier = VerseRefFormat.standard,
+    int? page,
+  }) {
+    return _build(
+      surahId: surahId,
+      first: MushafText.numbers(surahId, verse).$1,
+      last: MushafText.numbers(surahId, lastVerse ?? verse).$2,
+      locale: locale,
+      tier: tier,
+      page: page,
+    );
+  }
+
+  /// "Verse 5" or "Verses 5 to 7" for Hafs verses of a surah that the screen
+  /// already names.
+  static String versesLabel(
+    AppLocalizations l10n,
+    int surahId,
+    int firstVerse,
+    int lastVerse,
+  ) {
+    final (first, last) = MushafText.numberRange(
+      surahId,
+      firstVerse,
+      lastVerse,
+    );
+    return first == last
+        ? l10n.undSurahVerse(first)
+        : l10n.undSurahVersesRange(first, last);
+  }
+
+  static String _build({
+    required int surahId,
+    required int first,
+    required int last,
+    required String locale,
+    required VerseRefFormat tier,
     int? page,
   }) {
     final name = surahName(surahId, locale);
     final isArabic = locale.startsWith('ar');
 
+    // The unnumbered basmala of Al-Fatihah in Warsh: the surah name is enough.
+    final isNumbered = last > 0;
+    final isRange = isNumbered && first != last;
+    final number = isRange
+        ? '${first == 0 ? 1 : first}-$last'
+        : localizeNumbers('$last', locale);
+    final word = isArabic
+        ? (isRange ? 'الآيات' : 'الآية')
+        : (isRange ? 'Verses' : 'Verse');
+
     String formatted;
     switch (tier) {
       case VerseRefFormat.full:
-        if (isArabic) {
-          final verseStr = localizeNumbers(verse.toString(), locale);
-          formatted = 'سورة $name، الآية $verseStr';
-        } else {
-          formatted = 'Surah $name, Verse $verse';
-        }
-        break;
+        final surah = isArabic ? 'سورة $name' : 'Surah $name';
+        final separator = isArabic ? '،' : ',';
+        formatted = isNumbered ? '$surah$separator $word $number' : surah;
       case VerseRefFormat.standard:
-        if (isArabic) {
-          final verseStr = localizeNumbers(verse.toString(), locale);
-          formatted = '$name · الآية $verseStr';
-        } else {
-          formatted = '$name · Verse $verse';
-        }
-        break;
+        formatted = isNumbered ? '$name · $word $number' : name;
       case VerseRefFormat.compact:
-        final verseStr = localizeNumbers(verse.toString(), locale);
-        formatted = '$name · $verseStr';
-        break;
+        formatted = isNumbered ? '$name · $number' : name;
     }
 
     if (page != null) {

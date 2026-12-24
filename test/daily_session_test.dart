@@ -29,6 +29,8 @@ void main() {
   late OutboxService outbox;
   late DailySessionProvider sessions;
   late DateTime now;
+  late int started;
+  late int finished;
 
   /// Opens the app signed out, on what is in the database.
   void openApp() {
@@ -38,6 +40,8 @@ void main() {
       db: db,
       outbox: outbox,
       preferences: () => (languageCode: 'en', riwaya: Riwaya.hafs),
+      onStarted: () => started++,
+      onFinished: () => finished++,
       clock: () => now,
     );
   }
@@ -106,6 +110,8 @@ void main() {
     await databaseFactory.setDatabasesPath(dir.path);
     final today = DateTime.now();
     now = DateTime(today.year, today.month, today.day, 12);
+    started = 0;
+    finished = 0;
     openApp();
   });
 
@@ -214,6 +220,8 @@ void main() {
     await expectDone();
     await killAndReopen(inputs);
     await expectDone();
+    // Once each, however often the app was killed.
+    expect((started, finished), (1, 1));
 
     // What the day left on the device.
     final record = (await db.getSessionHistory(_profileId)).single;
@@ -306,5 +314,23 @@ void main() {
     expect(sessions.today!.status, TodayStatus.ready);
     expect(await db.getSessionHistory(_profileId), isEmpty);
     expect(await (await db.database).query('sync_outbox'), isEmpty);
+    expect((started, finished), (1, 0));
+  });
+
+  test('erasing the device ends the running session for good', () async {
+    final inputs = await preparePlan();
+    await sessions.load(inputs);
+    await sessions.start();
+    final running = act(() => sessions.showVerse(1));
+    await sessions.clear();
+    await running;
+    await db.eraseUserData();
+    // The clock timer calls this, and it must not write the session back.
+    await act(sessions.tick);
+    await sessions.contentLoaded;
+
+    expect(sessions.session, isNull);
+    expect(sessions.today, isNull);
+    expect(await (await db.database).query('daily_sessions'), isEmpty);
   });
 }
