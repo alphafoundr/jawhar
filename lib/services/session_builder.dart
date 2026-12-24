@@ -12,7 +12,6 @@ List<PageVerse> versesOfPage(int page) => [
 
 // U+06D2 is how the Warsh mushaf writes a final yeh.
 final RegExp _arabicLetter = RegExp('[\u0621-\u063A\u0641-\u064A\u0671\u06D2]');
-final RegExp _space = RegExp(r'\s+');
 
 PageVerse _pageVerse(String key) {
   final [surah, ayah] = key.split(':').map(int.parse).toList();
@@ -22,7 +21,7 @@ PageVerse _pageVerse(String key) {
     ayah: ayah,
     letters: _arabicLetter.allMatches(text).length,
     // What a person recites. The basmala before verse 1 is no part of it.
-    words: MushafText.ownWords(surah, ayah).trim().split(_space).length,
+    words: MushafText.wordsOf(surah, ayah).length,
   );
 }
 

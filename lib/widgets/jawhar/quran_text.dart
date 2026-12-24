@@ -31,7 +31,8 @@ class QuranText extends StatelessWidget {
   /// The words that stay when the rest of a verse is hidden: two, or one less
   /// than all of a shorter verse.
   static String opening(String verseKey) {
-    final words = ofVerse(verseKey, signed: false).split(' ');
+    final (surah, ayah) = VerseRefFormatter.parse(verseKey);
+    final words = MushafText.wordsOf(surah, ayah);
     return words.take(words.length > 2 ? 2 : words.length - 1).join(' ');
   }
 
@@ -46,7 +47,7 @@ class QuranText extends StatelessWidget {
     return Transform.translate(
       offset: Offset(0, MushafText.isWarsh ? 0 : -0.22 * size),
       child: Text(
-        text,
+        MushafText.unbroken(text),
         style: style.copyWith(
           color: color,
           fontFamily: MushafText.isWarsh ? MushafText.style().fontFamily : null,

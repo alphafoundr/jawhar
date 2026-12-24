@@ -21,6 +21,7 @@ import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/models/hifz_models.dart';
 import 'package:jawhar/services/local_storage_service.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/services/uthmani_text_service.dart';
 import 'package:jawhar/screens/api_debug_screen.dart';
 import 'package:jawhar/screens/splash_screen.dart';
 import 'package:jawhar/screens/reading_screen.dart';
@@ -30,6 +31,7 @@ import 'package:jawhar/screens/hifz/progress_detail_screen.dart';
 import 'package:jawhar/screens/practice_screen.dart';
 import 'package:jawhar/screens/understand_screen.dart';
 import 'package:jawhar/widgets/jawhar/pushed_tab.dart';
+import 'package:jawhar/widgets/reading/reading_options_sheet.dart';
 import 'package:jawhar/widgets/sheets/nav_menu_sheet.dart';
 import 'package:jawhar/widgets/sheets/notification_settings_sheet.dart';
 import 'package:jawhar/screens/hifz/accountability_screen.dart';
@@ -568,6 +570,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
           subtitle: 'Quran.com API',
           showChevron: false,
         ),
+        if (kNewDesign) ...[
+          const SizedBox(height: 6),
+          GestureDetector(
+            onTap: openUthmaniSource,
+            child: _buildSettingsTile(
+              theme,
+              icon: LucideIcons.bookOpen,
+              title: l.quranTextSource,
+              subtitle: UthmaniTextService.credit,
+            ),
+          ),
+        ],
         const SizedBox(height: 6),
         GestureDetector(
           onTap: () async {

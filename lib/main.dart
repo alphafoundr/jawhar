@@ -65,6 +65,7 @@ import 'package:jawhar/services/offline/offline_verse_content.dart';
 import 'package:jawhar/services/legacy_session_mirror.dart';
 import 'package:jawhar/services/outbox_service.dart';
 import 'package:jawhar/services/tafsir_service.dart';
+import 'package:jawhar/services/uthmani_text_service.dart';
 import 'package:jawhar/services/warsh_text_service.dart';
 import 'package:jawhar/services/sync_worker.dart';
 import 'package:jawhar/services/usage_counts_service.dart';
@@ -117,6 +118,15 @@ Future<void> _bootstrap() async {
       await WarshTextService().preload();
     } catch (e) {
       debugPrint('The bundled Warsh mushaf did not load: $e');
+    }
+  }
+
+  if (kNewDesign) {
+    try {
+      await UthmaniTextService().preload();
+    } catch (e) {
+      // Only a damaged install gets here. Hafs then keeps modern spelling.
+      debugPrint('The bundled Uthmani text did not load: $e');
     }
   }
 

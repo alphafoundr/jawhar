@@ -2833,6 +2833,116 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String readingPageInfo(String juz, String page) {
+    return 'Juz $juz · Page $page';
+  }
+
+  @override
+  String readingGoToPage(String page) {
+    return 'Page $page';
+  }
+
+  @override
+  String get readingOptions => 'Reading options';
+
+  @override
+  String get readingOptionIndex => 'Search surahs, juz and bookmarks';
+
+  @override
+  String get readingOptionBookmarkPage => 'Bookmark this page';
+
+  @override
+  String get readingOptionUnbookmarkPage =>
+      'Remove the bookmark from this page';
+
+  @override
+  String get readingOptionTranslation => 'Verse by verse with translation';
+
+  @override
+  String get readingOptionMushaf => 'Back to the Quran page';
+
+  @override
+  String get readingOptionText => 'Text size and appearance';
+
+  @override
+  String get readingOptionReciter => 'Reciter';
+
+  @override
+  String get readingOptionFullScreen => 'Full screen';
+
+  @override
+  String get versePrevious => 'Previous verse';
+
+  @override
+  String get verseNext => 'Next verse';
+
+  @override
+  String get versePlay => 'Play';
+
+  @override
+  String get versePause => 'Pause';
+
+  @override
+  String get verseBookmark => 'Bookmark';
+
+  @override
+  String get verseShare => 'Share';
+
+  @override
+  String get verseOccasion => 'Occasion';
+
+  @override
+  String get verseOccasionCredit =>
+      'Sahih Asbab al-Nuzul · Ibrahim Muhammad al-Ali';
+
+  @override
+  String get verseOccasionNotOnDevice =>
+      'The occasions are not on this device yet. Connect once to download them.';
+
+  @override
+  String get verseDetailedTafsir => 'Detailed tafsir';
+
+  @override
+  String get playerLoading => 'Loading audio...';
+
+  @override
+  String get playerNotDownloaded => 'Not downloaded. Connect to listen.';
+
+  @override
+  String get playerPosition => 'Position';
+
+  @override
+  String get audioMobileData => 'Download over mobile data';
+
+  @override
+  String get audioMobileDataDesc =>
+      'When this is off, downloads wait for Wi-Fi.';
+
+  @override
+  String get audioDownloaded => 'Downloaded audio';
+
+  @override
+  String audioDownloadedSize(String size) {
+    return '$size MB on this device';
+  }
+
+  @override
+  String get audioDownloadedNone => 'No audio on this device';
+
+  @override
+  String get audioDownloadedClear => 'Clear';
+
+  @override
+  String get audioDownloadedClearTitle => 'Clear the downloaded audio?';
+
+  @override
+  String get audioDownloadedClearDesc =>
+      'Listening then needs a connection until the audio is downloaded again.';
+
+  @override
+  String get quranTextSource => 'Quran text';
+
+  @override
   String get juzGridTitle => 'Progress';
 
   @override

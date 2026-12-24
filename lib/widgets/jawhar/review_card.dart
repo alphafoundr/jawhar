@@ -182,7 +182,7 @@ class ReviewQuestion {
           answerName: place,
         );
       case FlashcardType.verseCompletion:
-        final words = MushafText.ownWords(surah, ayah).split(' ');
+        final words = MushafText.wordsOf(surah, ayah);
         if (words.length < 2) {
           // One word has no rest to recite. The verse after it does.
           return _next(l10n, surah, ayah);

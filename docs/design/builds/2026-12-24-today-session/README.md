@@ -31,9 +31,9 @@ images of "done" and "nothing due" have no drawing.
 
 - The three dots at the end of the header are new. They hold "Skip this step", for a person who learned
   the verses elsewhere. No drawing gives another way past a step.
-- The Hafs text is the one the app carries offline, in modern spelling ("الَّذِي"). The drawings use the
-  spelling of the mushaf ("ٱلَّذِى"), which the app has only after a page was downloaded. Lines break at
-  other words for this reason. The Warsh text has the spelling of its mushaf.
+- The Hafs text is the Tanzil Uthmani text in the app, with the spelling of the drawings. A pause mark
+  stays on the line of its word, so a few lines break at other words. The number sign may stand on a
+  line of its own, as drawn.
 - "Complete the verse" shows the first 70% of the words, as the card is stored. The drawing shows fewer.
 - Up to 5.5% of the pixels differ. It is 8% with the notes open and 11% in the Arabic "Understand" screen,
   where the text breaks its lines at other words. Frames, bars, buttons and cards stand in the same place.

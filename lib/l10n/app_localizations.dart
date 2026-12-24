@@ -4937,6 +4937,204 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1 {1 note} other {{count} notes}}'**
   String translationNotesCount(int count);
 
+  /// No description provided for @readingPageInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Juz {juz} · Page {page}'**
+  String readingPageInfo(String juz, String page);
+
+  /// No description provided for @readingGoToPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String readingGoToPage(String page);
+
+  /// No description provided for @readingOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading options'**
+  String get readingOptions;
+
+  /// No description provided for @readingOptionIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Search surahs, juz and bookmarks'**
+  String get readingOptionIndex;
+
+  /// No description provided for @readingOptionBookmarkPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark this page'**
+  String get readingOptionBookmarkPage;
+
+  /// No description provided for @readingOptionUnbookmarkPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the bookmark from this page'**
+  String get readingOptionUnbookmarkPage;
+
+  /// No description provided for @readingOptionTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Verse by verse with translation'**
+  String get readingOptionTranslation;
+
+  /// No description provided for @readingOptionMushaf.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the Quran page'**
+  String get readingOptionMushaf;
+
+  /// No description provided for @readingOptionText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text size and appearance'**
+  String get readingOptionText;
+
+  /// No description provided for @readingOptionReciter.
+  ///
+  /// In en, this message translates to:
+  /// **'Reciter'**
+  String get readingOptionReciter;
+
+  /// No description provided for @readingOptionFullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get readingOptionFullScreen;
+
+  /// No description provided for @versePrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous verse'**
+  String get versePrevious;
+
+  /// No description provided for @verseNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next verse'**
+  String get verseNext;
+
+  /// No description provided for @versePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get versePlay;
+
+  /// No description provided for @versePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get versePause;
+
+  /// No description provided for @verseBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark'**
+  String get verseBookmark;
+
+  /// No description provided for @verseShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get verseShare;
+
+  /// No description provided for @verseOccasion.
+  ///
+  /// In en, this message translates to:
+  /// **'Occasion'**
+  String get verseOccasion;
+
+  /// No description provided for @verseOccasionCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Sahih Asbab al-Nuzul · Ibrahim Muhammad al-Ali'**
+  String get verseOccasionCredit;
+
+  /// No description provided for @verseOccasionNotOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'The occasions are not on this device yet. Connect once to download them.'**
+  String get verseOccasionNotOnDevice;
+
+  /// No description provided for @verseDetailedTafsir.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed tafsir'**
+  String get verseDetailedTafsir;
+
+  /// No description provided for @playerLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading audio...'**
+  String get playerLoading;
+
+  /// No description provided for @playerNotDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded. Connect to listen.'**
+  String get playerNotDownloaded;
+
+  /// No description provided for @playerPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Position'**
+  String get playerPosition;
+
+  /// No description provided for @audioMobileData.
+  ///
+  /// In en, this message translates to:
+  /// **'Download over mobile data'**
+  String get audioMobileData;
+
+  /// No description provided for @audioMobileDataDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When this is off, downloads wait for Wi-Fi.'**
+  String get audioMobileDataDesc;
+
+  /// No description provided for @audioDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded audio'**
+  String get audioDownloaded;
+
+  /// No description provided for @audioDownloadedSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB on this device'**
+  String audioDownloadedSize(String size);
+
+  /// No description provided for @audioDownloadedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No audio on this device'**
+  String get audioDownloadedNone;
+
+  /// No description provided for @audioDownloadedClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get audioDownloadedClear;
+
+  /// No description provided for @audioDownloadedClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the downloaded audio?'**
+  String get audioDownloadedClearTitle;
+
+  /// No description provided for @audioDownloadedClearDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening then needs a connection until the audio is downloaded again.'**
+  String get audioDownloadedClearDesc;
+
+  /// No description provided for @quranTextSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Quran text'**
+  String get quranTextSource;
+
   /// No description provided for @juzGridTitle.
   ///
   /// In en, this message translates to:
