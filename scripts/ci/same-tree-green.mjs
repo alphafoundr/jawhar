@@ -8,22 +8,46 @@
 //   2. for a pull request run: its head already contained the commit the merge landed on, so the merged files it tested
 //      are these files
 //   3. every job of that run passed. A draft skips jobs, so it does not count
+// A run on direct machines counts the same way: the commit status boat/<workflow>, which scripts/direct-ci.mjs of the
+// library writes only when every job of the workflow passed (2026-12-24). Rules 1 and 2 hold for its commit. The job
+// needs `statuses: read` and `pull-requests: read`, and runs on a pull request that is ready for review too.
 // Anything else, an API error included, writes `green=false` and the jobs run. It never fails the workflow.
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+/** The green status of a direct run on this commit, or on the pull request head it was made from. */
+async function findDirectRun({ get, repo, sha, tree, base, merged, workflow }) {
+  const context = `boat/${workflow.replace(/\.ya?ml$/, '')}`;
+  // On a pull request GitHub tests a merge commit, whose second parent is the head.
+  const heads = merged ? [merged] : (await get(`/commits/${sha}/pulls`)).filter(p => p.merge_commit_sha === sha && p.head.repo?.full_name === repo).map(p => p.head.sha);
+  for (const head of [sha, ...heads]) {
+    const { statuses } = await get(`/commits/${head}/status?per_page=100`);
+    if (!statuses.some(s => s.context === context && s.state === 'success')) continue;
+    if (head !== sha) {
+      if ((await get(`/commits/${head}`)).commit.tree.sha !== tree) continue;
+      if (!base || (await get(`/compare/${base}...${head}`)).behind_by !== 0) continue;
+    }
+    return { id: head, html_url: `https://github.com/${repo}/commit/${head} (${context})` };
+  }
+  return null;
+}
+
 /** @param get reads a GitHub API path below /repos/<owner>/<repo> and returns the parsed body. */
-export async function findGreenRun({ get, repo, sha, workflow, runId, ownJob }) {
+export async function findGreenRun({ get, repo, sha, workflow, runId, ownJob, manualIsFull = false, directOnly = false }) {
   const commit = await get(`/commits/${sha}`);
   const tree = commit.commit.tree.sha;
   const base = commit.parents[0]?.sha;
+  const direct = await findDirectRun({ get, repo, sha, tree, base, merged: commit.parents[1]?.sha, workflow });
+  if (direct) return { run: direct };
+  // Where a push tests more than a pull request, an earlier GitHub run proves too little.
+  if (directOnly) return { reason: 'no direct run passed on these files' };
   const { workflow_runs: runs } = await get(`/actions/workflows/${workflow}/runs?status=success&per_page=50`);
   const same = runs.filter(r => String(r.id) !== String(runId) && r.head_commit?.tree_id === tree && r.head_repository?.full_name === repo);
   if (!same.length) return { reason: `no green run of ${workflow} has tree ${tree}` };
   let reason = '';
   for (const run of same) {
-    // A manual run can leave jobs or tests out through its inputs.
-    if (run.event !== 'pull_request' && run.event !== 'push') { reason = `run ${run.id} was started by ${run.event}`; continue; }
+    // A manual run can leave jobs or tests out through its inputs, so it counts only where the workflow has none.
+    if (!['pull_request', 'push', ...(manualIsFull ? ['workflow_dispatch'] : [])].includes(run.event)) { reason = `run ${run.id} was started by ${run.event}`; continue; }
     if (run.event === 'pull_request') {
       if (!base) { reason = 'this commit has no parent'; continue; }
       const { behind_by: behind } = await get(`/compare/${base}...${run.head_sha}`);
@@ -48,7 +72,7 @@ async function main() {
     return res.json();
   };
   let found;
-  try { found = await findGreenRun({ get, repo, sha, workflow, runId, ownJob }); } catch (error) { found = { reason: `could not tell: ${error.message}` }; }
+  try { found = await findGreenRun({ get, repo, sha, workflow, runId, ownJob, manualIsFull: process.env.SAME_TREE_MANUAL_IS_FULL === 'true', directOnly: process.env.SAME_TREE_DIRECT_ONLY === 'true' }); } catch (error) { found = { reason: `could not tell: ${error.message}` }; }
   const text = found.run ? `The same files already passed every job in ${found.run.html_url}. The jobs are skipped.` : `The jobs run: ${found.reason}.`;
   console.log(text);
   if (output) appendFileSync(output, `green=${Boolean(found.run)}\n`);

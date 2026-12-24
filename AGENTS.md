@@ -249,6 +249,7 @@ When cutting a single-platform respin, prefer a tag like `v1.9.0.1-windows` (or 
   GitHub-hosted runners because Boat has no such machines: `ios.yml` (macOS,
   for Xcode and fastlane) and `windows.yml` (Windows, for the MSVC build and
   Inno Setup). Each carries a `# runner-exception:` comment.
+- Before a merge, the Control Plane runs `node ~/alphafoundr-skills/scripts/direct-ci.mjs quality.yml` on the pushed commit, and GitHub skips its copy of the same files.
 - The cloud agents machine is shared and has no Flutter SDK. Do not install
   one there. Analysis, tests and builds run on CI.
 - The progress ledger is `docs/ledger.md`. Add a line when you finish work.
