@@ -28,7 +28,8 @@ Cut Stone, which stay in `../2026-12-10/` as history.
 6. In light mode the button is black (`button-primary.light`). In dark mode it is white with black
    text (`button-primary.dark`), because a black button on a black page loses its edges.
 7. The black gradient (`brand-fill-onyx`) also fills brand elements in both modes: today's card, the
-   active tab, the play button, the app icon. One main button per screen.
+   active tab, the app icon. The round play button follows the main button instead, so it is white in
+   dark mode (Khalid, 2026-12-24). One main button per screen.
 8. Quran letters are always solid black or white, never a gradient. On a review card they are black on
    the card colour. The mushaf page is neutral, with no colour except a verse the user selects.
 9. The diamond is always black and white: black in light mode, white in dark mode, white on black

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "project": "Jawhar",
-  "updatedAt": "2026-12-22T11:16:33.133Z",
+  "updatedAt": "2026-12-24T14:45:34.586Z",
   "pageCanvasHex": "#1E1E1E",
   "files": {
     "app": "TpjkbwQH3b4DMi5AgE8G2h",
@@ -13,8 +13,8 @@
   },
   "counts": {
     "variables": 227,
-    "components": 337,
-    "componentSetsAndSingles": 88,
+    "components": 349,
+    "componentSetsAndSingles": 90,
     "paintStyles": 0,
     "textStyles": 16,
     "effectStyles": 0
@@ -418,6 +418,13 @@
     "02fa3874588161c3e96d6158502bd9f71a7f073b",
     "1197546df893835122d9e26f93c3c739a8ce712e",
     "5e7223de467987e8dbf5ec02ba508a6e5f6d1c83",
+    "22cbc764ee9feeb943dc8ec02f16f7844f1b2456",
+    "8d03757424f1e52851d9dc5c79fb27576ba44488",
+    "b5077a05052ca1b2d34cf8a7e7cf3ae8a6ad4e9d",
+    "729d9ccfdef1e50e2f75f351ca400633dd269ea8",
+    "3b3a4c9d693e1a645f99ca4097baf51257fc26f1",
+    "22ac702b05156a61d47c71aa3fd5f1d91ce1cc6d",
+    "f50e7b575834c1533d540794a7230d0c6bfd372b",
     "6d6d0684e66a9dee0a66170c1f4578c7a041e8e5",
     "5a6266419e520000dadbec1be8f2bba997341b6b",
     "42e67633e5ea17a7bbd67a5e9b24a0011fdcb9ae",
@@ -492,6 +499,9 @@
     "db3759db64d0238d1e82ccf8aa0339586711b342",
     "5c3e021434da5b7e5f97395a83e9a6ef821438ce",
     "287670877e4ae0f7744278dc9ad4765c4d461e7e",
+    "3f2a4e568272810eed875baf25b523f06598e8e8",
+    "1784d6db7ce780525f51e274b2792652aeed561f",
+    "1cc73a3d6db28e6be3ad290c74357d0b8e305d28",
     "ae2308ff3bb86619b251af073a93271725562b93",
     "1b728e702c2f2f030acdcd7199fdb27bb8ef93c0",
     "e9059274aa2b8550b11e1a584086f2acc8a81058",
@@ -584,8 +594,10 @@
     "f5b8705dba9a6a5b2eed28d63c7460ad229ce3ce",
     "e96602f2e85459e8178147048620c47619e5281d",
     "0ba73ce7417f2ad79c5fdc65036a3a0ae7410ed3",
+    "b99f7470d62c474dcd0d6a4955c3c3047e9233a5",
     "ad7dcc20e7cba7d106a4772026c02b1242efe887",
-    "473d1c799386c1d1cbc5c82eba6068c5709db2cf"
+    "473d1c799386c1d1cbc5c82eba6068c5709db2cf",
+    "e2a01e364f0b5f62bd7ed5ac42e3de885183dc07"
   ],
   "paintStyleKeys": [],
   "textStyleKeys": [
@@ -2458,6 +2470,42 @@
     },
     {
       "page": "Components",
+      "name": "Path step",
+      "type": "COMPONENT_SET",
+      "key": "22cbc764ee9feeb943dc8ec02f16f7844f1b2456",
+      "id": "48:1030",
+      "width": 804,
+      "height": 520,
+      "variantCount": 6,
+      "sampleVariants": [
+        {
+          "name": "Direction=RTL, State=Next",
+          "key": "f50e7b575834c1533d540794a7230d0c6bfd372b"
+        },
+        {
+          "name": "Direction=RTL, State=Current",
+          "key": "3b3a4c9d693e1a645f99ca4097baf51257fc26f1"
+        },
+        {
+          "name": "Direction=RTL, State=Done",
+          "key": "22ac702b05156a61d47c71aa3fd5f1d91ce1cc6d"
+        },
+        {
+          "name": "Direction=LTR, State=Next",
+          "key": "729d9ccfdef1e50e2f75f351ca400633dd269ea8"
+        },
+        {
+          "name": "Direction=LTR, State=Current",
+          "key": "8d03757424f1e52851d9dc5c79fb27576ba44488"
+        },
+        {
+          "name": "Direction=LTR, State=Done",
+          "key": "b5077a05052ca1b2d34cf8a7e7cf3ae8a6ad4e9d"
+        }
+      ]
+    },
+    {
+      "page": "Components",
       "name": "Plan row",
       "type": "COMPONENT_SET",
       "key": "6d6d0684e66a9dee0a66170c1f4578c7a041e8e5",
@@ -2714,6 +2762,26 @@
     },
     {
       "page": "Components",
+      "name": "Round action",
+      "type": "COMPONENT_SET",
+      "key": "3f2a4e568272810eed875baf25b523f06598e8e8",
+      "id": "48:776",
+      "width": 232,
+      "height": 118,
+      "variantCount": 2,
+      "sampleVariants": [
+        {
+          "name": "Style=Default",
+          "key": "1784d6db7ce780525f51e274b2792652aeed561f"
+        },
+        {
+          "name": "Style=Primary",
+          "key": "1cc73a3d6db28e6be3ad290c74357d0b8e305d28"
+        }
+      ]
+    },
+    {
+      "page": "Components",
       "name": "Segmented control",
       "type": "COMPONENT_SET",
       "key": "ae2308ff3bb86619b251af073a93271725562b93",
@@ -2775,7 +2843,7 @@
       "key": "9a168c8f6db1840268b17309f58b51547240fc64",
       "id": "2:638",
       "width": 756,
-      "height": 232,
+      "height": 264,
       "variantCount": 8,
       "sampleVariants": [
         {
@@ -3163,9 +3231,17 @@
       "key": "9c65f5ff00cc18cb972b01f87759a8ce2c4b2a1d",
       "id": "4:306",
       "width": 1266,
-      "height": 1146,
-      "variantCount": 6,
+      "height": 1505,
+      "variantCount": 8,
       "sampleVariants": [
+        {
+          "name": "Direction=RTL, Tab=Tafsir, Height=Small",
+          "key": "e2a01e364f0b5f62bd7ed5ac42e3de885183dc07"
+        },
+        {
+          "name": "Direction=LTR, Tab=Translation, Height=Small",
+          "key": "b99f7470d62c474dcd0d6a4955c3c3047e9233a5"
+        },
         {
           "name": "Direction=RTL, Tab=Tafsir, Height=Half",
           "key": "473d1c799386c1d1cbc5c82eba6068c5709db2cf"
@@ -4084,9 +4160,9 @@
       "fullName": "brand/diamond",
       "type": "COMPONENT_SET",
       "page": "Components",
-      "width": 360,
+      "width": 248,
       "height": 136,
-      "description": "First idea, drawn on the existing cut-gem outline. Black every day; four colours only in brand moments (finished session, app icon, store art)."
+      "description": "The diamond is always black and white: black in light mode, white in dark mode. There is no coloured version (Khalid, 2026-12-24)."
     },
     {
       "key": "aa4ec1e48d81f3d6d829aa73721fca4df6876420",
@@ -6232,6 +6308,113 @@
       "height": 48
     },
     {
+      "key": "22cbc764ee9feeb943dc8ec02f16f7844f1b2456",
+      "id": "48:1030",
+      "name": "Path step",
+      "fullName": "Path step",
+      "type": "COMPONENT_SET",
+      "page": "Components",
+      "width": 804,
+      "height": 520,
+      "description": "One step of today’s session on the Today path. Current is the black card and holds the one main button of the screen. Hide Line on the last step. Review list belongs to the Review step."
+    },
+    {
+      "key": "8d03757424f1e52851d9dc5c79fb27576ba44488",
+      "id": "48:927",
+      "name": "Direction=LTR, State=Current",
+      "fullName": "Path step / Direction=LTR, State=Current",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Path step",
+      "componentSetId": "48:1030",
+      "variantProperties": {
+        "Direction": "LTR",
+        "State": "Current"
+      },
+      "width": 342,
+      "height": 186
+    },
+    {
+      "key": "b5077a05052ca1b2d34cf8a7e7cf3ae8a6ad4e9d",
+      "id": "48:918",
+      "name": "Direction=LTR, State=Done",
+      "fullName": "Path step / Direction=LTR, State=Done",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Path step",
+      "componentSetId": "48:1030",
+      "variantProperties": {
+        "Direction": "LTR",
+        "State": "Done"
+      },
+      "width": 342,
+      "height": 60
+    },
+    {
+      "key": "729d9ccfdef1e50e2f75f351ca400633dd269ea8",
+      "id": "48:947",
+      "name": "Direction=LTR, State=Next",
+      "fullName": "Path step / Direction=LTR, State=Next",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Path step",
+      "componentSetId": "48:1030",
+      "variantProperties": {
+        "Direction": "LTR",
+        "State": "Next"
+      },
+      "width": 342,
+      "height": 60
+    },
+    {
+      "key": "3b3a4c9d693e1a645f99ca4097baf51257fc26f1",
+      "id": "48:983",
+      "name": "Direction=RTL, State=Current",
+      "fullName": "Path step / Direction=RTL, State=Current",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Path step",
+      "componentSetId": "48:1030",
+      "variantProperties": {
+        "Direction": "RTL",
+        "State": "Current"
+      },
+      "width": 342,
+      "height": 186
+    },
+    {
+      "key": "22ac702b05156a61d47c71aa3fd5f1d91ce1cc6d",
+      "id": "48:974",
+      "name": "Direction=RTL, State=Done",
+      "fullName": "Path step / Direction=RTL, State=Done",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Path step",
+      "componentSetId": "48:1030",
+      "variantProperties": {
+        "Direction": "RTL",
+        "State": "Done"
+      },
+      "width": 342,
+      "height": 60
+    },
+    {
+      "key": "f50e7b575834c1533d540794a7230d0c6bfd372b",
+      "id": "48:1003",
+      "name": "Direction=RTL, State=Next",
+      "fullName": "Path step / Direction=RTL, State=Next",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Path step",
+      "componentSetId": "48:1030",
+      "variantProperties": {
+        "Direction": "RTL",
+        "State": "Next"
+      },
+      "width": 342,
+      "height": 60
+    },
+    {
       "key": "6d6d0684e66a9dee0a66170c1f4578c7a041e8e5",
       "id": "2:701",
       "name": "Plan row",
@@ -7398,6 +7581,47 @@
       "height": 48
     },
     {
+      "key": "3f2a4e568272810eed875baf25b523f06598e8e8",
+      "id": "48:776",
+      "name": "Round action",
+      "fullName": "Round action",
+      "type": "COMPONENT_SET",
+      "page": "Components",
+      "width": 232,
+      "height": 118,
+      "description": "A 48 by 48 round button with its label. Primary is the main button fill: black in light mode, white in dark mode. One Primary per sheet."
+    },
+    {
+      "key": "1784d6db7ce780525f51e274b2792652aeed561f",
+      "id": "48:771",
+      "name": "Style=Default",
+      "fullName": "Round action / Style=Default",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Round action",
+      "componentSetId": "48:776",
+      "variantProperties": {
+        "Style": "Default"
+      },
+      "width": 80,
+      "height": 70
+    },
+    {
+      "key": "1cc73a3d6db28e6be3ad290c74357d0b8e305d28",
+      "id": "48:766",
+      "name": "Style=Primary",
+      "fullName": "Round action / Style=Primary",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Round action",
+      "componentSetId": "48:776",
+      "variantProperties": {
+        "Style": "Primary"
+      },
+      "width": 80,
+      "height": 70
+    },
+    {
       "key": "ae2308ff3bb86619b251af073a93271725562b93",
       "id": "2:921",
       "name": "Segmented control",
@@ -7553,7 +7777,7 @@
       "type": "COMPONENT_SET",
       "page": "Components",
       "width": 756,
-      "height": 232,
+      "height": 264,
       "description": "Understand, memorise, recite, review. Done steps carry a check as well as colour."
     },
     {
@@ -7570,7 +7794,7 @@
         "Current": "1"
       },
       "width": 342,
-      "height": 26
+      "height": 46
     },
     {
       "key": "a9e1612622a96d417c78bf5a9e5fa5a85e4bd643",
@@ -7586,7 +7810,7 @@
         "Current": "2"
       },
       "width": 342,
-      "height": 26
+      "height": 46
     },
     {
       "key": "c6c8e1203f424813f1e5a4802fc5947625b1abc7",
@@ -7602,7 +7826,7 @@
         "Current": "3"
       },
       "width": 342,
-      "height": 26
+      "height": 46
     },
     {
       "key": "64e4da766cb5e99b3598402a0d67e634482fba4a",
@@ -7618,7 +7842,7 @@
         "Current": "4"
       },
       "width": 342,
-      "height": 26
+      "height": 46
     },
     {
       "key": "4ae71368dda513c7b04ef402c3eacb1a6f5dfb5f",
@@ -7634,7 +7858,7 @@
         "Current": "1"
       },
       "width": 342,
-      "height": 26
+      "height": 46
     },
     {
       "key": "120e7c28beece1cb7af5c6867a034b67a8ba808a",
@@ -7650,7 +7874,7 @@
         "Current": "2"
       },
       "width": 342,
-      "height": 26
+      "height": 46
     },
     {
       "key": "69f7963c9788a311262e118dd9e25a0a9d4fabeb",
@@ -7666,7 +7890,7 @@
         "Current": "3"
       },
       "width": 342,
-      "height": 26
+      "height": 46
     },
     {
       "key": "d6c3e61e63492aa3eb18c14eb0366e00b32b8e59",
@@ -7682,7 +7906,7 @@
         "Current": "4"
       },
       "width": 342,
-      "height": 26
+      "height": 46
     },
     {
       "key": "bafc96d776cf8442248e9d56b8a3159864e71eef",
@@ -8730,7 +8954,7 @@
       "type": "COMPONENT_SET",
       "page": "Components",
       "width": 1266,
-      "height": 1146,
+      "height": 1505,
       "description": "Half height keeps the page and the selected verse in view above it, so the verse is not repeated. Drag up for long text: full height shows the verse again."
     },
     {
@@ -8748,7 +8972,7 @@
         "Height": "Full"
       },
       "width": 390,
-      "height": 556
+      "height": 552
     },
     {
       "key": "f5b8705dba9a6a5b2eed28d63c7460ad229ce3ce",
@@ -8782,7 +9006,7 @@
         "Height": "Full"
       },
       "width": 390,
-      "height": 610
+      "height": 602
     },
     {
       "key": "0ba73ce7417f2ad79c5fdc65036a3a0ae7410ed3",
@@ -8799,7 +9023,24 @@
         "Height": "Half"
       },
       "width": 390,
-      "height": 448
+      "height": 444
+    },
+    {
+      "key": "b99f7470d62c474dcd0d6a4955c3c3047e9233a5",
+      "id": "49:566",
+      "name": "Direction=LTR, Tab=Translation, Height=Small",
+      "fullName": "Verse sheet / Direction=LTR, Tab=Translation, Height=Small",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Verse sheet",
+      "componentSetId": "4:306",
+      "variantProperties": {
+        "Direction": "LTR",
+        "Tab": "Translation",
+        "Height": "Small"
+      },
+      "width": 390,
+      "height": 331
     },
     {
       "key": "ad7dcc20e7cba7d106a4772026c02b1242efe887",
@@ -8816,7 +9057,7 @@
         "Height": "Full"
       },
       "width": 390,
-      "height": 542
+      "height": 538
     },
     {
       "key": "473d1c799386c1d1cbc5c82eba6068c5709db2cf",
@@ -8834,9 +9075,398 @@
       },
       "width": 390,
       "height": 380
+    },
+    {
+      "key": "e2a01e364f0b5f62bd7ed5ac42e3de885183dc07",
+      "id": "49:594",
+      "name": "Direction=RTL, Tab=Tafsir, Height=Small",
+      "fullName": "Verse sheet / Direction=RTL, Tab=Tafsir, Height=Small",
+      "type": "COMPONENT",
+      "page": "Components",
+      "componentSetName": "Verse sheet",
+      "componentSetId": "4:306",
+      "variantProperties": {
+        "Direction": "RTL",
+        "Tab": "Tafsir",
+        "Height": "Small"
+      },
+      "width": 390,
+      "height": 323
     }
   ],
   "screens": [
+    {
+      "name": "Today · start · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4457",
+      "status": "approved"
+    },
+    {
+      "name": "Today · start · dark · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4472",
+      "status": "approved"
+    },
+    {
+      "name": "Today · start · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4487",
+      "status": "approved"
+    },
+    {
+      "name": "Today · step 2 · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4502",
+      "status": "approved"
+    },
+    {
+      "name": "Today · step 2 · dark · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4517",
+      "status": "approved"
+    },
+    {
+      "name": "Today · step 2 · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4532",
+      "status": "approved"
+    },
+    {
+      "name": "Today · device only profile · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4547",
+      "status": "approved"
+    },
+    {
+      "name": "Today · device only profile · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4563",
+      "status": "approved"
+    },
+    {
+      "name": "Today · done · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4579",
+      "status": "approved"
+    },
+    {
+      "name": "Today · done · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4597",
+      "status": "approved"
+    },
+    {
+      "name": "Today · new user · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4615",
+      "status": "approved"
+    },
+    {
+      "name": "Today · new user · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4626",
+      "status": "approved"
+    },
+    {
+      "name": "Today · nothing due · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4637",
+      "status": "approved"
+    },
+    {
+      "name": "Today · nothing due · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4652",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 1 Understand · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4670",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 1 Understand · dark · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4687",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 1 Understand · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4704",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 1 Understand · notes open · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4721",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 2 Memorise · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4740",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 2 Memorise · dark · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4761",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 2 Memorise · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4782",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 2 Memorise · text hidden · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4803",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 3 Recite · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4824",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 3 Recite · dark · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4836",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 3 Recite · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4848",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 3 Recite · text shown · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4860",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 3 Recite · rate yourself · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "14:7081",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 3 Recite · rate yourself · dark · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "14:7163",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 3 Recite · rate yourself · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "14:7244",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 4 Review · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4872",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 4 Review · dark · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4884",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 4 Review · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4896",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 4 Review · before answer · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4908",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 4 Review · which surah · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "14:7321",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 4 Review · which surah · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "14:7414",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 4 Review · similar verses · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "14:7510",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 4 Review · similar verses · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "14:7603",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 4 Review · complete the verse · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "14:7697",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 4 Review · complete the verse · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "14:7792",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 4 Review · which surah · answered · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "14:7888",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 5 Done · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4919",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 5 Done · dark · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4929",
+      "status": "approved"
+    },
+    {
+      "name": "Session · 5 Done · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4939",
+      "status": "approved"
+    },
+    {
+      "name": "Mushaf · Reading · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4952",
+      "status": "approved"
+    },
+    {
+      "name": "Mushaf · Reading · dark · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4961",
+      "status": "approved"
+    },
+    {
+      "name": "Mushaf · Reading · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4970",
+      "status": "approved"
+    },
+    {
+      "name": "Mushaf · Verse sheet · opens small · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4979",
+      "status": "approved"
+    },
+    {
+      "name": "Mushaf · Verse sheet · opens small · dark · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4985",
+      "status": "approved"
+    },
+    {
+      "name": "Mushaf · Verse sheet · opens small · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4991",
+      "status": "approved"
+    },
+    {
+      "name": "Mushaf · Verse sheet · pulled up · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:4997",
+      "status": "approved"
+    },
+    {
+      "name": "Mushaf · Verse sheet · pulled up · dark · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:5004",
+      "status": "approved"
+    },
+    {
+      "name": "Mushaf · Verse sheet · pulled up · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:5011",
+      "status": "approved"
+    },
+    {
+      "name": "Mushaf · Verse sheet · full height · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:5018",
+      "status": "approved"
+    },
+    {
+      "name": "Mushaf · Reading · audio loading · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:5027",
+      "status": "approved"
+    },
+    {
+      "name": "Mushaf · Reading · audio loading · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:5036",
+      "status": "approved"
+    },
+    {
+      "name": "Mushaf · Reading · offline without audio · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:5045",
+      "status": "approved"
+    },
+    {
+      "name": "Mushaf · Reading · offline without audio · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:5054",
+      "status": "approved"
+    },
+    {
+      "name": "Progress · Juz grid · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:5066",
+      "status": "approved"
+    },
+    {
+      "name": "Progress · Juz grid · dark · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:5120",
+      "status": "approved"
+    },
+    {
+      "name": "Progress · Juz grid · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:5174",
+      "status": "approved"
+    },
+    {
+      "name": "Progress · nothing due · light · en",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:5228",
+      "status": "approved"
+    },
+    {
+      "name": "Progress · nothing due · light · ar",
+      "fileKey": "TpjkbwQH3b4DMi5AgE8G2h",
+      "nodeId": "3:5280",
+      "status": "approved"
+    },
     {
       "name": "Today · A · Portion list · light · en",
       "fileKey": "WY6m4wGO0C0Ho3brWoOYj2",
