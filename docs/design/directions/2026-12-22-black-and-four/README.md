@@ -31,8 +31,9 @@ Cut Stone, which stay in `../2026-12-10/` as history.
    active tab, the play button, the app icon. One main button per screen.
 8. Quran letters are always solid black or white, never a gradient. On a review card they are black on
    the card colour. The mushaf page is neutral, with no colour except a verse the user selects.
-9. All four colours together appear only in brand moments: the diamond, the finished session, the
-   store art.
+9. The diamond is always black and white: black in light mode, white in dark mode, white on black
+   in the app icon. There is no coloured version (Khalid, 2026-12-24). The colours keep the two jobs
+   in rule 3.
 10. One UI family, IBM Plex Sans with IBM Plex Sans Arabic, so both languages share one drawing. Geist
     goes, because it is Vercel's.
 
