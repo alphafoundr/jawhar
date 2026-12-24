@@ -3184,6 +3184,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kindWholePage => 'Whole page';
 
   @override
+  String get kindPartOfPage => 'Verses so far';
+
+  @override
   String get beginSession => 'Begin today’s session';
 
   @override
@@ -3518,6 +3521,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get askWholePage => 'Recite this page from memory.';
+
+  @override
+  String get askPartOfPage => 'Recite these verses from memory.';
 
   @override
   String juzNumber(String juz) {

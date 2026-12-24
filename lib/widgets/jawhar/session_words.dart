@@ -33,4 +33,5 @@ String kindName(AppLocalizations l10n, ReviewKind kind) => switch (kind) {
   ReviewKind.similarVerses => l10n.kindSimilarVerses,
   ReviewKind.completeVerse => l10n.kindCompleteVerse,
   ReviewKind.wholePage => l10n.kindWholePage,
+  ReviewKind.partOfPage => l10n.kindPartOfPage,
 };

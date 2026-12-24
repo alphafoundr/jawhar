@@ -5464,6 +5464,12 @@ abstract class AppLocalizations {
   /// **'Whole page'**
   String get kindWholePage;
 
+  /// No description provided for @kindPartOfPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Verses so far'**
+  String get kindPartOfPage;
+
   /// No description provided for @beginSession.
   ///
   /// In en, this message translates to:
@@ -5913,6 +5919,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recite this page from memory.'**
   String get askWholePage;
+
+  /// No description provided for @askPartOfPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Recite these verses from memory.'**
+  String get askPartOfPage;
 
   /// No description provided for @juzNumber.
   ///

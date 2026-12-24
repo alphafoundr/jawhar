@@ -3,6 +3,7 @@ import 'package:jawhar/models/today_path.dart';
 import 'package:jawhar/services/card_generation_service.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
 import 'package:jawhar/services/mushaf_text.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
 
 /// The verses of a page of the reader's own mushaf, from the text bundled in
 /// the app.
@@ -129,11 +130,29 @@ class SessionBuilder {
       for (final card in await _db.getAllFlashcards(plan.profileId))
         if (CardGenerationService.isAnswerable(card)) _underShownKey(card),
     ];
+    // A page without stored progress is one the person said they know, so its
+    // neighbour without progress counts as known too.
+    bool isKnown(String key, Flashcard card) {
+      final page = MushafText.pageOfKey(key)!;
+      final there = progress[page];
+      if (_isUntouched(there)) {
+        final own = card.verseKey.split('-').first;
+        return _isUntouched(progress[MushafText.pageOfKey(own)]);
+      }
+      final verses = MushafText.versesToLearn(page);
+      return verses
+          .take(PassagePlanner.learnedVerses(there, verses.length))
+          .contains(key);
+    }
+
     final cards = <StoredCard>[];
     final newCards = <Flashcard>[];
     for (final planned in ReviewPlanner.chooseCards(
       pages: pages,
-      cards: stored,
+      cards: [
+        for (final card in stored)
+          if (_neighboursAsked(card).every((key) => isKnown(key, card))) card,
+      ],
       reviewMinutes: plan.sabqiTargetMinutes + plan.manzilTargetMinutes,
       now: now,
     )) {
@@ -176,8 +195,14 @@ class SessionBuilder {
       for (final verse in versesOfPage(
         plan.sabaqPage,
       ).sublist(passage.first - 1, passage.last)) {
-        final own = stored.where((card) => card.verseKey == verse.key);
-        final card = own.firstOrNull ?? _firstCard(plan.profileId, verse);
+        final own = stored.where(
+          (card) =>
+              card.verseKey == verse.key &&
+              _neighboursAsked(card).every(passage.verseKeys.contains),
+        );
+        final card =
+            own.firstOrNull ??
+            _firstCard(plan.profileId, verse, among: passage.verseKeys);
         if (own.isEmpty) newCards.add(card);
         cards.add(
           StoredCard(card, phase: SessionPhase.sabaq, page: plan.sabaqPage),
@@ -207,11 +232,41 @@ class SessionBuilder {
     return (session, newCards);
   }
 
+  static bool _isUntouched(PageProgress? progress) =>
+      progress == null || progress.status == PageStatus.notStarted;
+
+  /// The other verses a person must know to answer [card].
+  static List<String> _neighboursAsked(Flashcard card) {
+    final (count, step) = switch (card.type) {
+      FlashcardType.nextVerse => (1, 1),
+      FlashcardType.previousVerse => (1, -1),
+      FlashcardType.connectSequence => (2, 1),
+      _ => (0, 0),
+    };
+    var (surah, ayah) = VerseRefFormatter.parse(card.verseKey.split('-').first);
+    final keys = <String>[];
+    for (var i = 0; i < count; i++) {
+      final other = MushafText.neighbour(surah, ayah, step);
+      if (other == null) break;
+      keys.add(MushafText.shownKey('$surah:$other'));
+      ayah = other;
+    }
+    return keys;
+  }
+
   /// The first card about a verse learned today. A short verse has no ending
-  /// to complete, so it is asked from its neighbour.
-  static Flashcard _firstCard(String profileId, PageVerse verse) {
-    bool has(int step) =>
-        MushafText.neighbour(verse.surah, verse.ayah, step) != null;
+  /// to complete, so it is asked from a neighbour [among] today's verses.
+  static Flashcard _firstCard(
+    String profileId,
+    PageVerse verse, {
+    required List<String> among,
+  }) {
+    bool has(int step) {
+      final other = MushafText.neighbour(verse.surah, verse.ayah, step);
+      return other != null &&
+          among.contains(MushafText.shownKey('${verse.surah}:$other'));
+    }
+
     return CardGenerationService.buildCard(
       verse.words >= 5
           ? FlashcardType.verseCompletion

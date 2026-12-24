@@ -51,15 +51,18 @@ class ReviewQuestion {
     ReviewItem item,
     Flashcard? card,
   ) => switch (item) {
-    PageReview(:final page) => _page(l10n, page),
+    PageReview() => _page(l10n, item),
     SimilarVersesReview(:final verseKeys) => _similar(l10n, verseKeys),
     CardReview() => card == null ? null : _card(l10n, card),
   };
 
   static bool _isVerse(String key) => MushafText.pageOfKey(key) != null;
 
-  static ReviewQuestion? _page(AppLocalizations l10n, int page) {
-    final keys = MushafText.versesToLearn(page);
+  static ReviewQuestion? _page(AppLocalizations l10n, PageReview item) {
+    final kind = ReviewKind.of(item);
+    final isWhole = kind == ReviewKind.wholePage;
+    var keys = MushafText.versesToLearn(item.page);
+    if (!isWhole) keys = keys.take(item.verseCount).toList();
     if (keys.isEmpty) return null;
     final (surah, _) = VerseRefFormatter.parse(keys.first);
     // Each surah on the page starts on its own line.
@@ -70,13 +73,15 @@ class ReviewQuestion {
           .add(QuranText.ofVerse(key));
     }
     return ReviewQuestion._(
-      kind: ReviewKind.wholePage,
+      kind: kind,
       prompt: '${QuranText.opening(keys.first)} …',
-      question: l10n.askWholePage,
-      place: l10n.todayJoin(
-        VerseRefFormatter.shortSurahName(l10n, surah),
-        l10n.pageNumber(jawharNumber(l10n, page)),
-      ),
+      question: isWhole ? l10n.askWholePage : l10n.askPartOfPage,
+      place: isWhole
+          ? l10n.todayJoin(
+              VerseRefFormatter.shortSurahName(l10n, surah),
+              l10n.pageNumber(jawharNumber(l10n, item.page)),
+            )
+          : VerseRefFormatter.title(l10n, keys),
       answerText: bySurah.values.map((verses) => verses.join(' ')).join('\n'),
     );
   }
@@ -228,9 +233,13 @@ class ReviewCard extends StatelessWidget {
       ReviewKind.whichSurah => (colors.gemEmeraldTop, colors.gemEmeraldBottom),
       ReviewKind.similarVerses => (colors.gemRubyTop, colors.gemRubyBottom),
       ReviewKind.completeVerse => (colors.gemTopazTop, colors.gemTopazBottom),
-      ReviewKind.wholePage => (colors.backgroundCard, colors.backgroundCard),
+      ReviewKind.wholePage || ReviewKind.partOfPage => (
+        colors.backgroundCard,
+        colors.backgroundCard,
+      ),
     };
-    final isGem = q.kind != ReviewKind.wholePage;
+    final isGem =
+        q.kind != ReviewKind.wholePage && q.kind != ReviewKind.partOfPage;
     final ink = isGem ? colors.textOnGem : colors.textPrimary;
     final icon = switch (q.kind) {
       ReviewKind.nextVerse =>
@@ -238,7 +247,7 @@ class ReviewCard extends StatelessWidget {
       ReviewKind.whichSurah => LucideIcons.bookOpen,
       ReviewKind.similarVerses => LucideIcons.copy,
       ReviewKind.completeVerse => LucideIcons.alignLeft,
-      ReviewKind.wholePage => LucideIcons.fileText,
+      ReviewKind.wholePage || ReviewKind.partOfPage => LucideIcons.fileText,
     };
     final hasDirection =
         q.kind == ReviewKind.nextVerse || q.kind == ReviewKind.completeVerse;
