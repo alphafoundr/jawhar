@@ -3297,4 +3297,348 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profileMoreStatisticsBody =>
       'Your sessions, active days and pages';
+
+  @override
+  String verseReference(String surah, String verse) {
+    return '$surah · Verse $verse';
+  }
+
+  @override
+  String versesReference(String surah, String first, String last) {
+    return '$surah · Verses $first–$last';
+  }
+
+  @override
+  String versesShort(String surah, String first, String last) {
+    return '$surah $first–$last';
+  }
+
+  @override
+  String verseShort(String surah, String verse) {
+    return '$surah $verse';
+  }
+
+  @override
+  String verseLabel(String verse) {
+    return 'Verse $verse';
+  }
+
+  @override
+  String versesLabel(String first, String last) {
+    return 'Verses $first to $last';
+  }
+
+  @override
+  String verseOf(String verse, String total) {
+    return 'Verse $verse of $total';
+  }
+
+  @override
+  String get sessionLeave => 'Leave and continue later';
+
+  @override
+  String get sessionSkipStep => 'Skip this step';
+
+  @override
+  String get stepCurrent => 'now';
+
+  @override
+  String get sessionSaveFailed => 'This could not be saved. Try again.';
+
+  @override
+  String get sessionLoadFailed => 'The session could not be opened.';
+
+  @override
+  String get understandTitle => 'Read the meaning first';
+
+  @override
+  String understandHint(String word, String number) {
+    String _temp0 = intl.Intl.selectLogic(word, {
+      'n1': 'Know what today’s verse says, then memorise it.',
+      'n2': 'Know what today’s two verses say, then memorise them.',
+      'n3': 'Know what today’s three verses say, then memorise them.',
+      'n4': 'Know what today’s four verses say, then memorise them.',
+      'n5': 'Know what today’s five verses say, then memorise them.',
+      'n6': 'Know what today’s six verses say, then memorise them.',
+      'n7': 'Know what today’s seven verses say, then memorise them.',
+      'n8': 'Know what today’s eight verses say, then memorise them.',
+      'n9': 'Know what today’s nine verses say, then memorise them.',
+      'n10': 'Know what today’s ten verses say, then memorise them.',
+      'other': 'Know what today’s $number verses say, then memorise them.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get meaningMissing =>
+      'The meaning of this verse is not on this device.';
+
+  @override
+  String get beginMemorising => 'Begin memorising';
+
+  @override
+  String notesCount(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number notes',
+      one: '1 note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sheetClose => 'Close';
+
+  @override
+  String repetitionOf(String repetition, String total) {
+    return 'Repetition $repetition of $total';
+  }
+
+  @override
+  String get listenOnce => 'Listen once';
+
+  @override
+  String get listenStop => 'Stop';
+
+  @override
+  String get listenFailed =>
+      'The recitation could not be played. Connect to the internet or download it first.';
+
+  @override
+  String get hideText => 'Hide the text';
+
+  @override
+  String get showText => 'Show the text';
+
+  @override
+  String get countRepetition => 'Count this repetition';
+
+  @override
+  String get textHidden => 'The rest of the text is hidden';
+
+  @override
+  String get fromMemory => 'From memory';
+
+  @override
+  String get checkLabel => 'Check';
+
+  @override
+  String reciteAll(String word, String number) {
+    String _temp0 = intl.Intl.selectLogic(word, {
+      'n1': 'Recite the verse aloud, then show the text to check yourself.',
+      'n2': 'Recite both verses aloud, then show the text to check yourself.',
+      'n3':
+          'Recite all three verses aloud, then show the text to check yourself.',
+      'n4':
+          'Recite all four verses aloud, then show the text to check yourself.',
+      'n5':
+          'Recite all five verses aloud, then show the text to check yourself.',
+      'n6':
+          'Recite all six verses aloud, then show the text to check yourself.',
+      'n7':
+          'Recite all seven verses aloud, then show the text to check yourself.',
+      'n8':
+          'Recite all eight verses aloud, then show the text to check yourself.',
+      'n9':
+          'Recite all nine verses aloud, then show the text to check yourself.',
+      'n10':
+          'Recite all ten verses aloud, then show the text to check yourself.',
+      'other':
+          'Recite all $number verses aloud, then show the text to check yourself.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get checkAgainstText => 'Check what you recited against the text.';
+
+  @override
+  String rateAll(String word, String number) {
+    String _temp0 = intl.Intl.selectLogic(word, {
+      'n1': 'How well did you know the verse?',
+      'n2': 'How well did you know both verses?',
+      'n3': 'How well did you know all three verses?',
+      'n4': 'How well did you know all four verses?',
+      'n5': 'How well did you know all five verses?',
+      'n6': 'How well did you know all six verses?',
+      'n7': 'How well did you know all seven verses?',
+      'n8': 'How well did you know all eight verses?',
+      'n9': 'How well did you know all nine verses?',
+      'n10': 'How well did you know all ten verses?',
+      'other': 'How well did you know all $number verses?',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get rateOne => 'How well did you know it?';
+
+  @override
+  String get nextVerseAction => 'Next verse';
+
+  @override
+  String cardOf(String card, String total) {
+    return 'Card $card of $total';
+  }
+
+  @override
+  String get todaysReview => 'Today’s review';
+
+  @override
+  String get showAnswer => 'Show the answer';
+
+  @override
+  String get kindPreviousVerse => 'Previous verse';
+
+  @override
+  String get askNextVerse => 'Recite the verse that follows.';
+
+  @override
+  String get askNextTwoVerses => 'Recite the two verses that follow.';
+
+  @override
+  String get askPreviousVerse => 'Recite the verse that comes before it.';
+
+  @override
+  String get askWhichSurah => 'Which surah is this verse from?';
+
+  @override
+  String get askCompleteVerse => 'Recite the rest of the verse.';
+
+  @override
+  String askWhichVerse(String first, String second) {
+    return 'Is this verse $first or verse $second?';
+  }
+
+  @override
+  String askWhichPlace(String first, String second) {
+    return 'Is this $first or $second?';
+  }
+
+  @override
+  String get askWholePage => 'Recite this page from memory.';
+
+  @override
+  String juzNumber(String juz) {
+    return 'Juz $juz';
+  }
+
+  @override
+  String get sessionDoneTitle => 'Today’s session is done';
+
+  @override
+  String doneNewVerses(String word, String number, String surah) {
+    String _temp0 = intl.Intl.selectLogic(word, {
+      'n1': 'One new verse of $surah',
+      'n2': 'Two new verses of $surah',
+      'n3': 'Three new verses of $surah',
+      'n4': 'Four new verses of $surah',
+      'n5': 'Five new verses of $surah',
+      'n6': 'Six new verses of $surah',
+      'n7': 'Seven new verses of $surah',
+      'n8': 'Eight new verses of $surah',
+      'n9': 'Nine new verses of $surah',
+      'n10': 'Ten new verses of $surah',
+      'other': '$number new verses of $surah',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String doneReviewOf(int count, String juz) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'review from Juz $juz',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String doneBoth(String verses, String review) {
+    return '$verses, and $review.';
+  }
+
+  @override
+  String doneOnly(String what) {
+    return '$what.';
+  }
+
+  @override
+  String doneReviewOnly(int count, String juz) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Review from Juz $juz.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listJoin(String first, String second) {
+    return '$first, $second';
+  }
+
+  @override
+  String doneVersesLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'new verses',
+      one: 'new verse',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String doneCardsLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'cards reviewed',
+      one: 'card reviewed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String doneMinutesLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'minutes',
+      one: 'minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String doneTomorrow(String what) {
+    return 'Tomorrow: $what.';
+  }
+
+  @override
+  String doneTomorrowBack(String word, String number, String verses) {
+    String _temp0 = intl.Intl.selectLogic(word, {
+      'n1': 'Tomorrow: $verses, and today’s verse comes back.',
+      'n2': 'Tomorrow: $verses, and today’s two come back.',
+      'n3': 'Tomorrow: $verses, and today’s three come back.',
+      'n4': 'Tomorrow: $verses, and today’s four come back.',
+      'n5': 'Tomorrow: $verses, and today’s five come back.',
+      'n6': 'Tomorrow: $verses, and today’s six come back.',
+      'n7': 'Tomorrow: $verses, and today’s seven come back.',
+      'n8': 'Tomorrow: $verses, and today’s eight come back.',
+      'n9': 'Tomorrow: $verses, and today’s nine come back.',
+      'n10': 'Tomorrow: $verses, and today’s ten come back.',
+      'other': 'Tomorrow: $verses, and today’s $number come back.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get backToToday => 'Back to Today';
+
+  @override
+  String get readPageInMushaf => 'Read the page in the mushaf';
 }

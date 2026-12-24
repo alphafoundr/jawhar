@@ -9,6 +9,7 @@ import 'package:jawhar/providers/navigation_provider.dart';
 import 'package:jawhar/providers/plan_provider.dart';
 import 'package:jawhar/providers/quran_reading_provider.dart';
 import 'package:jawhar/providers/werd_provider.dart';
+import 'package:jawhar/screens/daily_session_screen.dart';
 import 'package:jawhar/screens/hifz/assessment_screen.dart';
 import 'package:jawhar/screens/profile_screen.dart';
 import 'package:jawhar/screens/reading_screen.dart';
@@ -16,7 +17,6 @@ import 'package:jawhar/services/local_storage_service.dart';
 import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/utils/app_logger.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
-import 'package:jawhar/widgets/hifz/pre_session_sheet.dart';
 import 'package:jawhar/widgets/jawhar/jawhar_label.dart';
 import 'package:jawhar/widgets/jawhar/pushed_tab.dart';
 import 'package:jawhar/widgets/jawhar/today_view.dart';
@@ -177,8 +177,9 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _begin() async {
-    await PreSessionSheet.show(context);
-    if (mounted) await _loadDay();
+    final page = await DailySessionScreen.open(context);
+    if (!mounted) return;
+    page == null ? await _loadDay() : await _read(page);
   }
 
   Future<void> _startOnRestDay() async {

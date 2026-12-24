@@ -12,7 +12,6 @@ List<PageVerse> versesOfPage(int page) => [
 
 // U+06D2 is how the Warsh mushaf writes a final yeh.
 final RegExp _arabicLetter = RegExp('[\u0621-\u063A\u0641-\u064A\u0671\u06D2]');
-final RegExp _space = RegExp(r'\s+');
 
 PageVerse _pageVerse(String key) {
   final [surah, ayah] = key.split(':').map(int.parse).toList();
@@ -21,7 +20,8 @@ PageVerse _pageVerse(String key) {
     surah: surah,
     ayah: ayah,
     letters: _arabicLetter.allMatches(text).length,
-    words: text.trim().split(_space).length,
+    // What a person recites. The basmala before verse 1 is no part of it.
+    words: MushafText.wordsOf(surah, ayah).length,
   );
 }
 
@@ -66,10 +66,11 @@ class SessionBuilder {
       (await _prepare(plan, now)).$1;
 
   /// What the plan for the day after [now] will ask, from the progress that
-  /// is stored now. Saves nothing.
+  /// is stored now. [todaysPages] are the pages learned today. Saves nothing.
   Future<TomorrowPortion> tomorrow(
     MemoryProfile profile, {
     required DateTime now,
+    Set<int> todaysPages = const {},
   }) async {
     final day = DateTime(now.year, now.month, now.day + 1, 12);
     // Active days count from 0 for Monday.
@@ -91,6 +92,10 @@ class SessionBuilder {
     return TomorrowPortion(
       verseKeys: passage.verseKeys,
       hasReview: plan.hasSabqiContent || plan.hasManzilContent,
+      reviewsToday: [
+        ...plan.sabqiPages,
+        ...plan.manzilPages,
+      ].any(todaysPages.contains),
     );
   }
 

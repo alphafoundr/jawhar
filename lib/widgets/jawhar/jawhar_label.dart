@@ -33,3 +33,43 @@ class JawharLabel extends StatelessWidget {
     textAlign: textAlign,
   );
 }
+
+/// A small label over a part of the screen: capitals in Latin script, plain in
+/// Arabic. A screen reader gets the words as written.
+class JawharCaps extends StatelessWidget {
+  final String text;
+  final Color color;
+  final TextAlign? textAlign;
+
+  const JawharCaps(this.text, this.color, {super.key, this.textAlign});
+
+  @override
+  Widget build(BuildContext context) {
+    if (Localizations.localeOf(context).languageCode == 'ar') {
+      return JawharLabel(text, JawharText.uiMeta, color, textAlign: textAlign);
+    }
+    return Semantics(
+      label: text,
+      excludeSemantics: true,
+      child: JawharLabel(
+        text.toUpperCase(),
+        JawharText.uiLabelCaps,
+        color,
+        textAlign: textAlign,
+      ),
+    );
+  }
+}
+
+/// The thin line between two parts of a screen.
+class JawharRule extends StatelessWidget {
+  final JawharColors colors;
+
+  const JawharRule({super.key, required this.colors});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: JawharLayout.borderWidthHairline,
+    child: ColoredBox(color: colors.borderRule),
+  );
+}

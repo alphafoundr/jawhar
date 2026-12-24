@@ -60,6 +60,10 @@ class MushafText {
       return (basmala: null, text: text);
     }
     if (isWarsh) return (basmala: _warsh.verse(1, 0)?.text, text: text);
+    return _splitBasmala(text);
+  }
+
+  static ({String? basmala, String text}) _splitBasmala(String text) {
     final basmala = text.split(' ').take(4).join(' ');
     // Before surahs 95 and 97 the Uthmani text doubles the first letter, which
     // joins the last letter of the surah before.
@@ -169,6 +173,40 @@ class MushafText {
       for (final n in native)
         _warsh.verse(surah, n)!.text + (n == 0 ? '' : sign(n)),
     ].join(' ');
+  }
+
+  /// The words of a verse without the basmala that opens its surah. The Hafs
+  /// text has that basmala in front of verse 1, where it is not part of what a
+  /// person recites as the verse. In Al-Fatihah the basmala is verse 1.
+  static String ownWords(int surah, int ayah) {
+    final text = verse(surah, ayah);
+    if (isWarsh || ayah != 1 || surah == 1 || surah == 9) return text;
+    return _splitBasmala(text).text;
+  }
+
+  /// [ownWords] one by one. A pause mark stays with the word before it, so it
+  /// never counts as a word.
+  static List<String> wordsOf(int surah, int ayah) =>
+      unbroken(ownWords(surah, ayah).trim()).split(' ');
+
+  /// A verse followed by the number sign its mushaf prints. A Hafs verse that
+  /// is two verses in Warsh gets both signs, each after its own words.
+  static String signedVerse(int surah, int ayah) {
+    final (first, last) = numbers(surah, ayah);
+    if (!isWarsh) return '${ownWords(surah, ayah)} ${numberSign(ayah)}';
+    return [
+      for (var n = first; n <= last; n++)
+        _warsh.verse(surah, n)!.text + (n == 0 ? '' : ' ${numberSign(n)}'),
+    ].join(' ');
+  }
+
+  /// The printed sign around a verse number, in the font of [style].
+  static String numberSign(int number) {
+    final digits = String.fromCharCodes(
+      '$number'.codeUnits.map((unit) => unit - 0x30 + 0x0660),
+    );
+    // The Warsh font draws the ornament around the digits by itself.
+    return isWarsh ? digits : '\u06DD$digits';
   }
 
   /// A verse with [reach] verses before and after it. `isTarget` marks the
