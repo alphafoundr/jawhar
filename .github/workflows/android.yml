@@ -79,7 +79,7 @@ jobs:
           name: jawhar-apk-${{ github.run_number }}-${{ github.job }}
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
 
       # Tag pushes only: action-gh-release resolves the release from the tag in
       # GITHUB_REF and errors on a branch ref.
