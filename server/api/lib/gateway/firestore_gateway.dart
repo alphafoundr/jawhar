@@ -167,14 +167,13 @@ class FirestoreGateway {
   /// orphaned subcollection under an already-deleted parent: re-running
   /// resumes idempotently (deleting a missing doc is a success).
   ///
-  /// ⚠ Pagination: `google_cloud_firestore` 0.5.2's
-  /// `CollectionReference.listDocuments()` issues a SINGLE
-  /// `ListDocumentsRequest` and never follows `nextPageToken` — the
-  /// production backend caps one page at ~300 documents (the package's own
-  /// comment). Each collection is therefore looped DELETE-THEN-RELIST to
-  /// exhaustion: the flush before every relist makes the listing shrink
-  /// monotonically (deleted docs and emptied "missing" parents drop out of
-  /// the next page), so the loop converges on every tree size. A paranoid
+  /// Pagination: since `google_cloud_firestore` 0.6,
+  /// `CollectionReference.listDocuments()` follows every page itself (0.5.2
+  /// returned only the first ~300 documents). Each collection is still
+  /// looped DELETE-THEN-RELIST to exhaustion, which also catches documents
+  /// written while the delete runs: the flush before every relist makes the
+  /// listing shrink (deleted docs and emptied "missing" parents drop out),
+  /// so the loop normally ends on its second listing. A paranoid
   /// pass cap turns a non-converging walk into a thrown
   /// [DeleteTreeIncompleteException] (handler maps it to a retryable 502)
   /// instead of a silent partial delete behind a 200.
@@ -228,9 +227,8 @@ class FirestoreGateway {
   static const int _deleteBatchSize = 400;
 
   /// Delete-and-relist passes allowed per collection before [deleteTree]
-  /// gives up. Each pass clears one backend page (~300 docs), so this caps
-  /// a single collection at ~60k documents — orders of magnitude above
-  /// tester scale, while still bounding a pathological non-converging loop.
+  /// gives up. One pass clears everything listed at its start, so more than a
+  /// few passes means documents keep appearing. The cap bounds that loop.
   static const int _maxDeletePassesPerCollection = 200;
 }
 

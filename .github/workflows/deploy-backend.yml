@@ -5,7 +5,7 @@
 # GCP project quran-app-e5e86:
 #   pool/provider: projects/556087735735/locations/global/workloadIdentityPools/github-pool/providers/github-provider
 #                  (OIDC issuer https://token.actions.githubusercontent.com,
-#                   attribute condition restricts to repository khalidouhdane/jawhar)
+#                   attribute condition restricts to repository alphafoundr/jawhar)
 #   deployer SA:   jawhar-deployer@quran-app-e5e86.iam.gserviceaccount.com
 #
 # DELETING A FUNCTION? Non-interactive deploys ABORT when a deployed function
