@@ -80,7 +80,7 @@ Read live state before acting; the ledger `docs/ledger.md` records the latest ce
 - Windows: v1.9.0.3-windows is the latest GitHub release, with the installer and the Android APK.
   A tag on a `[skip ci]` commit starts no run. Start `windows.yml` from an `integrate/` branch with
   `release_tag=<tag>`: it publishes to that tag and refuses code that differs from it.
-- jawhar-api on Cloud Run runs commit 81f77bc (2026-06-12), the last server commit.
+- jawhar-api on Cloud Run runs commit 2b0385a (2026-12-24). Google accepts deploys from `alphafoundr/jawhar` only.
 - The Phase 8 runbook is still gated: neither gate is signed off; only step 6
   (Firebase Hosting disabled) is done.
 - **FROZEN until the runbook says otherwise:** `functions/**`,
