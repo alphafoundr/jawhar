@@ -3018,4 +3018,311 @@ class AppLocalizationsAr extends AppLocalizations {
   String juzReviewPages(String juz, String pages) {
     return 'الجزء $juz · الصفحات $pages';
   }
+
+  @override
+  String get appWordmark => 'جوهر';
+
+  @override
+  String get tabToday => 'اليوم';
+
+  @override
+  String get tabMushaf => 'المصحف';
+
+  @override
+  String get tabProgress => 'التقدّم';
+
+  @override
+  String get todayTitle => 'ورد اليوم';
+
+  @override
+  String todayDate(String weekday, String date) {
+    return '$weekday، $date';
+  }
+
+  @override
+  String todayJoin(String first, String second) {
+    return '$first، $second';
+  }
+
+  @override
+  String passageVerse(String surah, String verse) {
+    return '$surah، الآية $verse';
+  }
+
+  @override
+  String passageVerses(String surah, String first, String last) {
+    return '$surah، الآيات $first–$last';
+  }
+
+  @override
+  String passageAcross(
+    String surah,
+    String first,
+    String lastSurah,
+    String last,
+  ) {
+    return 'من $surah $first إلى $lastSurah $last';
+  }
+
+  @override
+  String todayAbout(String minutes) {
+    return 'حوالي $minutes';
+  }
+
+  @override
+  String todayLeft(String minutes) {
+    return 'بقي $minutes';
+  }
+
+  @override
+  String todayMinutesLong(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number دقيقة',
+      many: '$number دقيقة',
+      few: '$number دقائق',
+      two: 'دقيقتين',
+      one: 'دقيقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String todayMinutesShort(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number دقيقة',
+      many: '$number دقيقة',
+      few: '$number دقائق',
+      two: 'دقيقتين',
+      one: 'دقيقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stepUnderstand => 'الفهم';
+
+  @override
+  String get stepMemorise => 'الحفظ';
+
+  @override
+  String get stepRecite => 'التسميع';
+
+  @override
+  String get stepReview => 'المراجعة';
+
+  @override
+  String stepOf(String step, String total) {
+    return 'الخطوة $step من $total';
+  }
+
+  @override
+  String get stepDone => 'تمّ';
+
+  @override
+  String get stepDoneElsewhere => 'تمّ خارج التطبيق';
+
+  @override
+  String get stepSkipped => 'تم تخطّيها';
+
+  @override
+  String get stepEmpty => 'لا شيء اليوم';
+
+  @override
+  String understandVerse(String verse) {
+    return 'معنى الآية $verse';
+  }
+
+  @override
+  String understandVerses(String first, String last) {
+    return 'معاني الآيات $first–$last';
+  }
+
+  @override
+  String get understandToday => 'معاني آيات اليوم';
+
+  @override
+  String memoriseLines(int count, String number, String page) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number سطر جديد في الصفحة $page',
+      many: '$number سطرًا جديدًا في الصفحة $page',
+      few: '$number أسطر جديدة في الصفحة $page',
+      two: 'سطران جديدان في الصفحة $page',
+      one: 'سطر جديد في الصفحة $page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reciteHint => 'من الذاكرة ثم قيّم نفسك';
+
+  @override
+  String cardsCount(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number بطاقة',
+      many: '$number بطاقة',
+      few: '$number بطاقات',
+      two: 'بطاقتان',
+      one: 'بطاقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewOnlyNew(String word, String number) {
+    String _temp0 = intl.Intl.selectLogic(word, {
+      'n1': 'آيتك الجديدة فقط',
+      'n2': 'آيتاك الجديدتان فقط',
+      'n3': 'آياتك الثلاث الجديدة فقط',
+      'n4': 'آياتك الأربع الجديدة فقط',
+      'n5': 'آياتك الخمس الجديدة فقط',
+      'n6': 'آياتك الست الجديدة فقط',
+      'n7': 'آياتك السبع الجديدة فقط',
+      'n8': 'آياتك الثماني الجديدة فقط',
+      'n9': 'آياتك التسع الجديدة فقط',
+      'n10': 'آياتك العشر الجديدة فقط',
+      'other': 'آياتك الجديدة فقط، وعددها $number',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get kindNextVerse => 'الآية التالية';
+
+  @override
+  String get kindWhichSurah => 'أيّ سورة';
+
+  @override
+  String get kindSimilarVerses => 'المتشابهات';
+
+  @override
+  String get kindCompleteVerse => 'أكمل الآية';
+
+  @override
+  String get kindWholePage => 'صفحة كاملة';
+
+  @override
+  String get beginSession => 'ابدأ جلسة اليوم';
+
+  @override
+  String get continueSession => 'متابعة';
+
+  @override
+  String get todayDone => 'أتممت ورد اليوم';
+
+  @override
+  String newVersesCount(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number آية جديدة',
+      many: '$number آية جديدة',
+      few: '$number آيات جديدة',
+      two: 'آيتان جديدتان',
+      one: 'آية جديدة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewCardsCount(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number بطاقة مراجعة',
+      many: '$number بطاقة مراجعة',
+      few: '$number بطاقات مراجعة',
+      two: 'بطاقتا مراجعة',
+      one: 'بطاقة مراجعة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String andJoin(String first, String second) {
+    return '$first و$second';
+  }
+
+  @override
+  String get tomorrowTitle => 'غدًا';
+
+  @override
+  String tomorrowThenReview(String verses) {
+    return '$verses، ثم مراجعتك';
+  }
+
+  @override
+  String get tomorrowRest => 'يوم راحة';
+
+  @override
+  String get continueReading => 'تابِع القراءة';
+
+  @override
+  String get openMushaf => 'افتح المصحف';
+
+  @override
+  String pageNumber(String page) {
+    return 'صفحة $page';
+  }
+
+  @override
+  String get startHere => 'ابدأ من هنا';
+
+  @override
+  String get chooseWhatToMemorise => 'اختر ما تحفظه';
+
+  @override
+  String get setupBuildsPortion => 'إعداد قصير يبني وردك اليومي.';
+
+  @override
+  String get setUpPlan => 'أنشئ خطة';
+
+  @override
+  String get todayLoadFailed => 'تعذّر تحميل ورد اليوم.';
+
+  @override
+  String get ratingAgain => 'إعادة';
+
+  @override
+  String get ratingAgainMeaning => 'لم أتذكر';
+
+  @override
+  String get ratingHard => 'صعب';
+
+  @override
+  String get ratingHardMeaning => 'بتعثّر';
+
+  @override
+  String get ratingGood => 'جيد';
+
+  @override
+  String get ratingGoodMeaning => 'مع تردد';
+
+  @override
+  String get ratingEasy => 'سهل';
+
+  @override
+  String get ratingEasyMeaning => 'بلا خطأ';
+
+  @override
+  String get profileMore => 'المزيد';
+
+  @override
+  String get profileMoreUnderstand => 'التفسير والموضوعات وقصص الآيات';
+
+  @override
+  String get profileMorePractice => 'البطاقات والمتشابهات على مهلك';
+
+  @override
+  String get profileMoreStatistics => 'الإحصاءات';
+
+  @override
+  String get profileMoreStatisticsBody => 'جلساتك وأيامك النشطة وصفحاتك';
 }

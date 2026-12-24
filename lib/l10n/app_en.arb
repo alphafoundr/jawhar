@@ -1382,5 +1382,189 @@
       "juz": { "type": "String" },
       "pages": { "type": "String" }
     }
-  }
+  },
+  "appWordmark": "Jawhar",
+  "tabToday": "Today",
+  "tabMushaf": "Mushaf",
+  "tabProgress": "Progress",
+  "todayTitle": "Today’s portion",
+  "todayDate": "{weekday} · {date}",
+  "@todayDate": {
+    "placeholders": {
+      "weekday": { "type": "String" },
+      "date": { "type": "String" }
+    }
+  },
+  "todayJoin": "{first} · {second}",
+  "@todayJoin": {
+    "placeholders": {
+      "first": { "type": "String" },
+      "second": { "type": "String" }
+    }
+  },
+  "passageVerse": "{surah}, verse {verse}",
+  "@passageVerse": {
+    "placeholders": {
+      "surah": { "type": "String" },
+      "verse": { "type": "String" }
+    }
+  },
+  "passageVerses": "{surah}, verses {first} to {last}",
+  "@passageVerses": {
+    "placeholders": {
+      "surah": { "type": "String" },
+      "first": { "type": "String" },
+      "last": { "type": "String" }
+    }
+  },
+  "passageAcross": "{surah} {first} to {lastSurah} {last}",
+  "@passageAcross": {
+    "placeholders": {
+      "surah": { "type": "String" },
+      "first": { "type": "String" },
+      "lastSurah": { "type": "String" },
+      "last": { "type": "String" }
+    }
+  },
+  "todayAbout": "about {minutes}",
+  "@todayAbout": {
+    "placeholders": {
+      "minutes": { "type": "String" }
+    }
+  },
+  "todayLeft": "{minutes} left",
+  "@todayLeft": {
+    "placeholders": {
+      "minutes": { "type": "String" }
+    }
+  },
+  "todayMinutesLong": "{count, plural, =1{1 minute} other{{number} minutes}}",
+  "@todayMinutesLong": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "number": { "type": "String" }
+    }
+  },
+  "todayMinutesShort": "{number} min",
+  "@todayMinutesShort": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "number": { "type": "String" }
+    }
+  },
+  "stepUnderstand": "Understand",
+  "stepMemorise": "Memorise",
+  "stepRecite": "Recite",
+  "stepReview": "Review",
+  "stepOf": "Step {step} of {total}",
+  "@stepOf": {
+    "placeholders": {
+      "step": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "stepDone": "Done",
+  "stepDoneElsewhere": "Done outside the app",
+  "stepSkipped": "Skipped",
+  "stepEmpty": "Nothing today",
+  "understandVerse": "What verse {verse} says",
+  "@understandVerse": {
+    "placeholders": {
+      "verse": { "type": "String" }
+    }
+  },
+  "understandVerses": "What verses {first} to {last} say",
+  "@understandVerses": {
+    "placeholders": {
+      "first": { "type": "String" },
+      "last": { "type": "String" }
+    }
+  },
+  "understandToday": "What today’s verses say",
+  "memoriseLines": "{count, plural, =1{1 new line on page {page}} other{{number} new lines on page {page}}}",
+  "@memoriseLines": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "number": { "type": "String" },
+      "page": { "type": "String" }
+    }
+  },
+  "reciteHint": "From memory, then rate yourself",
+  "cardsCount": "{count, plural, =1{1 card} other{{number} cards}}",
+  "@cardsCount": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "number": { "type": "String" }
+    }
+  },
+  "reviewOnlyNew": "{word, select, n1{Only your new verse} n2{Only your two new verses} n3{Only your three new verses} n4{Only your four new verses} n5{Only your five new verses} n6{Only your six new verses} n7{Only your seven new verses} n8{Only your eight new verses} n9{Only your nine new verses} n10{Only your ten new verses} other{Only your {number} new verses}}",
+  "@reviewOnlyNew": {
+    "placeholders": {
+      "word": { "type": "String" },
+      "number": { "type": "String" }
+    }
+  },
+  "kindNextVerse": "Next verse",
+  "kindWhichSurah": "Which surah",
+  "kindSimilarVerses": "Similar verses",
+  "kindCompleteVerse": "Complete the verse",
+  "kindWholePage": "Whole page",
+  "beginSession": "Begin today’s session",
+  "continueSession": "Continue",
+  "todayDone": "Done for today",
+  "newVersesCount": "{count, plural, =1{1 new verse} other{{number} new verses}}",
+  "@newVersesCount": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "number": { "type": "String" }
+    }
+  },
+  "reviewCardsCount": "{count, plural, =1{1 review card} other{{number} review cards}}",
+  "@reviewCardsCount": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "number": { "type": "String" }
+    }
+  },
+  "andJoin": "{first} and {second}",
+  "@andJoin": {
+    "placeholders": {
+      "first": { "type": "String" },
+      "second": { "type": "String" }
+    }
+  },
+  "tomorrowTitle": "Tomorrow",
+  "tomorrowThenReview": "{verses}, then your review",
+  "@tomorrowThenReview": {
+    "placeholders": {
+      "verses": { "type": "String" }
+    }
+  },
+  "tomorrowRest": "A rest day",
+  "continueReading": "Continue reading",
+  "openMushaf": "Open the mushaf",
+  "pageNumber": "Page {page}",
+  "@pageNumber": {
+    "placeholders": {
+      "page": { "type": "String" }
+    }
+  },
+  "startHere": "Start here",
+  "chooseWhatToMemorise": "Choose what to memorise",
+  "setupBuildsPortion": "A short setup builds your daily portion.",
+  "setUpPlan": "Set up a plan",
+  "todayLoadFailed": "Today’s portion could not be loaded.",
+  "ratingAgain": "Again",
+  "ratingAgainMeaning": "Forgot",
+  "ratingHard": "Hard",
+  "ratingHardMeaning": "Shaky",
+  "ratingGood": "Good",
+  "ratingGoodMeaning": "Mostly",
+  "ratingEasy": "Easy",
+  "ratingEasyMeaning": "Clean",
+  "profileMore": "More",
+  "profileMoreUnderstand": "Tafsir, topics and the stories of the verses",
+  "profileMorePractice": "Flashcards and similar verses at your own pace",
+  "profileMoreStatistics": "Statistics",
+  "profileMoreStatisticsBody": "Your sessions, active days and pages"
 }

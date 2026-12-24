@@ -3,6 +3,7 @@ import 'package:jawhar/data/surah_metadata.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/services/mushaf_text.dart';
+import 'package:jawhar/utils/jawhar_number.dart';
 
 enum VerseRefFormat { full, standard, compact }
 
@@ -42,6 +43,48 @@ class VerseRefFormatter {
     }
     final translation = quran.getSurahNameEnglish(surahId);
     return '${info.nameSimple} ($translation)';
+  }
+
+  /// The name alone, as the 2.0 screens show it: "Al-Mulk", without its
+  /// translation.
+  static String shortSurahName(AppLocalizations l10n, int surahId) {
+    final info = allSurahs[surahId - 1];
+    return l10n.localeName.startsWith('ar') ? info.nameArabic : info.nameSimple;
+  }
+
+  /// Verses in a row as the 2.0 screens name them: "Al-Mulk, verses 1 to 5".
+  /// [verseKeys] are stored keys, in order. The numbers are the ones printed
+  /// in the reader's own mushaf.
+  static String passage(AppLocalizations l10n, List<String> verseKeys) {
+    final (surah, first) = parse(verseKeys.first);
+    final (lastSurah, last) = parse(verseKeys.last);
+    String number(int n) => jawharNumber(l10n, n);
+    if (surah != lastSurah) {
+      return l10n.passageAcross(
+        shortSurahName(l10n, surah),
+        number(MushafText.numberRange(surah, first, first).$1),
+        shortSurahName(l10n, lastSurah),
+        number(MushafText.numberRange(lastSurah, last, last).$2),
+      );
+    }
+    final (from, to) = MushafText.numberRange(surah, first, last);
+    final name = shortSurahName(l10n, surah);
+    return from == to
+        ? l10n.passageVerse(name, number(from))
+        : l10n.passageVerses(name, number(from), number(to));
+  }
+
+  /// The first and last number of verses in a row, or null when they run over
+  /// two surahs and numbers alone would mislead.
+  static (String, String)? passageNumbers(
+    AppLocalizations l10n,
+    List<String> verseKeys,
+  ) {
+    final (surah, first) = parse(verseKeys.first);
+    final (lastSurah, last) = parse(verseKeys.last);
+    if (surah != lastSurah) return null;
+    final (from, to) = MushafText.numberRange(surah, first, last);
+    return (jawharNumber(l10n, from), jawharNumber(l10n, to));
   }
 
   /// Format a verse reference from a verseKey like "12:14", or a range like

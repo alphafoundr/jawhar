@@ -24,7 +24,12 @@ import 'package:jawhar/services/hifz_database_service.dart';
 import 'package:jawhar/screens/api_debug_screen.dart';
 import 'package:jawhar/screens/splash_screen.dart';
 import 'package:jawhar/screens/reading_screen.dart';
+import 'package:jawhar/config/api_config.dart';
 import 'package:jawhar/screens/hifz/assessment_screen.dart';
+import 'package:jawhar/screens/hifz/progress_detail_screen.dart';
+import 'package:jawhar/screens/practice_screen.dart';
+import 'package:jawhar/screens/understand_screen.dart';
+import 'package:jawhar/widgets/jawhar/pushed_tab.dart';
 import 'package:jawhar/widgets/sheets/nav_menu_sheet.dart';
 import 'package:jawhar/widgets/sheets/notification_settings_sheet.dart';
 import 'package:jawhar/screens/hifz/accountability_screen.dart';
@@ -315,6 +320,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
             subtitle: AppLocalizations.of(context)!.profileAccountabilityDesc,
           ),
         ),
+        // The three tabs of the new design hold none of these.
+        if (kNewDesign) ...[
+          const SizedBox(height: 32),
+          _buildSectionLabel(theme, l.profileMore),
+          const SizedBox(height: 8),
+          for (final (icon, title, body, screen) in [
+            (
+              LucideIcons.lightbulb,
+              l.navUnderstand,
+              l.profileMoreUnderstand,
+              const UnderstandScreen(),
+            ),
+            (
+              LucideIcons.puzzle,
+              l.navPractice,
+              l.profileMorePractice,
+              const PracticeScreen(),
+            ),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: GestureDetector(
+                onTap: () => PushedTab.open(context, screen),
+                child: _buildSettingsTile(
+                  theme,
+                  icon: icon,
+                  title: title,
+                  subtitle: body,
+                ),
+              ),
+            ),
+          GestureDetector(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const ProgressDetailScreen(),
+              ),
+            ),
+            child: _buildSettingsTile(
+              theme,
+              icon: LucideIcons.barChart3,
+              title: l.profileMoreStatistics,
+              subtitle: l.profileMoreStatisticsBody,
+            ),
+          ),
+        ],
       ],
     );
   }

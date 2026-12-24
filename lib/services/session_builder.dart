@@ -1,4 +1,5 @@
 import 'package:hifz_core/hifz_core.dart';
+import 'package:jawhar/models/today_path.dart';
 import 'package:jawhar/services/card_generation_service.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
 import 'package:jawhar/services/mushaf_text.dart';
@@ -51,7 +52,52 @@ class SessionBuilder {
 
   SessionBuilder(this._db);
 
+  /// Starts today's session. New flashcards are saved here.
   Future<DailySession> build(DailyPlan plan, {required DateTime now}) async {
+    final (session, newCards) = await _prepare(plan, now);
+    for (final card in newCards) {
+      await _db.saveFlashcard(card);
+    }
+    return session;
+  }
+
+  /// The session that [build] would start now. Saves nothing.
+  Future<DailySession> preview(DailyPlan plan, {required DateTime now}) async =>
+      (await _prepare(plan, now)).$1;
+
+  /// What the plan for the day after [now] will ask, from the progress that
+  /// is stored now. Saves nothing.
+  Future<TomorrowPortion> tomorrow(
+    MemoryProfile profile, {
+    required DateTime now,
+  }) async {
+    final day = DateTime(now.year, now.month, now.day + 1, 12);
+    // Active days count from 0 for Monday.
+    if (!profile.activeDays.contains(day.weekday - 1)) {
+      return const TomorrowPortion(isRestDay: true);
+    }
+    final progress = await _db.getAllPageProgress(profile.id);
+    final plan = PlanGenerator.generate(
+      profile: profile,
+      progress: progress,
+      rotationJuz: await _db.getRotationJuz(profile.id),
+      now: day,
+    );
+    final passage = PassagePlanner.passageFor(
+      plan: plan,
+      pageVerses: versesOfPage(plan.sabaqPage),
+      progress: progress[plan.sabaqPage],
+    );
+    return TomorrowPortion(
+      verseKeys: passage.verseKeys,
+      hasReview: plan.hasSabqiContent || plan.hasManzilContent,
+    );
+  }
+
+  Future<(DailySession, List<Flashcard>)> _prepare(
+    DailyPlan plan,
+    DateTime now,
+  ) async {
     final progress = await _db.getAllPageProgress(plan.profileId);
     final passage = PassagePlanner.passageFor(
       plan: plan,
@@ -74,13 +120,15 @@ class SessionBuilder {
           if (!sabqi.contains(page)) reviewPage(SessionPhase.manzil, page),
     ];
 
+    final stored = [
+      for (final card in await _db.getAllFlashcards(plan.profileId))
+        if (CardGenerationService.isAnswerable(card)) _underShownKey(card),
+    ];
     final cards = <StoredCard>[];
+    final newCards = <Flashcard>[];
     for (final planned in ReviewPlanner.chooseCards(
       pages: pages,
-      cards: [
-        for (final card in await _db.getAllFlashcards(plan.profileId))
-          if (CardGenerationService.isAnswerable(card)) _underShownKey(card),
-      ],
+      cards: stored,
       reviewMinutes: plan.sabqiTargetMinutes + plan.manzilTargetMinutes,
       now: now,
     )) {
@@ -94,7 +142,7 @@ class SessionBuilder {
             surah: request.verse.surah,
             verse: request.verse.ayah,
           );
-          await _db.saveFlashcard(card);
+          newCards.add(card);
           cards.add(StoredCard(card, phase: request.phase, page: request.page));
       }
     }
@@ -115,13 +163,61 @@ class SessionBuilder {
       },
     );
 
-    return SessionEngine.start(
+    // Without older verses the review asks about today's new ones.
+    if (pages.isEmpty &&
+        !plan.isSabaqDone &&
+        !plan.sabqiDoneOffline &&
+        !plan.manzilDoneOffline) {
+      for (final verse in versesOfPage(
+        plan.sabaqPage,
+      ).sublist(passage.first - 1, passage.last)) {
+        final own = stored.where((card) => card.verseKey == verse.key);
+        final card = own.firstOrNull ?? _firstCard(plan.profileId, verse);
+        if (own.isEmpty) newCards.add(card);
+        cards.add(
+          StoredCard(card, phase: SessionPhase.sabaq, page: plan.sabaqPage),
+        );
+      }
+    }
+
+    final session = SessionEngine.start(
       id: IdGenerator.uuidV4(),
       plan: plan,
       planRevision: await _db.getSessionCountForDate(plan.profileId, now),
       passage: passage,
-      review: ReviewPlanner.queue(pages: pages, cards: cards, similar: similar),
+      review: pages.isEmpty
+          ? [
+              for (final planned in cards)
+                CardReview(
+                  phase: planned.phase,
+                  page: planned.page,
+                  cardId: planned.card.id,
+                  type: planned.card.type,
+                ),
+              ...similar,
+            ]
+          : ReviewPlanner.queue(pages: pages, cards: cards, similar: similar),
       now: now,
+    );
+    return (session, newCards);
+  }
+
+  /// The first card about a verse learned today. A short verse has no ending
+  /// to complete, so it is asked from its neighbour.
+  static Flashcard _firstCard(String profileId, PageVerse verse) {
+    bool has(int step) =>
+        MushafText.neighbour(verse.surah, verse.ayah, step) != null;
+    return CardGenerationService.buildCard(
+      verse.words >= 5
+          ? FlashcardType.verseCompletion
+          : has(1)
+          ? FlashcardType.nextVerse
+          : has(-1)
+          ? FlashcardType.previousVerse
+          : FlashcardType.surahDetective,
+      profileId: profileId,
+      surah: verse.surah,
+      verse: verse.ayah,
     );
   }
 }

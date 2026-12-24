@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:hifz_core/hifz_core.dart';
+import 'package:jawhar/models/today_path.dart';
 import 'package:jawhar/models/werd_models.dart';
 import 'package:jawhar/services/card_generation_service.dart';
 import 'package:jawhar/services/daily_session_store.dart';
@@ -20,8 +21,12 @@ class TodayInputs {
   final WerdConfig? werd;
   final int? lastReadPage;
 
+  /// The person behind [profileId]. Needed only to say what comes tomorrow.
+  final MemoryProfile? profile;
+
   const TodayInputs({
     this.profileId,
+    this.profile,
     this.plan,
     this.isRestDay = false,
     this.werd,
@@ -56,6 +61,11 @@ class _Held {
   Map<String, VerseMeaning> meanings = const {};
   Map<String, VerseAudio> audio = const {};
   FinishedToday finished = (records: const [], sessions: const []);
+
+  /// The session that would start now, while none has started today.
+  DailySession? preview;
+  TodayPath? path;
+  TomorrowPortion? tomorrow;
 }
 
 /// Drives Today and the four-step session.
@@ -127,6 +137,14 @@ class DailySessionProvider extends ChangeNotifier {
   /// Null until the first [load], and again after [clear].
   Today? get today => _held.today;
 
+  /// Today's four steps with their verses, cards and minutes. Null without a
+  /// plan for today and on a rest day.
+  TodayPath? get path => _held.path;
+
+  /// What comes tomorrow. Set once today is finished, unless the AI writes
+  /// this person's plans, because nobody knows its next plan yet.
+  TomorrowPortion? get tomorrow => _held.tomorrow;
+
   /// The session in progress, or null.
   DailySession? get session => _held.session;
 
@@ -190,6 +208,7 @@ class DailySessionProvider extends ChangeNotifier {
       _startContentLoad(active);
     }
     await _loadFinished(on);
+    await _loadAhead(on);
     await _refresh(on);
   });
 
@@ -198,6 +217,28 @@ class DailySessionProvider extends ChangeNotifier {
     on.finished = profileId == null
         ? (records: const [], sessions: const [])
         : await on.store.finishedOn(profileId, _clock());
+  }
+
+  /// Looks at what is not started yet: today's session, or tomorrow's.
+  Future<void> _loadAhead(_Held on) async {
+    on.preview = null;
+    on.tomorrow = null;
+    if (on.session != null) return;
+    final plan = on.inputs.plan;
+    final profile = on.inputs.profile;
+    final isFinished =
+        on.finished.records.isNotEmpty || (plan?.isCompleted ?? false);
+    if (!isFinished) {
+      if (plan == null || _needsNewPlan(on)) return;
+      on.preview = await on.builder.preview(plan, now: _clock());
+    } else if (profile != null && !(plan?.isAiGenerated ?? false)) {
+      try {
+        on.tomorrow = await on.builder.tomorrow(profile, now: _clock());
+      } catch (e) {
+        // The finished day matters more than the line about the next one.
+        AppLogger.warn('Session', 'Tomorrow is unknown: $e');
+      }
+    }
   }
 
   Future<void> _refresh(_Held on) async {
@@ -232,8 +273,23 @@ class DailySessionProvider extends ChangeNotifier {
             ),
       lastReadPage: on.inputs.lastReadPage,
     );
+    on.path = _pathOf(on);
     _syncClockTimer();
     notifyListeners();
+  }
+
+  TodayPath? _pathOf(_Held on) {
+    final session = on.session;
+    if (session != null) return TodayPath.ahead(session, isStarted: true);
+    if (on.finished.records.isNotEmpty) {
+      return TodayPath.finished(on.finished);
+    }
+    final preview = on.preview;
+    if (preview != null) return TodayPath.ahead(preview, isStarted: false);
+    final plan = on.inputs.plan;
+    return plan != null && plan.isCompleted && !_needsNewPlan(on)
+        ? TodayPath.completed
+        : null;
   }
 
   // ── Session ──
@@ -364,6 +420,7 @@ class DailySessionProvider extends ChangeNotifier {
       await _end(on, next);
       on.session = null;
       await _loadFinished(on);
+      await _loadAhead(on);
     } else {
       on.session = next;
     }
@@ -387,6 +444,7 @@ class DailySessionProvider extends ChangeNotifier {
     if (plan?.id == session.plan.id) {
       on.inputs = TodayInputs(
         profileId: on.inputs.profileId,
+        profile: on.inputs.profile,
         plan: plan!.copyWith(isCompleted: true),
         isRestDay: on.inputs.isRestDay,
         werd: on.inputs.werd,

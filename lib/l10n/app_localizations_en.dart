@@ -2901,4 +2901,290 @@ class AppLocalizationsEn extends AppLocalizations {
   String juzReviewPages(String juz, String pages) {
     return 'Juz $juz · pages $pages';
   }
+
+  @override
+  String get appWordmark => 'Jawhar';
+
+  @override
+  String get tabToday => 'Today';
+
+  @override
+  String get tabMushaf => 'Mushaf';
+
+  @override
+  String get tabProgress => 'Progress';
+
+  @override
+  String get todayTitle => 'Today’s portion';
+
+  @override
+  String todayDate(String weekday, String date) {
+    return '$weekday · $date';
+  }
+
+  @override
+  String todayJoin(String first, String second) {
+    return '$first · $second';
+  }
+
+  @override
+  String passageVerse(String surah, String verse) {
+    return '$surah, verse $verse';
+  }
+
+  @override
+  String passageVerses(String surah, String first, String last) {
+    return '$surah, verses $first to $last';
+  }
+
+  @override
+  String passageAcross(
+    String surah,
+    String first,
+    String lastSurah,
+    String last,
+  ) {
+    return '$surah $first to $lastSurah $last';
+  }
+
+  @override
+  String todayAbout(String minutes) {
+    return 'about $minutes';
+  }
+
+  @override
+  String todayLeft(String minutes) {
+    return '$minutes left';
+  }
+
+  @override
+  String todayMinutesLong(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String todayMinutesShort(int count, String number) {
+    return '$number min';
+  }
+
+  @override
+  String get stepUnderstand => 'Understand';
+
+  @override
+  String get stepMemorise => 'Memorise';
+
+  @override
+  String get stepRecite => 'Recite';
+
+  @override
+  String get stepReview => 'Review';
+
+  @override
+  String stepOf(String step, String total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get stepDone => 'Done';
+
+  @override
+  String get stepDoneElsewhere => 'Done outside the app';
+
+  @override
+  String get stepSkipped => 'Skipped';
+
+  @override
+  String get stepEmpty => 'Nothing today';
+
+  @override
+  String understandVerse(String verse) {
+    return 'What verse $verse says';
+  }
+
+  @override
+  String understandVerses(String first, String last) {
+    return 'What verses $first to $last say';
+  }
+
+  @override
+  String get understandToday => 'What today’s verses say';
+
+  @override
+  String memoriseLines(int count, String number, String page) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number new lines on page $page',
+      one: '1 new line on page $page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reciteHint => 'From memory, then rate yourself';
+
+  @override
+  String cardsCount(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number cards',
+      one: '1 card',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewOnlyNew(String word, String number) {
+    String _temp0 = intl.Intl.selectLogic(word, {
+      'n1': 'Only your new verse',
+      'n2': 'Only your two new verses',
+      'n3': 'Only your three new verses',
+      'n4': 'Only your four new verses',
+      'n5': 'Only your five new verses',
+      'n6': 'Only your six new verses',
+      'n7': 'Only your seven new verses',
+      'n8': 'Only your eight new verses',
+      'n9': 'Only your nine new verses',
+      'n10': 'Only your ten new verses',
+      'other': 'Only your $number new verses',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get kindNextVerse => 'Next verse';
+
+  @override
+  String get kindWhichSurah => 'Which surah';
+
+  @override
+  String get kindSimilarVerses => 'Similar verses';
+
+  @override
+  String get kindCompleteVerse => 'Complete the verse';
+
+  @override
+  String get kindWholePage => 'Whole page';
+
+  @override
+  String get beginSession => 'Begin today’s session';
+
+  @override
+  String get continueSession => 'Continue';
+
+  @override
+  String get todayDone => 'Done for today';
+
+  @override
+  String newVersesCount(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number new verses',
+      one: '1 new verse',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewCardsCount(int count, String number) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$number review cards',
+      one: '1 review card',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String andJoin(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String get tomorrowTitle => 'Tomorrow';
+
+  @override
+  String tomorrowThenReview(String verses) {
+    return '$verses, then your review';
+  }
+
+  @override
+  String get tomorrowRest => 'A rest day';
+
+  @override
+  String get continueReading => 'Continue reading';
+
+  @override
+  String get openMushaf => 'Open the mushaf';
+
+  @override
+  String pageNumber(String page) {
+    return 'Page $page';
+  }
+
+  @override
+  String get startHere => 'Start here';
+
+  @override
+  String get chooseWhatToMemorise => 'Choose what to memorise';
+
+  @override
+  String get setupBuildsPortion => 'A short setup builds your daily portion.';
+
+  @override
+  String get setUpPlan => 'Set up a plan';
+
+  @override
+  String get todayLoadFailed => 'Today’s portion could not be loaded.';
+
+  @override
+  String get ratingAgain => 'Again';
+
+  @override
+  String get ratingAgainMeaning => 'Forgot';
+
+  @override
+  String get ratingHard => 'Hard';
+
+  @override
+  String get ratingHardMeaning => 'Shaky';
+
+  @override
+  String get ratingGood => 'Good';
+
+  @override
+  String get ratingGoodMeaning => 'Mostly';
+
+  @override
+  String get ratingEasy => 'Easy';
+
+  @override
+  String get ratingEasyMeaning => 'Clean';
+
+  @override
+  String get profileMore => 'More';
+
+  @override
+  String get profileMoreUnderstand =>
+      'Tafsir, topics and the stories of the verses';
+
+  @override
+  String get profileMorePractice =>
+      'Flashcards and similar verses at your own pace';
+
+  @override
+  String get profileMoreStatistics => 'Statistics';
+
+  @override
+  String get profileMoreStatisticsBody =>
+      'Your sessions, active days and pages';
 }

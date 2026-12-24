@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:jawhar/config/api_config.dart';
 import 'package:jawhar/providers/audio_provider.dart';
 import 'package:jawhar/providers/navigation_provider.dart';
 import 'package:jawhar/models/quran_models.dart';
@@ -355,7 +356,8 @@ Future<void> _bootstrap() async {
   );
 
   // Default tab: Dashboard (0) if user has reading history, else Read (2)
-  final defaultTab = storageService.hasReadingHistory ? 0 : 2;
+  // The new design opens on Today, and its tab 2 is Progress.
+  final defaultTab = kNewDesign || storageService.hasReadingHistory ? 0 : 2;
 
   // Initialize AI services
   final aiPlanService = AIPlanService();
@@ -447,6 +449,8 @@ Future<void> _bootstrap() async {
                   aiPlanService: aiPlanService,
                   outbox: outboxService,
                   writePathStore: writePathStore,
+                  // Today must not wait for a slow network.
+                  aiWait: kNewDesign ? const Duration(seconds: 4) : null,
                 ),
               ),
               ChangeNotifierProvider(
