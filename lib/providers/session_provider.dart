@@ -49,6 +49,9 @@ class SessionProvider extends ChangeNotifier {
   SelfAssessment? _sabqiAssessment;
   SelfAssessment? _manzilAssessment;
 
+  /// The session only reviews the plan's manzil pages. See [startSession].
+  bool _reviewOnly = false;
+
   // Phase completion
   bool _sabaqDone = false;
   bool _sabqiDone = false;
@@ -217,8 +220,13 @@ class SessionProvider extends ChangeNotifier {
   // ── Session lifecycle ──
 
   /// Start a session with the given plan.
-  void startSession(DailyPlan plan) {
+  ///
+  /// With [reviewOnly] the session covers the plan's manzil pages and nothing
+  /// else. It records no sabaq and no sabqi, so it never touches the page the
+  /// person is learning.
+  void startSession(DailyPlan plan, {bool reviewOnly = false}) {
     _plan = plan;
+    _reviewOnly = reviewOnly;
     _isActive = true;
     _isPaused = false;
     _setElapsedSeconds(0);
@@ -231,8 +239,8 @@ class SessionProvider extends ChangeNotifier {
     // Derived: a phase counts as already done when the user marked it
     // offline OR it was generated empty (the retired generation-time
     // auto-skip flags are replaced by these emptiness checks).
-    _sabaqDone = plan.isSabaqDone;
-    _sabqiDone = plan.isSabqiDone;
+    _sabaqDone = reviewOnly || plan.isSabaqDone;
+    _sabqiDone = reviewOnly || plan.isSabqiDone;
     _manzilDone = plan.isManzilDone;
     _showingAssessment = false;
     _showingCoverageDialog = false;
@@ -485,8 +493,9 @@ class SessionProvider extends ChangeNotifier {
   Future<SessionRecord> completeSession() async {
     final db = _db.pinned();
     final plan = _plan;
-    final sabaqDone = _sabaqDone;
-    final sabqiDone = _sabqiDone;
+    final reviewOnly = _reviewOnly;
+    final sabaqDone = _sabaqDone && !reviewOnly;
+    final sabqiDone = _sabqiDone && !reviewOnly;
     final manzilDone = _manzilDone;
     final manzilAssessment = _manzilAssessment;
     final lastVerseLearned = _lastVerseLearned;
@@ -499,21 +508,21 @@ class SessionProvider extends ChangeNotifier {
     // Determine actual sabaq pages: use reported coverage, or fall back to planned page
     final coveredPages = _actualPagesCovered.isNotEmpty
         ? _actualPagesCovered
-        : (plan != null ? [plan.sabaqPage] : <int>[]);
+        : (plan != null && !reviewOnly ? [plan.sabaqPage] : <int>[]);
 
     final record = SessionRecord(
       id: IdGenerator.uuidV4(),
       profileId: plan?.profileId ?? '',
       date: DateTime.now().toUtc(),
       durationMinutes: (_elapsedSeconds / 60).ceil(),
-      sabaqCompleted: _sabaqDone,
-      sabqiCompleted: _sabqiDone,
+      sabaqCompleted: sabaqDone,
+      sabqiCompleted: sabqiDone,
       manzilCompleted: _manzilDone,
       sabaqAssessment: _sabaqAssessment,
       sabqiAssessment: _sabqiAssessment,
       manzilAssessment: _manzilAssessment,
-      sabaqPage: plan?.sabaqPage,
-      sabqiPages: plan?.sabqiPages ?? [],
+      sabaqPage: reviewOnly ? null : plan?.sabaqPage,
+      sabqiPages: reviewOnly ? [] : plan?.sabqiPages ?? [],
       manzilPages: plan?.manzilPages ?? [],
       repCount: _totalSessionReps,
     );
@@ -695,12 +704,12 @@ class SessionProvider extends ChangeNotifier {
       sabaq: SabaqOutcome(
         completed: record.sabaqCompleted,
         assessment: record.sabaqAssessment,
-        page: plan.sabaqPage,
+        page: record.sabaqPage,
       ),
       sabqi: PhaseOutcome(
         completed: record.sabqiCompleted,
         assessment: record.sabqiAssessment,
-        pages: plan.sabqiPages,
+        pages: record.sabqiPages,
       ),
       manzil: PhaseOutcome(
         completed: record.manzilCompleted,

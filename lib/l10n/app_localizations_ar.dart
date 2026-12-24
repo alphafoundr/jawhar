@@ -2597,10 +2597,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get planPhaseManzil => 'منزل';
 
   @override
-  String get tafsirReadMore => 'قراءة المزيد';
+  String get tafsirReadMore => 'اقرأ المزيد';
 
   @override
-  String get tafsirShowLess => 'عرض أقل';
+  String get tafsirShowLess => 'إظهار أقل';
 
   @override
   String get tafsirSourceDetailed => 'تفسير ابن كثير';
@@ -2874,9 +2874,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get verseCopiedForSharing => 'تم نسخ الآية للمشاركة';
 
   @override
-  String get retry => 'إعادة المحاولة';
-
-  @override
   String get appleSignInNotFinished =>
       'لم تُكمل Apple تسجيل الدخول. حاول مرة أخرى، أو استخدم Google، أو تابع دون حساب.';
 
@@ -2892,15 +2889,16 @@ class AppLocalizationsAr extends AppLocalizations {
       'حُذفت بياناتك السحابية، لكن تسجيل الدخول لم يُحذف. سجّل الدخول واحذف الحساب مرة أخرى لإتمام الحذف.';
 
   @override
-  String get accountDeviceNotErased =>
-      'تعذر مسح البيانات على هذا الجهاز.';
+  String get accountDeviceNotErased => 'تعذر مسح البيانات على هذا الجهاز.';
 
   @override
   String get starterProfileName => 'صديقي';
 
   @override
-  String get profileDeviceOnly =>
-      'هذا الملف الشخصي محفوظ على هذا الجهاز فقط';
+  String get profileDeviceOnly => 'هذا الملف الشخصي محفوظ على هذا الجهاز فقط';
+
+  @override
+  String get retry => 'إعادة المحاولة';
 
   @override
   String countReps(int count) {
@@ -2949,5 +2947,75 @@ class AppLocalizationsAr extends AppLocalizations {
       one: 'ملاحظة واحدة',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get juzGridTitle => 'التقدّم';
+
+  @override
+  String get juzGridDueNow => 'المستحق الآن';
+
+  @override
+  String get juzGridNothingDue => 'لا شيء مستحق اليوم.';
+
+  @override
+  String get juzGridEmpty =>
+      'لا توجد صفحة محفوظة بعد. يدخل الجزء في مراجعاتك بعد أن تراجع صفحة منه لأول مرة.';
+
+  @override
+  String get juzGridReview => 'راجِع';
+
+  @override
+  String juzGridReviewJuz(String juz) {
+    return 'راجِع الجزء $juz';
+  }
+
+  @override
+  String juzGridJuz(String juz) {
+    return 'الجزء $juz';
+  }
+
+  @override
+  String get juzGridSolid => 'راسخ';
+
+  @override
+  String get juzGridLearning => 'يُحفظ';
+
+  @override
+  String get juzGridDue => 'مستحق';
+
+  @override
+  String get juzGridSlipping => 'يتفلّت';
+
+  @override
+  String get juzGridNotStarted => 'لم يبدأ';
+
+  @override
+  String juzGridStateCount(String state, String count) {
+    return '$state $count';
+  }
+
+  @override
+  String get juzGridDashedNote => 'الإطار المتقطع: لم يبدأ';
+
+  @override
+  String juzGridJuzState(String juz, String state) {
+    return '$juz، $state';
+  }
+
+  @override
+  String juzGridPages(String memorised, String total) {
+    return 'المحفوظ $memorised من $total صفحة';
+  }
+
+  @override
+  String get juzGridShare => 'شارك التقدّم';
+
+  @override
+  String get juzGridLoadFailed => 'تعذّر تحميل تقدّمك.';
+
+  @override
+  String juzReviewPages(String juz, String pages) {
+    return 'الجزء $juz · الصفحات $pages';
   }
 }

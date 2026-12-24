@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:jawhar/config/api_config.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/providers/analytics_provider.dart';
 import 'package:jawhar/providers/flashcard_provider.dart';
@@ -16,6 +17,7 @@ import 'package:jawhar/widgets/dashboard/profile_dashboard.dart';
 import 'package:jawhar/widgets/dashboard/ayah_of_the_day_card.dart';
 import 'package:jawhar/screens/hifz/assessment_screen.dart';
 import 'package:jawhar/widgets/hifz/pre_session_sheet.dart';
+import 'package:jawhar/screens/hifz/juz_progress_screen.dart';
 import 'package:jawhar/screens/hifz/progress_detail_screen.dart';
 import 'package:jawhar/widgets/sheets/profile_switcher_sheet.dart';
 import 'package:jawhar/services/mushaf_text.dart';
@@ -136,7 +138,11 @@ class _HomeScreenState extends State<HomeScreen> {
   void _navigateToProgressDetail() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const ProgressDetailScreen()),
+      MaterialPageRoute(
+        builder: (_) => kNewDesign
+            ? const JuzProgressScreen()
+            : const ProgressDetailScreen(),
+      ),
     );
   }
 

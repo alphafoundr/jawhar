@@ -2762,9 +2762,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verseCopiedForSharing => 'Verse copied for sharing';
 
   @override
-  String get retry => 'Retry';
-
-  @override
   String get appleSignInNotFinished =>
       'Apple did not finish the sign-in. Try again, use Google, or continue without an account.';
 
@@ -2788,6 +2785,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileDeviceOnly => 'This profile is saved on this device only';
+
+  @override
+  String get retry => 'Retry';
 
   @override
   String countReps(int count) {
@@ -2830,5 +2830,75 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 note',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get juzGridTitle => 'Progress';
+
+  @override
+  String get juzGridDueNow => 'Due now';
+
+  @override
+  String get juzGridNothingDue => 'Nothing is due today.';
+
+  @override
+  String get juzGridEmpty =>
+      'No page is memorised yet. A juz joins your reviews after you revise a page of it for the first time.';
+
+  @override
+  String get juzGridReview => 'Review';
+
+  @override
+  String juzGridReviewJuz(String juz) {
+    return 'Review Juz $juz';
+  }
+
+  @override
+  String juzGridJuz(String juz) {
+    return 'Juz $juz';
+  }
+
+  @override
+  String get juzGridSolid => 'Solid';
+
+  @override
+  String get juzGridLearning => 'Learning';
+
+  @override
+  String get juzGridDue => 'Due';
+
+  @override
+  String get juzGridSlipping => 'Slipping';
+
+  @override
+  String get juzGridNotStarted => 'Not started';
+
+  @override
+  String juzGridStateCount(String state, String count) {
+    return '$state $count';
+  }
+
+  @override
+  String get juzGridDashedNote => 'Dashed outline: not started';
+
+  @override
+  String juzGridJuzState(String juz, String state) {
+    return '$juz, $state';
+  }
+
+  @override
+  String juzGridPages(String memorised, String total) {
+    return '$memorised of $total pages memorised';
+  }
+
+  @override
+  String get juzGridShare => 'Share progress';
+
+  @override
+  String get juzGridLoadFailed => 'Your progress could not be loaded.';
+
+  @override
+  String juzReviewPages(String juz, String pages) {
+    return 'Juz $juz · pages $pages';
   }
 }

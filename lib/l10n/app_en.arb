@@ -1329,5 +1329,58 @@
     "placeholders": {
       "count": { "type": "int" }
     }
+  },
+  "juzGridTitle": "Progress",
+  "juzGridDueNow": "Due now",
+  "juzGridNothingDue": "Nothing is due today.",
+  "juzGridEmpty": "No page is memorised yet. A juz joins your reviews after you revise a page of it for the first time.",
+  "juzGridReview": "Review",
+  "juzGridReviewJuz": "Review Juz {juz}",
+  "@juzGridReviewJuz": {
+    "placeholders": {
+      "juz": { "type": "String" }
+    }
+  },
+  "juzGridJuz": "Juz {juz}",
+  "@juzGridJuz": {
+    "placeholders": {
+      "juz": { "type": "String" }
+    }
+  },
+  "juzGridSolid": "Solid",
+  "juzGridLearning": "Learning",
+  "juzGridDue": "Due",
+  "juzGridSlipping": "Slipping",
+  "juzGridNotStarted": "Not started",
+  "juzGridStateCount": "{state} {count}",
+  "@juzGridStateCount": {
+    "placeholders": {
+      "state": { "type": "String" },
+      "count": { "type": "String" }
+    }
+  },
+  "juzGridDashedNote": "Dashed outline: not started",
+  "juzGridJuzState": "{juz}, {state}",
+  "@juzGridJuzState": {
+    "placeholders": {
+      "juz": { "type": "String" },
+      "state": { "type": "String" }
+    }
+  },
+  "juzGridPages": "{memorised} of {total} pages memorised",
+  "@juzGridPages": {
+    "placeholders": {
+      "memorised": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "juzGridShare": "Share progress",
+  "juzGridLoadFailed": "Your progress could not be loaded.",
+  "juzReviewPages": "Juz {juz} · pages {pages}",
+  "@juzReviewPages": {
+    "placeholders": {
+      "juz": { "type": "String" },
+      "pages": { "type": "String" }
+    }
   }
 }
