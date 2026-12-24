@@ -11,13 +11,13 @@ environment:
 resolution: workspace
 
 dependencies:
-  firebase_admin_sdk: ^0.5.3
+  firebase_admin_sdk: ^0.6.0
   # Direct dep because FirestoreGateway uses its Settings/Transaction types
   # (firebase_admin_sdk exposes them from this package).
-  google_cloud_firestore: ^0.5.2
+  google_cloud_firestore: ^0.6.0
   # VertexClient: ADC bearer tokens (metadata server on Cloud Run, gcloud ADC
   # locally) for the aiplatform.googleapis.com REST endpoint.
-  googleapis_auth: ^2.0.0
+  googleapis_auth: ^2.3.3
   # Shared domain core (pub-workspace member): GET /v1/me/plan runs the EXACT
   # deterministic PlanGenerator the client runs offline (roadmap §3/§7.4).
   hifz_core: ^1.0.0
