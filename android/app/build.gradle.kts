@@ -13,7 +13,8 @@ plugins {
 
 android {
     namespace = "com.alphafoundr.jawhar"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 needs 37. Flutter 3.50 still defaults to 36.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     val keystorePropertiesFile = rootProject.file("key.properties")
@@ -35,10 +36,6 @@ android {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     defaultConfig {
@@ -80,6 +77,12 @@ android {
                 )
             }
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 

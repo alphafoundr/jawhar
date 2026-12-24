@@ -66,7 +66,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The Boat snapshot ci-jawhar holds Flutter 3.44.6, JDK 21 (Firestore
+      # The Boat snapshot ci-jawhar holds Flutter 3.50.4, JDK 21 (Firestore
       # emulator) and functions/node_modules with the pinned firebase-tools.
       # Restore runs the root `flutter pub get`, which resolves every
       # workspace member (hifz_core, server/api). The server contract tests

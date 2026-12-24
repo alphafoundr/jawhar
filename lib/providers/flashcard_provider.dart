@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hifz_core/hifz_core.dart'
     show ClientComputedSrs, FactBounds, ReviewFact, hifzCoreVersion;
 import 'package:jawhar/models/flashcard_models.dart';

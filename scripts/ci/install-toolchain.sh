@@ -5,14 +5,16 @@
 # The env and path entries in .github/boat-snapshot.json point the jobs at these folders.
 set -euo pipefail
 
-# Flutter of the last green Quality Gates run on GitHub-hosted runners (29620654902, 2026-07-17):
-# subosito/flutter-action resolved "stable" to 3.44.6 that day. Upgrading Flutter is its own change.
-FLUTTER_VERSION=3.44.6
-FLUTTER_SHA256=a6320fd72e9a2690c08e2a6a70874a30cb120dee7c78f49d2c628bd7c9e20525
-# Android command-line tools (sdkmanager); compileSdk 36 and the NDK come from Flutter 3.44.6.
+# Current stable on 2026-12-22. windows.yml and ios.yml pin the same version. Upgrading Flutter is
+# its own change: a minor release can raise the Android, Gradle and package minimums.
+FLUTTER_VERSION=3.50.4
+FLUTTER_SHA256=42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468
+# Android command-line tools (sdkmanager); the NDK version comes from Flutter 3.50.4.
+# The app compiles against 37 (android/app/build.gradle.kts), most plugins against 36.
 CMDLINE_TOOLS_BUILD=17093898
 CMDLINE_TOOLS_SHA1=004febf4fc1c08a429c3a8bb9811ce5b48c69652
-ANDROID_PLATFORM=android-36
+ANDROID_PLATFORM=android-37.0
+ANDROID_PLUGIN_PLATFORM=android-36
 ANDROID_NDK=28.2.13676358
 
 : "${ANDROID_HOME:?ANDROID_HOME comes from boat-snapshot.json env}"
@@ -40,7 +42,7 @@ unzip -q "$tmp/cmdline-tools.zip" -d "$tmp/sdk"
 mv "$tmp/sdk/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
 sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 yes | "$sdkmanager" --licenses >/dev/null || true
-"$sdkmanager" --install "platform-tools" "platforms;$ANDROID_PLATFORM" "ndk;$ANDROID_NDK" >/dev/null
+"$sdkmanager" --install "platform-tools" "platforms;$ANDROID_PLATFORM" "platforms;$ANDROID_PLUGIN_PLATFORM" "ndk;$ANDROID_NDK" >/dev/null
 flutter config --android-sdk "$ANDROID_HOME" >/dev/null
 
 # The project asks Gradle for an 8 GB heap (android/gradle.properties), the whole RAM of the `boat`

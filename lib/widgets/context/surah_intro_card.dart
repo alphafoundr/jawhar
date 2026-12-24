@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jawhar/data/surah_metadata.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/widgets/geist_button.dart';

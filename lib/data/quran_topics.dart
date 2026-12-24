@@ -3,7 +3,7 @@
 // Static data mapped to surah IDs for cross-referencing with the surah browser.
 // Each topic links to the surahs where it prominently appears.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 /// A thematic topic or story arc in the Quran.

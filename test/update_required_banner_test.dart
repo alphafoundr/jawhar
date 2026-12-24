@@ -3,7 +3,7 @@
 // behind it stays mounted and interactive — the offline core loop is never
 // blocked by the gate.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jawhar/widgets/update_required_banner.dart';
 

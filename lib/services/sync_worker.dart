@@ -589,7 +589,7 @@ class SyncWorker extends ChangeNotifier with WidgetsBindingObserver {
       }
 
       if (response.statusCode == 200) {
-        return _handleFactsResponse(batch, response.body);
+        return await _handleFactsResponse(batch, response.body);
       }
 
       if (response.statusCode == 409 &&

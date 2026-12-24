@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/services/tafsir_service.dart';

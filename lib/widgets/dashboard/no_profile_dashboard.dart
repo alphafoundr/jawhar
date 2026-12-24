@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:jawhar/widgets/app_header.dart';
 import 'package:jawhar/widgets/hifz/hifz_cta_card.dart';

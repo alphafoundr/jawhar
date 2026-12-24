@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// An Icon wrapper that automatically flips/mirrors the icon horizontally
 /// when the text direction is Right-to-Left (RTL).

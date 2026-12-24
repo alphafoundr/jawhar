@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/theme/geist_typography.dart';

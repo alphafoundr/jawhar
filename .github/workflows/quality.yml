@@ -18,7 +18,7 @@ permissions:
 env:
   CI: true
 
-# Both jobs start from the Boat snapshot ci-jawhar (.github/boat-snapshot.json): Flutter 3.44.6,
+# Both jobs start from the Boat snapshot ci-jawhar (.github/boat-snapshot.json): Flutter 3.50.4,
 # Node 22, JDK 21, the pub cache and the functions/website node_modules. boat-restore.mjs puts them
 # on PATH and links the dependencies; there is no setup-* step.
 jobs:
@@ -133,6 +133,15 @@ jobs:
 
       - name: Test hygiene
         run: node scripts/ci/eslint-test-hygiene.mjs . --allowlist .github/test-hygiene-allowlist.json
+
+      # Both packages define their own Theme and Scaffold. A file with the old import compiles and can
+      # then fail while the app runs.
+      - name: Refuse the old Material and Cupertino imports
+        run: |
+          if git grep -nE "package:flutter/(material|cupertino)\.dart" -- '*.dart'; then
+            echo "ERROR: import package:material_ui/material_ui.dart or package:cupertino_ui/cupertino_ui.dart instead"
+            exit 1
+          fi
 
       - name: Enforce Flutter-free hifz_core
         run: |

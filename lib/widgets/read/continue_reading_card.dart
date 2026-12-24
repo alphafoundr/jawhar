@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:jawhar/data/surah_metadata.dart';
 import 'package:jawhar/services/local_storage_service.dart';
