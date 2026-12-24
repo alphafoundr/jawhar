@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:quran/quran.dart' as quran;
 
 import 'package:jawhar/data/surah_metadata.dart';
+import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/services/warsh_text_service.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
 
@@ -30,6 +31,28 @@ class MushafText {
     return [
       for (var a = range.$1; a <= range.$2; a++) _warsh.verse(surah, a)!.text,
     ].join(' ');
+  }
+
+  /// The text of a verse on the page, apart from the basmala above its surah.
+  ///
+  /// The Hafs source puts the basmala before the first verse of a surah. Print
+  /// gives it a line of its own, because it is not part of that verse. The
+  /// basmala is null where none stands above the verse.
+  static ({String? basmala, String text}) opening(Verse verse) {
+    final text = verse.words
+        .where((word) => word.charTypeName != 'end')
+        .map((word) => word.textUthmani)
+        .join(' ');
+    final surah = VerseRefFormatter.parse(verse.verseKey).$1;
+    // Al-Fatihah has it as a verse, and At-Tawbah has none.
+    if (verse.verseNumber != 1 || surah == 1 || surah == 9) {
+      return (basmala: null, text: text);
+    }
+    if (isWarsh) return (basmala: _warsh.verse(1, 0)?.text, text: text);
+    final basmala = quran.getVerse(1, 1);
+    return text.startsWith('$basmala ')
+        ? (basmala: basmala, text: text.substring(basmala.length + 1))
+        : (basmala: null, text: text);
   }
 
   /// The number or numbers to show for a Hafs verse: `(6, 7)` for the last

@@ -1,20 +1,16 @@
-import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:jawhar/providers/quran_reading_provider.dart';
 import 'package:jawhar/providers/audio_provider.dart';
 import 'package:jawhar/providers/context_provider.dart';
 import 'package:jawhar/providers/theme_provider.dart';
-import 'package:jawhar/providers/werd_provider.dart';
 import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/widgets/audio_player_bridge.dart';
 import 'package:jawhar/widgets/bottom_dock.dart';
 import 'package:jawhar/widgets/context/tafsir_sheet.dart';
 import 'package:jawhar/widgets/context/translation_overlay.dart';
 import 'package:jawhar/widgets/context/translation_text.dart';
-import 'package:jawhar/widgets/overlays.dart';
 import 'package:jawhar/widgets/reading_canvas.dart';
 import 'package:jawhar/providers/bookmark_provider.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
@@ -23,10 +19,11 @@ import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/services/tafsir_service.dart';
 
 import 'package:jawhar/widgets/top_nav_bar.dart';
-import 'package:jawhar/services/local_storage_service.dart';
-import 'package:jawhar/providers/locale_provider.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/config/api_config.dart' show kNewDesign;
+import 'package:jawhar/screens/mushaf_reading_view.dart';
+import 'package:jawhar/screens/reading_session.dart';
 import 'package:jawhar/screens/tablet_reading_view.dart';
 
 class ReadingScreen extends StatelessWidget {
@@ -39,6 +36,7 @@ class ReadingScreen extends StatelessWidget {
     if (width >= 900) {
       return TabletReadingView(initialPage: initialPage);
     }
+    if (kNewDesign) return MushafReadingView(initialPage: initialPage);
     return MobileReadingView(initialPage: initialPage);
   }
 }
@@ -51,319 +49,17 @@ class MobileReadingView extends StatefulWidget {
   State<MobileReadingView> createState() => _MobileReadingViewState();
 }
 
-class _MobileReadingViewState extends State<MobileReadingView> {
+class _MobileReadingViewState extends State<MobileReadingView>
+    with ReadingSession {
   String readMode = 'read';
 
   bool isAudioExpanded = false;
-  bool isFullScreen = false;
 
   /// The verse the user selected. The play button starts from it.
   int? _selectedVerseId;
 
-  // PageView for swipe navigation (RTL: page 1 is rightmost)
-  late PageController _pageController;
-  static const int _totalPages = 604;
-
-  // Track audio verse changes for auto-page-sliding
-  String? _lastActiveVerseKey;
-
-  // Saved reference to avoid context.read in dispose
-  late final AudioProvider _audioProvider;
-  late final ThemeProvider _themeProvider;
-
-  // Werd progress tracking
-  final Set<int> _readPagesInSession = {};
-  Timer? _pageReadTimer;
-  bool _hasExceededGoalThisSession = false;
-
   @override
-  void initState() {
-    super.initState();
-    final startPage = widget.initialPage;
-
-    // RTL: page 1 starts at the end of the PageView.
-    // keepPage: false prevents PageStorage from restoring the old position
-    // when the Consumer rebuilds the PageView on subsequent visits.
-    _pageController = PageController(
-      initialPage: _totalPages - startPage,
-      keepPage: false,
-    );
-
-    // Set provider state after the first frame to avoid rebuild race
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      context.read<QuranReadingProvider>().setActivePage(startPage);
-
-      // Wire locale to ContextProvider for language-aware translations/tafsirs
-      final locale = context.read<LocaleProvider>().locale.languageCode;
-      final ctxProvider = context.read<ContextProvider>();
-      ctxProvider.setLocale(locale);
-      // Ensure asbab al-nuzul dataset is loaded
-      ctxProvider.ensureAsbabLoaded();
-    });
-
-    // Save ref for dispose, initialize _lastActiveVerseKey
-    _audioProvider = context.read<AudioProvider>();
-    _themeProvider = context.read<ThemeProvider>();
-    _lastActiveVerseKey = _audioProvider.activeVerseKey;
-    _audioProvider.addListener(_onAudioChanged);
-
-    // Track initial page for Werd progress
-    _startPageReadTimer(startPage);
-  }
-
-  @override
-  void dispose() {
-    _pageReadTimer?.cancel();
-    _audioProvider.removeListener(_onAudioChanged);
-    _pageController.dispose();
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    SystemChrome.setSystemUIOverlayStyle(_themeProvider.systemOverlayStyle);
-    super.dispose();
-  }
-
-  /// When the active verse key changes, check if we need to slide to a new page.
-  void _onAudioChanged() {
-    if (!mounted) return;
-
-    final verseKey = _audioProvider.activeVerseKey;
-
-    if (verseKey == null || verseKey == _lastActiveVerseKey) return;
-    _lastActiveVerseKey = verseKey;
-
-    // Check if the currently playing verse is on the current page
-    final readingProvider = context.read<QuranReadingProvider>();
-    final currentPageVerses = readingProvider.verses;
-
-    final isOnCurrentPage = currentPageVerses.any(
-      (v) => v.coveredKeys.contains(verseKey),
-    );
-    if (isOnCurrentPage) return;
-
-    // The verse is NOT on the current page — find which page it belongs to
-    _findAndSlideTo(verseKey, readingProvider);
-  }
-
-  /// Find the page containing this verse key and slide to it
-  void _findAndSlideTo(String verseKey, QuranReadingProvider readingProvider) {
-    final currentPage = readingProvider.activePage;
-
-    // Try the next page first (most common case: audio advancing forward)
-    final nextPage = currentPage + 1;
-    if (nextPage <= _totalPages) {
-      final nextVerses = readingProvider.getPageVerses(nextPage);
-      if (nextVerses.any((v) => v.coveredKeys.contains(verseKey))) {
-        _goToPage(nextPage);
-        return;
-      }
-    }
-
-    // Try previous page (less common but possible with RTL)
-    final prevPage = currentPage - 1;
-    if (prevPage >= 1) {
-      final prevVerses = readingProvider.getPageVerses(prevPage);
-      if (prevVerses.any((v) => v.coveredKeys.contains(verseKey))) {
-        _goToPage(prevPage);
-        return;
-      }
-    }
-  }
-
-  void _toggleFullScreen() {
-    setState(() {
-      isFullScreen = !isFullScreen;
-      if (isFullScreen) {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-      } else {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-        SystemChrome.setSystemUIOverlayStyle(_themeProvider.systemOverlayStyle);
-      }
-    });
-  }
-
-  void _showOverlay(Widget Function(BuildContext sheetContext) sheetBuilder) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true, // Allow sheets to be taller if needed
-      backgroundColor: Colors.transparent, // Required for custom sheet shapes
-      constraints: const BoxConstraints(maxWidth: 680),
-      builder: (sheetContext) {
-        return ExcludeSemantics(
-          child: Padding(
-            padding: EdgeInsets.only(
-              top:
-                  MediaQuery.of(sheetContext).size.height *
-                  0.1, // Leave top space
-            ),
-            child: DefaultTextStyle(
-              style: TextStyle(fontFamily: 'Inter'),
-              child: sheetBuilder(sheetContext),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  void _openReciterMenu() {
-    _showOverlay((ctx) => ReciterMenuSheet(onClose: () => Navigator.pop(ctx)));
-  }
-
-  void _openAudioSettings() {
-    _showOverlay(
-      (ctx) => AudioSettingsSheet(onClose: () => Navigator.pop(ctx)),
-    );
-  }
-
-  void _openNavMenu() {
-    _showOverlay(
-      (ctx) => NavMenuSheet(
-        onClose: () => Navigator.pop(ctx),
-        onPageSelected: (page) {
-          Navigator.pop(ctx); // Close sheet
-          _goToPage(page);
-        },
-      ),
-    );
-  }
-
-  void _openThemePicker() {
-    _showOverlay((ctx) => ThemePickerSheet(onClose: () => Navigator.pop(ctx)));
-  }
-
-  void _goToPage(int page) {
-    final readingProvider = context.read<QuranReadingProvider>();
-    readingProvider.loadPage(page);
-    _pageController.jumpToPage(_totalPages - page);
-  }
-
-  /// Persist the current reading position for the Home Screen hero card.
-  void _saveLastReadPosition(int page, QuranReadingProvider provider) {
-    String surahName = 'Page $page';
-    String? verseKey;
-    if (provider.verses.isNotEmpty && provider.chapters.isNotEmpty) {
-      final firstVerse = provider.verses.first;
-      final chapterId = int.tryParse(firstVerse.verseKey.split(':').first) ?? 1;
-      final chapter = provider.chapters.firstWhere(
-        (c) => c.id == chapterId,
-        orElse: () => provider.chapters.first,
-      );
-      surahName = chapter.nameSimple;
-      verseKey = firstVerse.verseKey;
-    }
-    context.read<LocalStorageService>().saveLastRead(
-      page: page,
-      surahName: surahName,
-      verseKey: verseKey,
-    );
-  }
-
-  // ── Werd Progress Tracking ───────────────────────────────────────────────
-
-  void _startPageReadTimer(int page) {
-    _pageReadTimer?.cancel();
-
-    // If already read this session, don't start timer again
-    if (_readPagesInSession.contains(page)) return;
-
-    final werdProvider = context.read<WerdProvider>();
-    if (!werdProvider.hasWerd || werdProvider.config?.isEnabled != true) return;
-
-    _pageReadTimer = Timer(const Duration(seconds: 5), () {
-      if (!mounted) return;
-      _markPageAsRead(page);
-    });
-  }
-
-  void _markPageAsRead(int page) {
-    final werdProvider = context.read<WerdProvider>();
-    if (!werdProvider.hasWerd || werdProvider.config?.isEnabled != true) return;
-    if (_readPagesInSession.contains(page)) return;
-
-    _readPagesInSession.add(page);
-
-    final config = werdProvider.config!;
-    final int oldRead = config.pagesReadToday;
-    final int target = config.todayTarget;
-
-    werdProvider.incrementProgress(1);
-    final int newRead = oldRead + 1;
-
-    _checkWerdMilestones(oldRead, newRead, target);
-  }
-
-  void _checkWerdMilestones(int oldRead, int newRead, int target) {
-    if (target == 0) return;
-
-    String? message;
-    IconData? icon;
-    Color? iconColor;
-
-    if (oldRead < target / 2 && newRead >= target / 2) {
-      if (newRead < target) {
-        message = "Halfway there! Keep it up.";
-        icon = LucideIcons.star;
-        iconColor = Colors.orangeAccent;
-      }
-    } else if (oldRead < target * 0.8 &&
-        newRead >= target * 0.8 &&
-        newRead < target) {
-      message = "Almost there! Just a bit more.";
-      icon = LucideIcons.flame;
-      iconColor = Colors.orangeAccent;
-    } else if (oldRead < target && newRead >= target) {
-      message = "Masha'Allah! Daily Goal Completed!";
-      icon = LucideIcons.checkCircle2;
-      iconColor = Colors.green;
-    } else if (oldRead == target &&
-        newRead > target &&
-        !_hasExceededGoalThisSession) {
-      message = "Exceeding your daily goal! May Allah reward you.";
-      icon = LucideIcons.heart;
-      iconColor = Colors.pinkAccent;
-      _hasExceededGoalThisSession = true;
-    }
-
-    if (message != null) {
-      _showWerdSnackbar(message, icon, iconColor);
-    }
-  }
-
-  void _showWerdSnackbar(String message, IconData? icon, Color? iconColor) {
-    if (!mounted) return;
-    final theme = context.read<ThemeProvider>();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            if (icon != null) ...[
-              Icon(icon, color: iconColor ?? theme.accentColor, size: 20),
-              const SizedBox(width: 12),
-            ],
-            Expanded(
-              child: Text(
-                message,
-                style: TextStyle(
-                  fontFamily: GeistTypography.primaryFontFamily,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: theme.primaryText,
-                ),
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: theme.cardColor,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(theme.radiusLg),
-        ),
-        margin: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-        duration: const Duration(seconds: 4),
-        elevation: 4,
-      ),
-    );
-  }
+  int get initialPage => widget.initialPage;
 
   /// Switch to translation mode and highlight a specific verse.
   void _switchToTranslationMode(String verseKey) {
@@ -390,29 +86,15 @@ class _MobileReadingViewState extends State<MobileReadingView> {
                 return Directionality(
                   textDirection: TextDirection.ltr,
                   child: PageView.builder(
-                    controller: _pageController,
+                    controller: pageController,
                     reverse: false,
-                    itemCount: _totalPages,
-                    onPageChanged: (index) {
-                      final page = _totalPages - index;
-                      readingProvider.setActivePage(page);
-
-                      // Save last-read position for the Home Screen hero card
-                      _saveLastReadPosition(page, readingProvider);
-
-                      // Track Werd reading progress
-                      _startPageReadTimer(page);
-
-                      // Prefetch adjacent page translations
-                      context.read<ContextProvider>().prefetchAdjacentPages(
-                        page,
-                      );
-                    },
+                    itemCount: ReadingSession.totalPages,
+                    onPageChanged: onPageChanged,
                     itemBuilder: (context, index) {
-                      final page = _totalPages - index;
+                      final page = ReadingSession.totalPages - index;
                       return QuranPage(
                         pageNumber: page,
-                        onCanvasTapped: _toggleFullScreen,
+                        onCanvasTapped: toggleFullScreen,
                         readMode: readMode,
                         onTranslateVerse: _switchToTranslationMode,
                         selectedVerseId: _selectedVerseId,
@@ -442,8 +124,8 @@ class _MobileReadingViewState extends State<MobileReadingView> {
                       readMode: readMode,
                       onReadModeChanged: (mode) =>
                           setState(() => readMode = mode),
-                      onThemeTapped: _openThemePicker,
-                      onNavMenuTapped: _openNavMenu,
+                      onThemeTapped: openThemePicker,
+                      onNavMenuTapped: openNavMenu,
                       isBookmarked: context
                           .watch<BookmarkProvider>()
                           .isPageBookmarked(
@@ -599,7 +281,7 @@ class _MobileReadingViewState extends State<MobileReadingView> {
                               repeatMode: audioProvider.repeatMode,
                               repeatCount: audioProvider.repeatCount,
                               onJumpToPlayingVerse: targetPage != null
-                                  ? () => _goToPage(targetPage!)
+                                  ? () => goToPage(targetPage!)
                                   : null,
                               onToggleExpand: () => setState(
                                 () => isAudioExpanded = !isAudioExpanded,
@@ -608,8 +290,8 @@ class _MobileReadingViewState extends State<MobileReadingView> {
                                 readingProvider.verses,
                                 selectedVerseId: _selectedVerseId,
                               ),
-                              onReciterMenuTapped: _openReciterMenu,
-                              onSettingsTapped: _openAudioSettings,
+                              onReciterMenuTapped: openReciterMenu,
+                              onSettingsTapped: openAudioSettings,
                               onSkipNext: () => audioProvider.skipToNextVerse(),
                               onSkipPrevious: () =>
                                   audioProvider.skipToPreviousVerse(),
@@ -630,7 +312,7 @@ class _MobileReadingViewState extends State<MobileReadingView> {
                               ),
                               surahName: surahName,
                               hizbName: hizbName,
-                              onPageSelected: _goToPage,
+                              onPageSelected: goToPage,
                             ),
                           ],
                         ),

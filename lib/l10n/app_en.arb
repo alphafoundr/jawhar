@@ -1330,6 +1330,54 @@
       "count": { "type": "int" }
     }
   },
+  "readingPageInfo": "Juz {juz} · Page {page}",
+  "@readingPageInfo": {
+    "placeholders": {
+      "juz": { "type": "String" },
+      "page": { "type": "String" }
+    }
+  },
+  "readingGoToPage": "Page {page}",
+  "@readingGoToPage": {
+    "placeholders": {
+      "page": { "type": "String" }
+    }
+  },
+  "readingOptions": "Reading options",
+  "readingOptionIndex": "Search surahs, juz and bookmarks",
+  "readingOptionBookmarkPage": "Bookmark this page",
+  "readingOptionUnbookmarkPage": "Remove the bookmark from this page",
+  "readingOptionTranslation": "Verse by verse with translation",
+  "readingOptionMushaf": "Back to the Quran page",
+  "readingOptionText": "Text size and appearance",
+  "readingOptionReciter": "Reciter",
+  "readingOptionFullScreen": "Full screen",
+  "versePrevious": "Previous verse",
+  "verseNext": "Next verse",
+  "versePlay": "Play",
+  "versePause": "Pause",
+  "verseBookmark": "Bookmark",
+  "verseShare": "Share",
+  "verseOccasion": "Occasion",
+  "verseOccasionCredit": "Sahih Asbab al-Nuzul · Ibrahim Muhammad al-Ali",
+  "verseOccasionNotOnDevice": "The occasions are not on this device yet. Connect once to download them.",
+  "verseDetailedTafsir": "Detailed tafsir",
+  "playerLoading": "Loading audio...",
+  "playerNotDownloaded": "Not downloaded. Connect to listen.",
+  "playerPosition": "Position",
+  "audioMobileData": "Download over mobile data",
+  "audioMobileDataDesc": "When this is off, downloads wait for Wi-Fi.",
+  "audioDownloaded": "Downloaded audio",
+  "audioDownloadedSize": "{size} MB on this device",
+  "@audioDownloadedSize": {
+    "placeholders": {
+      "size": { "type": "String" }
+    }
+  },
+  "audioDownloadedNone": "No audio on this device",
+  "audioDownloadedClear": "Clear",
+  "audioDownloadedClearTitle": "Clear the downloaded audio?",
+  "audioDownloadedClearDesc": "Listening then needs a connection until the audio is downloaded again.",
   "juzGridTitle": "Progress",
   "juzGridDueNow": "Due now",
   "juzGridNothingDue": "Nothing is due today.",

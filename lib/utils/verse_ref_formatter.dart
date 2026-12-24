@@ -127,6 +127,65 @@ class VerseRefFormatter {
     );
   }
 
+  // ── The 2.0 design ──
+
+  /// Digits as the 2.0 design shows them: Arabic-Indic in Arabic.
+  static String designDigits(Object number, String locale) =>
+      locale.startsWith('ar')
+      ? '$number'.replaceAllMapped(
+          RegExp(r'\d'),
+          (digit) => String.fromCharCode(digit[0]!.codeUnitAt(0) + 0x630),
+        )
+      : '$number';
+
+  /// The surah name alone, without its English meaning.
+  static String designSurahName(int surahId, String locale) =>
+      locale.startsWith('ar')
+      ? surahName(surahId, locale)
+      : allSurahs[surahId - 1].nameSimple;
+
+  /// "Al-Mulk · Verse 3" or "الملك، الآية ٣" for a verse on the page. With
+  /// [compact] the word for verse is left out.
+  static String designLabel(
+    Verse verse, {
+    required String locale,
+    bool compact = false,
+  }) => _designLabel(
+    parse(verse.verseKey).$1,
+    verse.verseNumber == 0 ? '' : '${verse.verseNumber}',
+    locale,
+    compact,
+  );
+
+  /// [designLabel] for a stored key.
+  static String designLabelOfKey(
+    String verseKey, {
+    required String locale,
+    bool compact = false,
+  }) {
+    final (surahId, verse) = parse(verseKey);
+    return _designLabel(
+      surahId,
+      MushafText.numberLabel(surahId, verse),
+      locale,
+      compact,
+    );
+  }
+
+  static String _designLabel(
+    int surahId,
+    String number,
+    String locale,
+    bool compact,
+  ) {
+    final name = designSurahName(surahId, locale);
+    // The unnumbered basmala of Al-Fatihah in Warsh.
+    if (number.isEmpty) return name;
+    final isArabic = locale.startsWith('ar');
+    final word = compact ? '' : (isArabic ? 'الآية ' : 'Verse ');
+    return '$name${isArabic ? '،' : ' ·'} $word${designDigits(number, locale)}';
+  }
+
   /// Format from individual parts, in Hafs numbering like [format].
   static String formatParts({
     required int surahId,

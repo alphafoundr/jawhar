@@ -4,13 +4,22 @@ import 'package:provider/provider.dart';
 import 'package:jawhar/providers/audio_provider.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/config/api_config.dart' show kNewDesign;
+import 'package:jawhar/widgets/sheets/offline_audio_settings.dart';
 
 // ─── Audio Settings Sheet (Functional) ───
 
 class AudioSettingsSheet extends StatefulWidget {
   final VoidCallback onClose;
 
-  const AudioSettingsSheet({super.key, required this.onClose});
+  /// The rows of the 2.0 design. Off for today's users.
+  final bool showOfflineSettings;
+
+  const AudioSettingsSheet({
+    super.key,
+    required this.onClose,
+    this.showOfflineSettings = kNewDesign,
+  });
 
   @override
   State<AudioSettingsSheet> createState() => _AudioSettingsSheetState();
@@ -23,7 +32,7 @@ class _AudioSettingsSheetState extends State<AudioSettingsSheet> {
     final audioProvider = context.watch<AudioProvider>();
     final l = AppLocalizations.of(context);
 
-    return Container(
+    final sheet = Container(
       decoration: BoxDecoration(
         color: theme.sheetBackground,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
@@ -328,11 +337,19 @@ class _AudioSettingsSheetState extends State<AudioSettingsSheet> {
                 ],
               ),
             ),
+            if (widget.showOfflineSettings) ...[
+              const SizedBox(height: 20),
+              const OfflineAudioSettings(),
+            ],
             const SizedBox(height: 24),
           ],
         ),
       ),
     );
+    // With the extra rows the sheet is taller than a small phone.
+    return widget.showOfflineSettings
+        ? SingleChildScrollView(child: sheet)
+        : sheet;
   }
 
   Widget _buildRepeatChip(
