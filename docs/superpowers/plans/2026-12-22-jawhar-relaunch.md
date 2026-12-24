@@ -166,6 +166,10 @@ one above it is green. Steps 2 and 3 may run beside step 1.
 - The app icon and store art follow the black and white diamond. M7 does that work.
 - M3, before the app reads the server's plan: the server regenerates its copy of today's plan after any
   session fact. After a juz review, that copy moves to the next lines for someone learning part of a page.
+- After Khalid approves the Mushaf index and the settings (`docs/design/explorations/2026-12-24-index-and-settings/`
+  on PR 41), M4 builds the index and M6 the settings. In Arabic, no label stays in English.
+- M4, before 2.0: Quran pages with the 15 lines of print. In the same work, pause marks no longer touch the
+  basmala above the first line, and Arabic quotations in the English tafsir stand at the right.
 - A native reader checks the Arabic texts that start with `juzGrid` in `lib/l10n/app_ar.arb` before 2.0.
 
 ### Round 2 additions found in round 1
