@@ -941,6 +941,18 @@ class AudioProvider extends ChangeNotifier {
     await _playFrom(_nativeKeyFor(verses[startIndex]));
   }
 
+  /// Whether the recitation of [verse] can start now, from the device or over
+  /// the network.
+  Future<bool> canStart(Verse verse) async {
+    final offline = _offline;
+    if (offline == null) return true;
+    await offline.load();
+    await _loadNumbering();
+    final (surah, ayah) = VerseRefFormatter.parse(_nativeKeyFor(verse));
+    if (_fromDevice(surah, ayah, ayah) != null) return true;
+    return !await offline.isOffline;
+  }
+
   /// What the play button does on a page: pause what plays, start the verse
   /// the user selected, resume what was paused, or else start the page at its
   /// first verse.

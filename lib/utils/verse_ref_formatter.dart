@@ -3,6 +3,7 @@ import 'package:jawhar/data/surah_metadata.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/services/mushaf_text.dart';
+import 'package:jawhar/utils/jawhar_number.dart';
 
 enum VerseRefFormat { full, standard, compact }
 
@@ -44,6 +45,93 @@ class VerseRefFormatter {
     return '${info.nameSimple} ($translation)';
   }
 
+  /// The name alone, as the 2.0 screens show it: "Al-Mulk", without its
+  /// translation.
+  static String shortSurahName(AppLocalizations l10n, int surahId) {
+    final info = allSurahs[surahId - 1];
+    return l10n.localeName.startsWith('ar') ? info.nameArabic : info.nameSimple;
+  }
+
+  /// Verses in a row as the 2.0 screens name them: "Al-Mulk, verses 1 to 5".
+  /// [verseKeys] are stored keys, in order. The numbers are the ones printed
+  /// in the reader's own mushaf.
+  static String passage(AppLocalizations l10n, List<String> verseKeys) {
+    final (surah, first) = parse(verseKeys.first);
+    final (lastSurah, last) = parse(verseKeys.last);
+    String number(int n) => jawharNumber(l10n, n);
+    if (surah != lastSurah) {
+      return l10n.passageAcross(
+        shortSurahName(l10n, surah),
+        number(MushafText.numberRange(surah, first, first).$1),
+        shortSurahName(l10n, lastSurah),
+        number(MushafText.numberRange(lastSurah, last, last).$2),
+      );
+    }
+    final (from, to) = MushafText.numberRange(surah, first, last);
+    final name = shortSurahName(l10n, surah);
+    return from == to
+        ? l10n.passageVerse(name, number(from))
+        : l10n.passageVerses(name, number(from), number(to));
+  }
+
+  /// The first and last number of verses in a row, or null when they run over
+  /// two surahs and numbers alone would mislead.
+  static (String, String)? passageNumbers(
+    AppLocalizations l10n,
+    List<String> verseKeys,
+  ) {
+    final (surah, first) = parse(verseKeys.first);
+    final (lastSurah, last) = parse(verseKeys.last);
+    if (surah != lastSurah) return null;
+    final (from, to) = MushafText.numberRange(surah, first, last);
+    return (jawharNumber(l10n, from), jawharNumber(l10n, to));
+  }
+
+  /// One verse as the 2.0 screens name it: "Al-Mulk · Verse 1".
+  static String reference(AppLocalizations l10n, String verseKey) =>
+      title(l10n, [verseKey]);
+
+  /// Verses in a row as a title: "Al-Mulk · Verses 1–5".
+  static String title(AppLocalizations l10n, List<String> verseKeys) {
+    final (surah, _) = parse(verseKeys.first);
+    final name = shortSurahName(l10n, surah);
+    if (_isUnnumbered(verseKeys)) return name;
+    return switch (passageNumbers(l10n, verseKeys)) {
+      null => passage(l10n, verseKeys),
+      (final a, final b) when a == b => l10n.verseReference(name, a),
+      (final a, final b) => l10n.versesReference(name, a, b),
+    };
+  }
+
+  /// Verses in a row in few words: "Al-Mulk 6–10".
+  static String short(AppLocalizations l10n, List<String> verseKeys) {
+    final (surah, _) = parse(verseKeys.first);
+    final name = shortSurahName(l10n, surah);
+    if (_isUnnumbered(verseKeys)) return name;
+    return switch (passageNumbers(l10n, verseKeys)) {
+      null => passage(l10n, verseKeys),
+      (final a, final b) when a == b => l10n.verseShort(name, a),
+      (final a, final b) => l10n.versesShort(name, a, b),
+    };
+  }
+
+  /// The numbers alone, "Verse 1" or "Verses 1 to 5", for a screen that
+  /// already names the surah. Null when numbers alone would mislead.
+  static String? numbersLabel(AppLocalizations l10n, List<String> verseKeys) {
+    if (_isUnnumbered(verseKeys)) return null;
+    return switch (passageNumbers(l10n, verseKeys)) {
+      null => null,
+      (final a, final b) when a == b => l10n.verseLabel(a),
+      (final a, final b) => l10n.versesLabel(a, b),
+    };
+  }
+
+  /// The basmala of Al-Fatihah in Warsh stands alone and has no number.
+  static bool _isUnnumbered(List<String> verseKeys) {
+    final (surah, verse) = parse(verseKeys.last);
+    return MushafText.numbers(surah, verse).$2 == 0;
+  }
+
   /// Format a verse reference from a verseKey like "12:14", or a range like
   /// "2:1-3".
   ///
@@ -82,6 +170,65 @@ class VerseRefFormatter {
       locale: locale,
       tier: tier,
     );
+  }
+
+  // ── The 2.0 design ──
+
+  /// Digits as the 2.0 design shows them: Arabic-Indic in Arabic.
+  static String designDigits(Object number, String locale) =>
+      locale.startsWith('ar')
+      ? '$number'.replaceAllMapped(
+          RegExp(r'\d'),
+          (digit) => String.fromCharCode(digit[0]!.codeUnitAt(0) + 0x630),
+        )
+      : '$number';
+
+  /// The surah name alone, without its English meaning.
+  static String designSurahName(int surahId, String locale) =>
+      locale.startsWith('ar')
+      ? surahName(surahId, locale)
+      : allSurahs[surahId - 1].nameSimple;
+
+  /// "Al-Mulk · Verse 3" or "الملك، الآية ٣" for a verse on the page. With
+  /// [compact] the word for verse is left out.
+  static String designLabel(
+    Verse verse, {
+    required String locale,
+    bool compact = false,
+  }) => _designLabel(
+    parse(verse.verseKey).$1,
+    verse.verseNumber == 0 ? '' : '${verse.verseNumber}',
+    locale,
+    compact,
+  );
+
+  /// [designLabel] for a stored key.
+  static String designLabelOfKey(
+    String verseKey, {
+    required String locale,
+    bool compact = false,
+  }) {
+    final (surahId, verse) = parse(verseKey);
+    return _designLabel(
+      surahId,
+      MushafText.numberLabel(surahId, verse),
+      locale,
+      compact,
+    );
+  }
+
+  static String _designLabel(
+    int surahId,
+    String number,
+    String locale,
+    bool compact,
+  ) {
+    final name = designSurahName(surahId, locale);
+    // The unnumbered basmala of Al-Fatihah in Warsh.
+    if (number.isEmpty) return name;
+    final isArabic = locale.startsWith('ar');
+    final word = compact ? '' : (isArabic ? 'الآية ' : 'Verse ');
+    return '$name${isArabic ? '،' : ' ·'} $word${designDigits(number, locale)}';
   }
 
   /// Format from individual parts, in Hafs numbering like [format].

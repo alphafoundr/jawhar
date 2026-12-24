@@ -23,7 +23,18 @@ import 'package:provider/provider.dart';
 /// Progress in the 2.0 design: what is due now, and the 30 juz in a grid.
 /// Everything comes from the database on the device.
 class JuzProgressScreen extends StatefulWidget {
-  const JuzProgressScreen({super.key});
+  /// A tab has no back arrow.
+  final bool isTab;
+
+  /// Whether the tab is on screen. It loads again each time it opens, because
+  /// a session may have changed the pages.
+  final bool isVisible;
+
+  const JuzProgressScreen({
+    super.key,
+    this.isTab = false,
+    this.isVisible = true,
+  });
 
   @override
   State<JuzProgressScreen> createState() => _JuzProgressScreenState();
@@ -47,6 +58,14 @@ class _JuzProgressScreenState extends State<JuzProgressScreen> {
     _profileId = id;
     _juz = null;
     unawaited(_loadProgress());
+  }
+
+  @override
+  void didUpdateWidget(JuzProgressScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.isVisible && !old.isVisible && _requested) {
+      unawaited(_loadProgress());
+    }
   }
 
   Future<void> _loadProgress() async {
@@ -131,7 +150,7 @@ class _JuzProgressScreenState extends State<JuzProgressScreen> {
       colors: colors,
       juz: _juz,
       failed: _failed && _juz == null,
-      onBack: () => Navigator.of(context).maybePop(),
+      onBack: widget.isTab ? null : () => Navigator.of(context).maybePop(),
       onRetry: _retry,
       onReview: _review,
       onShare: () => Navigator.of(context).push(

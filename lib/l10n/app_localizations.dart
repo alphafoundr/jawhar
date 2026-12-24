@@ -4937,6 +4937,204 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1 {1 note} other {{count} notes}}'**
   String translationNotesCount(int count);
 
+  /// No description provided for @readingPageInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Juz {juz} · Page {page}'**
+  String readingPageInfo(String juz, String page);
+
+  /// No description provided for @readingGoToPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String readingGoToPage(String page);
+
+  /// No description provided for @readingOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading options'**
+  String get readingOptions;
+
+  /// No description provided for @readingOptionIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Search surahs, juz and bookmarks'**
+  String get readingOptionIndex;
+
+  /// No description provided for @readingOptionBookmarkPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark this page'**
+  String get readingOptionBookmarkPage;
+
+  /// No description provided for @readingOptionUnbookmarkPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the bookmark from this page'**
+  String get readingOptionUnbookmarkPage;
+
+  /// No description provided for @readingOptionTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Verse by verse with translation'**
+  String get readingOptionTranslation;
+
+  /// No description provided for @readingOptionMushaf.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the Quran page'**
+  String get readingOptionMushaf;
+
+  /// No description provided for @readingOptionText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text size and appearance'**
+  String get readingOptionText;
+
+  /// No description provided for @readingOptionReciter.
+  ///
+  /// In en, this message translates to:
+  /// **'Reciter'**
+  String get readingOptionReciter;
+
+  /// No description provided for @readingOptionFullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get readingOptionFullScreen;
+
+  /// No description provided for @versePrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous verse'**
+  String get versePrevious;
+
+  /// No description provided for @verseNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next verse'**
+  String get verseNext;
+
+  /// No description provided for @versePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get versePlay;
+
+  /// No description provided for @versePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get versePause;
+
+  /// No description provided for @verseBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark'**
+  String get verseBookmark;
+
+  /// No description provided for @verseShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get verseShare;
+
+  /// No description provided for @verseOccasion.
+  ///
+  /// In en, this message translates to:
+  /// **'Occasion'**
+  String get verseOccasion;
+
+  /// No description provided for @verseOccasionCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Sahih Asbab al-Nuzul · Ibrahim Muhammad al-Ali'**
+  String get verseOccasionCredit;
+
+  /// No description provided for @verseOccasionNotOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'The occasions are not on this device yet. Connect once to download them.'**
+  String get verseOccasionNotOnDevice;
+
+  /// No description provided for @verseDetailedTafsir.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed tafsir'**
+  String get verseDetailedTafsir;
+
+  /// No description provided for @playerLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading audio...'**
+  String get playerLoading;
+
+  /// No description provided for @playerNotDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded. Connect to listen.'**
+  String get playerNotDownloaded;
+
+  /// No description provided for @playerPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Position'**
+  String get playerPosition;
+
+  /// No description provided for @audioMobileData.
+  ///
+  /// In en, this message translates to:
+  /// **'Download over mobile data'**
+  String get audioMobileData;
+
+  /// No description provided for @audioMobileDataDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When this is off, downloads wait for Wi-Fi.'**
+  String get audioMobileDataDesc;
+
+  /// No description provided for @audioDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded audio'**
+  String get audioDownloaded;
+
+  /// No description provided for @audioDownloadedSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB on this device'**
+  String audioDownloadedSize(String size);
+
+  /// No description provided for @audioDownloadedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No audio on this device'**
+  String get audioDownloadedNone;
+
+  /// No description provided for @audioDownloadedClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get audioDownloadedClear;
+
+  /// No description provided for @audioDownloadedClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the downloaded audio?'**
+  String get audioDownloadedClearTitle;
+
+  /// No description provided for @audioDownloadedClearDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening then needs a connection until the audio is downloaded again.'**
+  String get audioDownloadedClearDesc;
+
+  /// No description provided for @quranTextSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Quran text'**
+  String get quranTextSource;
+
   /// No description provided for @juzGridTitle.
   ///
   /// In en, this message translates to:
@@ -5050,6 +5248,761 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Juz {juz} · pages {pages}'**
   String juzReviewPages(String juz, String pages);
+
+  /// No description provided for @appWordmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Jawhar'**
+  String get appWordmark;
+
+  /// No description provided for @tabToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get tabToday;
+
+  /// No description provided for @tabMushaf.
+  ///
+  /// In en, this message translates to:
+  /// **'Mushaf'**
+  String get tabMushaf;
+
+  /// No description provided for @tabProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get tabProgress;
+
+  /// No description provided for @todayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s portion'**
+  String get todayTitle;
+
+  /// No description provided for @todayDate.
+  ///
+  /// In en, this message translates to:
+  /// **'{weekday} · {date}'**
+  String todayDate(String weekday, String date);
+
+  /// No description provided for @todayJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} · {second}'**
+  String todayJoin(String first, String second);
+
+  /// No description provided for @passageVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'{surah}, verse {verse}'**
+  String passageVerse(String surah, String verse);
+
+  /// No description provided for @passageVerses.
+  ///
+  /// In en, this message translates to:
+  /// **'{surah}, verses {first} to {last}'**
+  String passageVerses(String surah, String first, String last);
+
+  /// No description provided for @passageAcross.
+  ///
+  /// In en, this message translates to:
+  /// **'{surah} {first} to {lastSurah} {last}'**
+  String passageAcross(
+    String surah,
+    String first,
+    String lastSurah,
+    String last,
+  );
+
+  /// No description provided for @todayAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'about {minutes}'**
+  String todayAbout(String minutes);
+
+  /// No description provided for @todayLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} left'**
+  String todayLeft(String minutes);
+
+  /// No description provided for @todayMinutesLong.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{number} minutes}}'**
+  String todayMinutesLong(int count, String number);
+
+  /// No description provided for @todayMinutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} min'**
+  String todayMinutesShort(int count, String number);
+
+  /// No description provided for @stepUnderstand.
+  ///
+  /// In en, this message translates to:
+  /// **'Understand'**
+  String get stepUnderstand;
+
+  /// No description provided for @stepMemorise.
+  ///
+  /// In en, this message translates to:
+  /// **'Memorise'**
+  String get stepMemorise;
+
+  /// No description provided for @stepRecite.
+  ///
+  /// In en, this message translates to:
+  /// **'Recite'**
+  String get stepRecite;
+
+  /// No description provided for @stepReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get stepReview;
+
+  /// No description provided for @stepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String stepOf(String step, String total);
+
+  /// No description provided for @stepDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get stepDone;
+
+  /// No description provided for @stepDoneElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Done outside the app'**
+  String get stepDoneElsewhere;
+
+  /// No description provided for @stepSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get stepSkipped;
+
+  /// No description provided for @stepEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing today'**
+  String get stepEmpty;
+
+  /// No description provided for @understandVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'What verse {verse} says'**
+  String understandVerse(String verse);
+
+  /// No description provided for @understandVerses.
+  ///
+  /// In en, this message translates to:
+  /// **'What verses {first} to {last} say'**
+  String understandVerses(String first, String last);
+
+  /// No description provided for @understandToday.
+  ///
+  /// In en, this message translates to:
+  /// **'What today’s verses say'**
+  String get understandToday;
+
+  /// No description provided for @memoriseLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 new line on page {page}} other{{number} new lines on page {page}}}'**
+  String memoriseLines(int count, String number, String page);
+
+  /// No description provided for @reciteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From memory, then rate yourself'**
+  String get reciteHint;
+
+  /// No description provided for @cardsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 card} other{{number} cards}}'**
+  String cardsCount(int count, String number);
+
+  /// No description provided for @reviewOnlyNew.
+  ///
+  /// In en, this message translates to:
+  /// **'{word, select, n1{Only your new verse} n2{Only your two new verses} n3{Only your three new verses} n4{Only your four new verses} n5{Only your five new verses} n6{Only your six new verses} n7{Only your seven new verses} n8{Only your eight new verses} n9{Only your nine new verses} n10{Only your ten new verses} other{Only your {number} new verses}}'**
+  String reviewOnlyNew(String word, String number);
+
+  /// No description provided for @kindNextVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'Next verse'**
+  String get kindNextVerse;
+
+  /// No description provided for @kindWhichSurah.
+  ///
+  /// In en, this message translates to:
+  /// **'Which surah'**
+  String get kindWhichSurah;
+
+  /// No description provided for @kindSimilarVerses.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar verses'**
+  String get kindSimilarVerses;
+
+  /// No description provided for @kindCompleteVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the verse'**
+  String get kindCompleteVerse;
+
+  /// No description provided for @kindWholePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole page'**
+  String get kindWholePage;
+
+  /// No description provided for @beginSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Begin today’s session'**
+  String get beginSession;
+
+  /// No description provided for @continueSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueSession;
+
+  /// No description provided for @todayDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done for today'**
+  String get todayDone;
+
+  /// No description provided for @newVersesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 new verse} other{{number} new verses}}'**
+  String newVersesCount(int count, String number);
+
+  /// No description provided for @reviewCardsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 review card} other{{number} review cards}}'**
+  String reviewCardsCount(int count, String number);
+
+  /// No description provided for @andJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String andJoin(String first, String second);
+
+  /// No description provided for @tomorrowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get tomorrowTitle;
+
+  /// No description provided for @tomorrowThenReview.
+  ///
+  /// In en, this message translates to:
+  /// **'{verses}, then your review'**
+  String tomorrowThenReview(String verses);
+
+  /// No description provided for @tomorrowRest.
+  ///
+  /// In en, this message translates to:
+  /// **'A rest day'**
+  String get tomorrowRest;
+
+  /// No description provided for @continueReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue reading'**
+  String get continueReading;
+
+  /// No description provided for @openMushaf.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the mushaf'**
+  String get openMushaf;
+
+  /// No description provided for @pageNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String pageNumber(String page);
+
+  /// No description provided for @startHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Start here'**
+  String get startHere;
+
+  /// No description provided for @chooseWhatToMemorise.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what to memorise'**
+  String get chooseWhatToMemorise;
+
+  /// No description provided for @setupBuildsPortion.
+  ///
+  /// In en, this message translates to:
+  /// **'A short setup builds your daily portion.'**
+  String get setupBuildsPortion;
+
+  /// No description provided for @setUpPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a plan'**
+  String get setUpPlan;
+
+  /// No description provided for @todayLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s portion could not be loaded.'**
+  String get todayLoadFailed;
+
+  /// No description provided for @ratingAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Again'**
+  String get ratingAgain;
+
+  /// No description provided for @ratingAgainMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot'**
+  String get ratingAgainMeaning;
+
+  /// No description provided for @ratingHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard'**
+  String get ratingHard;
+
+  /// No description provided for @ratingHardMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Shaky'**
+  String get ratingHardMeaning;
+
+  /// No description provided for @ratingGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get ratingGood;
+
+  /// No description provided for @ratingGoodMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Mostly'**
+  String get ratingGoodMeaning;
+
+  /// No description provided for @ratingEasy.
+  ///
+  /// In en, this message translates to:
+  /// **'Easy'**
+  String get ratingEasy;
+
+  /// No description provided for @ratingEasyMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean'**
+  String get ratingEasyMeaning;
+
+  /// No description provided for @profileMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get profileMore;
+
+  /// No description provided for @profileMoreUnderstand.
+  ///
+  /// In en, this message translates to:
+  /// **'Tafsir, topics and the stories of the verses'**
+  String get profileMoreUnderstand;
+
+  /// No description provided for @profileMorePractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Flashcards and similar verses at your own pace'**
+  String get profileMorePractice;
+
+  /// No description provided for @profileMoreStatistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics'**
+  String get profileMoreStatistics;
+
+  /// No description provided for @profileMoreStatisticsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sessions, active days and pages'**
+  String get profileMoreStatisticsBody;
+
+  /// No description provided for @verseReference.
+  ///
+  /// In en, this message translates to:
+  /// **'{surah} · Verse {verse}'**
+  String verseReference(String surah, String verse);
+
+  /// No description provided for @versesReference.
+  ///
+  /// In en, this message translates to:
+  /// **'{surah} · Verses {first}–{last}'**
+  String versesReference(String surah, String first, String last);
+
+  /// No description provided for @versesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{surah} {first}–{last}'**
+  String versesShort(String surah, String first, String last);
+
+  /// No description provided for @verseShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{surah} {verse}'**
+  String verseShort(String surah, String verse);
+
+  /// No description provided for @verseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Verse {verse}'**
+  String verseLabel(String verse);
+
+  /// No description provided for @versesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Verses {first} to {last}'**
+  String versesLabel(String first, String last);
+
+  /// No description provided for @verseOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Verse {verse} of {total}'**
+  String verseOf(String verse, String total);
+
+  /// No description provided for @sessionLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave and continue later'**
+  String get sessionLeave;
+
+  /// No description provided for @sessionSkipStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip this step'**
+  String get sessionSkipStep;
+
+  /// No description provided for @stepCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get stepCurrent;
+
+  /// No description provided for @sessionSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This could not be saved. Try again.'**
+  String get sessionSaveFailed;
+
+  /// No description provided for @sessionLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The session could not be opened.'**
+  String get sessionLoadFailed;
+
+  /// No description provided for @understandTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the meaning first'**
+  String get understandTitle;
+
+  /// No description provided for @understandHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{word, select, n1{Know what today’s verse says, then memorise it.} n2{Know what today’s two verses say, then memorise them.} n3{Know what today’s three verses say, then memorise them.} n4{Know what today’s four verses say, then memorise them.} n5{Know what today’s five verses say, then memorise them.} n6{Know what today’s six verses say, then memorise them.} n7{Know what today’s seven verses say, then memorise them.} n8{Know what today’s eight verses say, then memorise them.} n9{Know what today’s nine verses say, then memorise them.} n10{Know what today’s ten verses say, then memorise them.} other{Know what today’s {number} verses say, then memorise them.}}'**
+  String understandHint(String word, String number);
+
+  /// No description provided for @meaningMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The meaning of this verse is not on this device.'**
+  String get meaningMissing;
+
+  /// No description provided for @beginMemorising.
+  ///
+  /// In en, this message translates to:
+  /// **'Begin memorising'**
+  String get beginMemorising;
+
+  /// No description provided for @notesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 note} other{{number} notes}}'**
+  String notesCount(int count, String number);
+
+  /// No description provided for @sheetClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get sheetClose;
+
+  /// No description provided for @repetitionOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Repetition {repetition} of {total}'**
+  String repetitionOf(String repetition, String total);
+
+  /// No description provided for @listenOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen once'**
+  String get listenOnce;
+
+  /// No description provided for @listenStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get listenStop;
+
+  /// No description provided for @listenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The recitation could not be played. Connect to the internet or download it first.'**
+  String get listenFailed;
+
+  /// No description provided for @hideText.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the text'**
+  String get hideText;
+
+  /// No description provided for @showText.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the text'**
+  String get showText;
+
+  /// No description provided for @countRepetition.
+  ///
+  /// In en, this message translates to:
+  /// **'Count this repetition'**
+  String get countRepetition;
+
+  /// No description provided for @textHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'The rest of the text is hidden'**
+  String get textHidden;
+
+  /// No description provided for @fromMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'From memory'**
+  String get fromMemory;
+
+  /// No description provided for @checkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get checkLabel;
+
+  /// No description provided for @reciteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{word, select, n1{Recite the verse aloud, then show the text to check yourself.} n2{Recite both verses aloud, then show the text to check yourself.} n3{Recite all three verses aloud, then show the text to check yourself.} n4{Recite all four verses aloud, then show the text to check yourself.} n5{Recite all five verses aloud, then show the text to check yourself.} n6{Recite all six verses aloud, then show the text to check yourself.} n7{Recite all seven verses aloud, then show the text to check yourself.} n8{Recite all eight verses aloud, then show the text to check yourself.} n9{Recite all nine verses aloud, then show the text to check yourself.} n10{Recite all ten verses aloud, then show the text to check yourself.} other{Recite all {number} verses aloud, then show the text to check yourself.}}'**
+  String reciteAll(String word, String number);
+
+  /// No description provided for @checkAgainstText.
+  ///
+  /// In en, this message translates to:
+  /// **'Check what you recited against the text.'**
+  String get checkAgainstText;
+
+  /// No description provided for @rateAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{word, select, n1{How well did you know the verse?} n2{How well did you know both verses?} n3{How well did you know all three verses?} n4{How well did you know all four verses?} n5{How well did you know all five verses?} n6{How well did you know all six verses?} n7{How well did you know all seven verses?} n8{How well did you know all eight verses?} n9{How well did you know all nine verses?} n10{How well did you know all ten verses?} other{How well did you know all {number} verses?}}'**
+  String rateAll(String word, String number);
+
+  /// No description provided for @rateOne.
+  ///
+  /// In en, this message translates to:
+  /// **'How well did you know it?'**
+  String get rateOne;
+
+  /// No description provided for @nextVerseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Next verse'**
+  String get nextVerseAction;
+
+  /// No description provided for @cardOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Card {card} of {total}'**
+  String cardOf(String card, String total);
+
+  /// No description provided for @todaysReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s review'**
+  String get todaysReview;
+
+  /// No description provided for @showAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the answer'**
+  String get showAnswer;
+
+  /// No description provided for @kindPreviousVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous verse'**
+  String get kindPreviousVerse;
+
+  /// No description provided for @askNextVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'Recite the verse that follows.'**
+  String get askNextVerse;
+
+  /// No description provided for @askNextTwoVerses.
+  ///
+  /// In en, this message translates to:
+  /// **'Recite the two verses that follow.'**
+  String get askNextTwoVerses;
+
+  /// No description provided for @askPreviousVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'Recite the verse that comes before it.'**
+  String get askPreviousVerse;
+
+  /// No description provided for @askWhichSurah.
+  ///
+  /// In en, this message translates to:
+  /// **'Which surah is this verse from?'**
+  String get askWhichSurah;
+
+  /// No description provided for @askCompleteVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'Recite the rest of the verse.'**
+  String get askCompleteVerse;
+
+  /// No description provided for @askWhichVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this verse {first} or verse {second}?'**
+  String askWhichVerse(String first, String second);
+
+  /// No description provided for @askWhichPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this {first} or {second}?'**
+  String askWhichPlace(String first, String second);
+
+  /// No description provided for @askWholePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Recite this page from memory.'**
+  String get askWholePage;
+
+  /// No description provided for @juzNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Juz {juz}'**
+  String juzNumber(String juz);
+
+  /// No description provided for @sessionDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s session is done'**
+  String get sessionDoneTitle;
+
+  /// No description provided for @doneNewVerses.
+  ///
+  /// In en, this message translates to:
+  /// **'{word, select, n1{One new verse of {surah}} n2{Two new verses of {surah}} n3{Three new verses of {surah}} n4{Four new verses of {surah}} n5{Five new verses of {surah}} n6{Six new verses of {surah}} n7{Seven new verses of {surah}} n8{Eight new verses of {surah}} n9{Nine new verses of {surah}} n10{Ten new verses of {surah}} other{{number} new verses of {surah}}}'**
+  String doneNewVerses(String word, String number, String surah);
+
+  /// No description provided for @doneReviewOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{review from Juz {juz}}}'**
+  String doneReviewOf(int count, String juz);
+
+  /// No description provided for @doneBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'{verses}, and {review}.'**
+  String doneBoth(String verses, String review);
+
+  /// No description provided for @doneOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{what}.'**
+  String doneOnly(String what);
+
+  /// No description provided for @doneReviewOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{Review from Juz {juz}.}}'**
+  String doneReviewOnly(int count, String juz);
+
+  /// No description provided for @listJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, {second}'**
+  String listJoin(String first, String second);
+
+  /// No description provided for @doneVersesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{new verse} other{new verses}}'**
+  String doneVersesLabel(int count);
+
+  /// No description provided for @doneCardsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{card reviewed} other{cards reviewed}}'**
+  String doneCardsLabel(int count);
+
+  /// No description provided for @doneMinutesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{minute} other{minutes}}'**
+  String doneMinutesLabel(int count);
+
+  /// No description provided for @doneTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow: {what}.'**
+  String doneTomorrow(String what);
+
+  /// No description provided for @doneTomorrowBack.
+  ///
+  /// In en, this message translates to:
+  /// **'{word, select, n1{Tomorrow: {verses}, and today’s verse comes back.} n2{Tomorrow: {verses}, and today’s two come back.} n3{Tomorrow: {verses}, and today’s three come back.} n4{Tomorrow: {verses}, and today’s four come back.} n5{Tomorrow: {verses}, and today’s five come back.} n6{Tomorrow: {verses}, and today’s six come back.} n7{Tomorrow: {verses}, and today’s seven come back.} n8{Tomorrow: {verses}, and today’s eight come back.} n9{Tomorrow: {verses}, and today’s nine come back.} n10{Tomorrow: {verses}, and today’s ten come back.} other{Tomorrow: {verses}, and today’s {number} come back.}}'**
+  String doneTomorrowBack(String word, String number, String verses);
+
+  /// No description provided for @backToToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Today'**
+  String get backToToday;
+
+  /// No description provided for @readPageInMushaf.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the page in the mushaf'**
+  String get readPageInMushaf;
 }
 
 class _AppLocalizationsDelegate

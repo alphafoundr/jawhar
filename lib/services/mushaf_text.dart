@@ -3,6 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:quran/quran.dart' as quran;
 
 import 'package:jawhar/data/surah_metadata.dart';
+import 'package:jawhar/models/quran_models.dart';
+import 'package:jawhar/services/uthmani_text_service.dart';
 import 'package:jawhar/services/warsh_text_service.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
 
@@ -16,6 +18,7 @@ class MushafText {
   MushafText._();
 
   static final WarshTextService _warsh = WarshTextService();
+  static final UthmaniTextService _uthmani = UthmaniTextService();
 
   static int _rewaya = rewayaHafs;
 
@@ -24,13 +27,77 @@ class MushafText {
 
   static bool get isWarsh => _rewaya == rewayaWarsh && _warsh.isLoaded;
 
+  /// Whether the reader sees Hafs in the spelling of the printed mushaf. Only
+  /// the 2.0 design loads that text. Otherwise Hafs has modern spelling.
+  static bool get isUthmani => !isWarsh && _uthmani.isLoaded;
+
+  /// The Hafs text of a verse, whatever the reader chose.
+  static String hafsVerse(int surah, int ayah) => _uthmani.isLoaded
+      ? _uthmani.verse(surah, ayah)
+      : quran.getVerse(surah, ayah);
+
   static String verse(int surah, int ayah) {
     final range = isWarsh ? _warsh.rangeOf(surah, ayah) : null;
-    if (range == null) return quran.getVerse(surah, ayah);
+    if (range == null) return hafsVerse(surah, ayah);
     return [
       for (var a = range.$1; a <= range.$2; a++) _warsh.verse(surah, a)!.text,
     ].join(' ');
   }
+
+  /// The text of a verse on the page, apart from the basmala above its surah.
+  ///
+  /// The Hafs source puts the basmala before the first verse of a surah. Print
+  /// gives it a line of its own, because it is not part of that verse. The
+  /// basmala is null where none stands above the verse.
+  static ({String? basmala, String text}) opening(Verse verse) {
+    final text = verse.words
+        .where((word) => word.charTypeName != 'end')
+        .map((word) => word.textUthmani)
+        .join(' ');
+    final surah = VerseRefFormatter.parse(verse.verseKey).$1;
+    // Al-Fatihah has it as a verse, and At-Tawbah has none.
+    if (verse.verseNumber != 1 || surah == 1 || surah == 9) {
+      return (basmala: null, text: text);
+    }
+    if (isWarsh) return (basmala: _warsh.verse(1, 0)?.text, text: text);
+    return _splitBasmala(text);
+  }
+
+  static ({String? basmala, String text}) _splitBasmala(String text) {
+    final basmala = text.split(' ').take(4).join(' ');
+    // Before surahs 95 and 97 the Uthmani text doubles the first letter, which
+    // joins the last letter of the surah before.
+    final isBasmala =
+        _bare(basmala) == _bare(hafsVerse(1, 1)) &&
+        text.length > basmala.length;
+    return isBasmala
+        ? (basmala: basmala, text: text.substring(basmala.length + 1))
+        : (basmala: null, text: text);
+  }
+
+  /// [text] for the screen, where a pause mark stays on the line of its word.
+  /// Only the space before the mark differs. Copies keep the original.
+  static String unbroken(String text) =>
+      text.replaceAll(_spaceBeforeSign, '\u00A0');
+
+  static final _spaceBeforeSign = RegExp(' (?=[\u06D6-\u06DC\u06E9])');
+
+  // Marks for the reciter: pauses, and in Uthmani also the ones that depend on
+  // the next or the previous word (sukun, madd, small letters).
+  static final _pauses = RegExp('[\u06D6-\u06DC\u06DE\u06E9]');
+  static final _joins = RegExp('[\u0652\u0653\u06E2\u06E5\u06E6\u06ED]');
+  static final _firstShadda = RegExp('^(.[\u064B-\u0650]?)\u0651');
+
+  /// A word without the marks that change with the words around it, to compare
+  /// it with the same word in another verse. Never for the screen.
+  static String bareWord(String word) {
+    final bare = word.replaceAll(_pauses, '');
+    return isWarsh ? bare : _bare(bare);
+  }
+
+  static String _bare(String word) => word
+      .replaceAll(_joins, '')
+      .replaceFirstMapped(_firstShadda, (match) => match[1]!);
 
   /// The number or numbers to show for a Hafs verse: `(6, 7)` for the last
   /// verse of Al-Fatihah in Warsh, `(0, 0)` for its unnumbered basmala.
@@ -93,9 +160,7 @@ class MushafText {
     String sign(int number) =>
         ' ﴿${VerseRefFormatter.delocalizeNumbers(quran.getVerseEndSymbol(number))}﴾';
     if (!isWarsh) {
-      return [
-        for (final a in ayahs) quran.getVerse(surah, a) + sign(a),
-      ].join(' ');
+      return [for (final a in ayahs) hafsVerse(surah, a) + sign(a)].join(' ');
     }
     final native = <int>{};
     for (final a in ayahs) {
@@ -108,6 +173,40 @@ class MushafText {
       for (final n in native)
         _warsh.verse(surah, n)!.text + (n == 0 ? '' : sign(n)),
     ].join(' ');
+  }
+
+  /// The words of a verse without the basmala that opens its surah. The Hafs
+  /// text has that basmala in front of verse 1, where it is not part of what a
+  /// person recites as the verse. In Al-Fatihah the basmala is verse 1.
+  static String ownWords(int surah, int ayah) {
+    final text = verse(surah, ayah);
+    if (isWarsh || ayah != 1 || surah == 1 || surah == 9) return text;
+    return _splitBasmala(text).text;
+  }
+
+  /// [ownWords] one by one. A pause mark stays with the word before it, so it
+  /// never counts as a word.
+  static List<String> wordsOf(int surah, int ayah) =>
+      unbroken(ownWords(surah, ayah).trim()).split(' ');
+
+  /// A verse followed by the number sign its mushaf prints. A Hafs verse that
+  /// is two verses in Warsh gets both signs, each after its own words.
+  static String signedVerse(int surah, int ayah) {
+    final (first, last) = numbers(surah, ayah);
+    if (!isWarsh) return '${ownWords(surah, ayah)} ${numberSign(ayah)}';
+    return [
+      for (var n = first; n <= last; n++)
+        _warsh.verse(surah, n)!.text + (n == 0 ? '' : ' ${numberSign(n)}'),
+    ].join(' ');
+  }
+
+  /// The printed sign around a verse number, in the font of [style].
+  static String numberSign(int number) {
+    final digits = String.fromCharCodes(
+      '$number'.codeUnits.map((unit) => unit - 0x30 + 0x0660),
+    );
+    // The Warsh font draws the ornament around the digits by itself.
+    return isWarsh ? digits : '\u06DD$digits';
   }
 
   /// A verse with [reach] verses before and after it. `isTarget` marks the
@@ -126,9 +225,7 @@ class MushafText {
     return [
       for (var n = start; n <= end; n++)
         (
-          text: isWarsh
-              ? _warsh.verse(surah, n)!.text
-              : quran.getVerse(surah, n),
+          text: isWarsh ? _warsh.verse(surah, n)!.text : hafsVerse(surah, n),
           isTarget: n >= first && n <= last,
         ),
     ];

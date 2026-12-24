@@ -33,6 +33,7 @@ class PlanProvider extends ChangeNotifier {
   final CloudSyncService _sync;
   final OutboxService? _outbox;
   final WritePathStore? _writePathStore;
+  final Duration? _aiWait;
 
   DailyPlan? _todayPlan;
   bool _isLoading = false;
@@ -47,6 +48,8 @@ class PlanProvider extends ChangeNotifier {
   int _planGen = 0;
   bool _disposed = false;
 
+  /// [aiWait] is the longest time to wait for an AI plan before the plan made
+  /// on the device is used. Null waits as long as the request itself.
   PlanProvider(
     this._db,
     this._auth,
@@ -54,7 +57,9 @@ class PlanProvider extends ChangeNotifier {
     AIPlanService? aiPlanService,
     OutboxService? outbox,
     WritePathStore? writePathStore,
+    Duration? aiWait,
   }) : _aiService = aiPlanService,
+       _aiWait = aiWait,
        _outbox = outbox,
        _writePathStore = writePathStore {
     _db.file.addListener(_onAccountChanged);
@@ -232,10 +237,7 @@ class PlanProvider extends ChangeNotifier {
   /// Enqueues an offline plan claim (§7.4): client-generated plans carry
   /// `revision` = completed-session count at generation time; the server
   /// reconciles highest-revision-wins per (profileId, date).
-  Future<void> _enqueuePlanClaim(
-    DailyPlan plan,
-    HifzDatabaseService db,
-  ) async {
+  Future<void> _enqueuePlanClaim(DailyPlan plan, HifzDatabaseService db) async {
     final outbox = _outbox;
     if (outbox == null) return;
     try {
@@ -403,11 +405,13 @@ class PlanProvider extends ChangeNotifier {
     _safeNotify();
 
     // Call AI
-    final rawResult = await _aiService!.generatePlan(
+    final request = _aiService!.generatePlan(
       profile: profile,
       progressSnapshot: progressSnapshot,
       recentSessions: recentSessions,
     );
+    final wait = _aiWait;
+    final rawResult = await (wait == null ? request : request.timeout(wait));
     if (!_isCurrent(generation)) return false;
 
     // Step 3: Validating result

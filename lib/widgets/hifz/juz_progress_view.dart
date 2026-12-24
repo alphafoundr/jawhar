@@ -42,7 +42,9 @@ class JuzProgressView extends StatelessWidget {
   /// All 30 juz, or null while they load.
   final List<JuzProgress>? juz;
   final bool failed;
-  final VoidCallback onBack;
+
+  /// Null when the screen is a tab, which has no way back.
+  final VoidCallback? onBack;
   final VoidCallback onShare;
   final VoidCallback onRetry;
   final ValueChanged<JuzProgress> onReview;
@@ -103,15 +105,19 @@ class JuzProgressView extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: JawharLayout.spacingMd),
         child: Row(
           children: [
-            _iconButton(
-              isRtl ? LucideIcons.arrowRight : LucideIcons.arrowLeft,
-              l10n.fcBack,
-              onBack,
-            ),
+            if (onBack != null)
+              _iconButton(
+                isRtl ? LucideIcons.arrowRight : LucideIcons.arrowLeft,
+                l10n.fcBack,
+                onBack!,
+              ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: JawharLayout.spacingMd,
+                padding: EdgeInsetsDirectional.only(
+                  start: onBack == null
+                      ? JawharLayout.spacingXl
+                      : JawharLayout.spacingMd,
+                  end: JawharLayout.spacingMd,
                 ),
                 child: Semantics(
                   header: true,

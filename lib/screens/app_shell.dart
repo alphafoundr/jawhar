@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:jawhar/config/api_config.dart';
 import 'package:jawhar/config/distribution_config.dart';
 import 'package:jawhar/providers/navigation_provider.dart';
 import 'package:jawhar/providers/notification_provider.dart';
@@ -8,6 +9,7 @@ import 'package:jawhar/providers/plan_provider.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/providers/update_provider.dart';
 import 'package:jawhar/screens/home_screen.dart';
+import 'package:jawhar/screens/new_app_shell.dart';
 import 'package:jawhar/screens/practice_screen.dart';
 import 'package:jawhar/screens/read_index_screen.dart';
 import 'package:jawhar/screens/profile_screen.dart';
@@ -80,6 +82,8 @@ class _AppShellState extends State<AppShell> {
     final nav = context.watch<NavigationProvider>();
     final theme = context.watch<ThemeProvider>();
     _syncSystemBars(nav, theme);
+    if (kNewDesign) return const NewAppShell();
+
     final double screenWidth = MediaQuery.of(context).size.width;
     final bool isWide = screenWidth > 768;
 

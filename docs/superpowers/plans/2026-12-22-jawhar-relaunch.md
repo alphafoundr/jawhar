@@ -155,7 +155,14 @@ one above it is green. Steps 2 and 3 may run beside step 1.
   tokens and IBM Plex into the app from `platform/design/figma-manifest.json`. M2 no longer owns that step.
 - New screens stay behind the compile-time switch `NEW_DESIGN`, off by default, until all four key
   screens are in. A 1.9.x fix can then still be cut from `main`.
-- Today, the session header and the verse sheet wait for Khalid's pick in M2's thread. No code before it.
+- Khalid approved Today, the session, the verse sheet and the Quran page on 2026-12-24. The source is
+  `docs/design/screens/core/README.md`.
+- M3 builds Today, the three-tab bar and the session. It owns `app_shell.dart` and the shared parts in
+  `lib/widgets/jawhar/`: the main button, the path step, the rating bar and the tab bar.
+- M4 builds the Quran page, the verse sheet and the audio player. It uses M3's shared parts only after
+  they are in `main`, and keeps the round button in its own files.
+- New wording: M3 adds at the end of both `l10n` files, M4 directly before `juzGridTitle`.
+- The first-open screens wait for Khalid's pick in M2's thread. M6 writes no screen before it.
 - The app icon and store art follow the black and white diamond. M7 does that work.
 - M3, before the app reads the server's plan: the server regenerates its copy of today's plan after any
   session fact. After a juz review, that copy moves to the next lines for someone learning part of a page.

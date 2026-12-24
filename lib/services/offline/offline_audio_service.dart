@@ -298,6 +298,9 @@ class OfflineAudioService extends ChangeNotifier {
     return result;
   }
 
+  /// Fires when the device joins or leaves a network.
+  Stream<void> get networkChanges => Connectivity().onConnectivityChanged;
+
   Future<bool> get isOffline async {
     try {
       final networks = await _connectivity();

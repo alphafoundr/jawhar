@@ -1,6 +1,7 @@
 import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/data/surah_metadata.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/services/warsh_text_service.dart';
 
 /// Zero-latency, offline Quran page data service.
@@ -39,7 +40,7 @@ class LocalVerseService {
       final end = segment['end'] as int;
 
       for (int v = start; v <= end; v++) {
-        final text = quran.getVerse(surah, v);
+        final text = MushafText.hafsVerse(surah, v);
         final verseKey = '$surah:$v';
         final globalId = _globalVerseId(surah, v);
 
