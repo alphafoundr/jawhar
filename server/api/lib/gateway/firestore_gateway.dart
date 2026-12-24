@@ -81,6 +81,29 @@ class FirestoreGateway {
     ];
   }
 
+  /// Deletes up to [limit] documents of [collectionPath] whose [field] is
+  /// before [cutoff]. Returns how many it deleted, so a caller can tell
+  /// whether more are waiting.
+  Future<int> deleteOlderThan(
+    String collectionPath,
+    String field,
+    DateTime cutoff, {
+    int limit = _deleteBatchSize,
+  }) async {
+    final snapshot = await _db
+        .collection(collectionPath)
+        .where(field, fs.WhereFilter.lessThan, cutoff)
+        .limit(limit)
+        .get();
+    if (snapshot.docs.isEmpty) return 0;
+    final batch = _db.batch();
+    for (final doc in snapshot.docs) {
+      batch.delete(doc.ref);
+    }
+    await batch.commit();
+    return snapshot.docs.length;
+  }
+
   /// Runs [updateFunction] inside a Firestore transaction. All reads must
   /// happen before writes (Firestore semantics). Retries are handled by the
   /// underlying SDK, EXCEPT for one verified 0.5.x defect we patch here:
@@ -116,12 +139,17 @@ class FirestoreGateway {
     throw lastError!;
   }
 
-  /// Matches both observed variants of the same defect: "Transaction is
-  /// invalid or expired" (when the failed rollback masks the commit error)
-  /// and "Transaction is invalid or closed" (when the commit error surfaces
-  /// directly).
-  static bool _isMaskedRetryableTransactionError(Object e) =>
-      e.toString().toLowerCase().contains('transaction is invalid');
+  /// Matches the observed variants of the same defect: "Transaction is
+  /// invalid or expired" (when the failed rollback masks the commit error),
+  /// "Transaction is invalid or closed" (when the commit error surfaces
+  /// directly) and "Can't swap from CLOSED to ACTIVE" (when a second read
+  /// meets the closed transaction before the commit does). The last wording
+  /// comes from the emulator's own transaction manager.
+  static bool _isMaskedRetryableTransactionError(Object e) {
+    final message = e.toString().toLowerCase();
+    return message.contains('transaction is invalid') ||
+        message.contains('swap from closed to active');
+  }
 
   /// Recursively deletes the document at [docPath] and every document in
   /// every (transitively) nested subcollection — `DELETE /v1/me` (§5 #11).
@@ -257,6 +285,29 @@ class GatewayTransaction {
       _db.doc(path),
       data,
       options: merge ? const fs.SetOptions.merge() : null,
+    );
+  }
+
+  /// Adds [amounts] to the numeric fields of the document at [path] and
+  /// creates it when missing. Reads nothing, so callers do not contend on it.
+  ///
+  /// [fields] are plain values merged in the same write. At least one is
+  /// required: with increments alone the SDK (0.5.2) sends an empty update
+  /// mask, and an absent mask would mean "replace the document".
+  void increment(
+    String path,
+    Map<String, int> amounts, {
+    required Map<String, Object> fields,
+  }) {
+    assert(fields.isNotEmpty);
+    _transaction.set(
+      _db.doc(path),
+      {
+        ...fields,
+        for (final entry in amounts.entries)
+          entry.key: fs.FieldValue.increment(entry.value),
+      },
+      options: const fs.SetOptions.merge(),
     );
   }
 

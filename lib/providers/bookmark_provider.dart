@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/models/bookmark_model.dart';
 import 'package:jawhar/models/bookmark_collection.dart';
 import 'package:jawhar/services/auth_service.dart';
@@ -36,6 +37,7 @@ class BookmarkProvider extends ChangeNotifier {
 
   BookmarkProvider(this._storage, this._auth, this._sync) {
     _load();
+    _sync.localDataChanged.addListener(reload);
   }
 
   bool _disposed = false;
@@ -47,6 +49,7 @@ class BookmarkProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _sync.localDataChanged.removeListener(reload);
     _highlightTimer?.cancel();
     super.dispose();
   }
@@ -140,6 +143,7 @@ class BookmarkProvider extends ChangeNotifier {
 
   void removeBookmark(String id) {
     _bookmarks.removeWhere((b) => b.id == id);
+    _storage.noteBookmarkDeleted(id);
     _save();
     notifyListeners();
   }
@@ -195,6 +199,7 @@ class BookmarkProvider extends ChangeNotifier {
     final idx = _bookmarks.indexWhere((b) => b.id == bookmarkId);
     if (idx == -1) return;
     _bookmarks[idx] = _bookmarks[idx].copyWith(
+      updatedAt: DateTime.now(),
       note: note,
       clearNote: note == null || note.isEmpty,
     );
@@ -207,6 +212,7 @@ class BookmarkProvider extends ChangeNotifier {
     final idx = _bookmarks.indexWhere((b) => b.id == bookmarkId);
     if (idx == -1) return;
     _bookmarks[idx] = _bookmarks[idx].copyWith(
+      updatedAt: DateTime.now(),
       colorIndex: colorIndex,
       clearColor: colorIndex == null,
       clearCustomColor: true,
@@ -220,6 +226,7 @@ class BookmarkProvider extends ChangeNotifier {
     final idx = _bookmarks.indexWhere((b) => b.id == bookmarkId);
     if (idx == -1) return;
     _bookmarks[idx] = _bookmarks[idx].copyWith(
+      updatedAt: DateTime.now(),
       customColor: argb,
       clearCustomColor: argb == null,
       clearColor: true,
@@ -233,6 +240,7 @@ class BookmarkProvider extends ChangeNotifier {
     final idx = _bookmarks.indexWhere((b) => b.id == bookmarkId);
     if (idx == -1) return;
     _bookmarks[idx] = _bookmarks[idx].copyWith(
+      updatedAt: DateTime.now(),
       collectionId: collectionId,
       clearCollection: collectionId == null,
     );
@@ -258,17 +266,24 @@ class BookmarkProvider extends ChangeNotifier {
   void renameCollection(String id, String newName) {
     final idx = _collections.indexWhere((c) => c.id == id);
     if (idx == -1) return;
-    _collections[idx] = _collections[idx].copyWith(name: newName);
+    _collections[idx] = _collections[idx].copyWith(
+      name: newName,
+      updatedAt: DateTime.now(),
+    );
     _saveCollections();
     notifyListeners();
   }
 
   void deleteCollection(String id) {
     _collections.removeWhere((c) => c.id == id);
+    _storage.noteCollectionDeleted(id);
     // Un-assign bookmarks from the deleted collection
     for (int i = 0; i < _bookmarks.length; i++) {
       if (_bookmarks[i].collectionId == id) {
-        _bookmarks[i] = _bookmarks[i].copyWith(clearCollection: true);
+        _bookmarks[i] = _bookmarks[i].copyWith(
+          clearCollection: true,
+          updatedAt: DateTime.now(),
+        );
       }
     }
     _save();
@@ -306,7 +321,7 @@ class BookmarkProvider extends ChangeNotifier {
           b.verseKey ?? '',
           locale: isAr ? 'ar' : 'en',
           tier: VerseRefFormat.full,
-          page: b.pageNumber,
+          page: MushafText.pageOfKey(b.verseKey) ?? b.pageNumber,
         );
         buffer.writeln('• $formattedRef');
       } else {
@@ -325,6 +340,13 @@ class BookmarkProvider extends ChangeNotifier {
   }
 
   // ── Persistence ──
+
+  /// Reads the bookmarks again, after a sync or an erase changed them. Without
+  /// it, the next edit would write the old list back.
+  void reload() {
+    _load();
+    _safeNotify();
+  }
 
   void _load() {
     _bookmarks = Bookmark.decodeList(_storage.getBookmarks());

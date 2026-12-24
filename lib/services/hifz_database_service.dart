@@ -13,21 +13,67 @@ import 'package:jawhar/utils/persisted_data_parser.dart';
 /// Manages profiles, page progress, session history, daily plans,
 /// flashcards, and mutashabihat groups.
 class HifzDatabaseService {
-  static const _dbName = 'hifz_data.db';
-  static const _dbVersion = 8;
+  /// The file every install starts with. `DeviceAccount` gives each further
+  /// account on the device a file of its own.
+  static const firstFile = 'hifz_data.db';
+  static const _dbVersion = 9;
 
-  Database? _db;
+  final Map<String, Future<Database>> _open;
+  final ValueNotifier<String> _file;
+
+  /// The service that [pinned] was called on.
+  final HifzDatabaseService? _source;
+
+  HifzDatabaseService()
+    : _open = {},
+      _file = ValueNotifier(firstFile),
+      _source = null;
+
+  HifzDatabaseService._pinned(HifzDatabaseService source)
+    : _open = source._open,
+      _file = ValueNotifier(source._file.value),
+      _source = source;
+
+  /// The file in use. It changes only when another account takes over the
+  /// device. Whoever keeps rows in memory listens to it and drops them: the
+  /// listeners run inside [use], before any other code can store them.
+  ValueListenable<String> get file => _file;
+
+  /// This service, fixed on the file in use now.
+  ///
+  /// Take it at the start of work that waits between its reads and writes, and
+  /// use it to the end. If the account changes meanwhile, the work still ends
+  /// in the file of the person who began it.
+  HifzDatabaseService pinned() =>
+      _source == null ? HifzDatabaseService._pinned(this) : this;
+
+  /// False on a [pinned] service once another account's file is in use.
+  bool get isInUse => _source == null || _source._file.value == _file.value;
 
   /// Get or initialize the database.
-  Future<Database> get database async {
-    _db ??= await _initDatabase();
-    return _db!;
+  Future<Database> get database => prepare(_file.value);
+
+  /// Opens a file without using it yet. An opened file stays open, so that a
+  /// write that began before a switch still ends in its own file.
+  Future<Database> prepare(String file) {
+    final opened = _open[file];
+    if (opened != null) return opened;
+    final opening = _openFile(file);
+    _open[file] = opening;
+    // A failure must not stay, or every later call would fail with it.
+    opening.then<void>((_) {}, onError: (Object _) {
+      _open.remove(file);
+    });
+    return opening;
   }
 
-  Future<Database> _initDatabase() async {
+  /// From now on every call works on [file]. [prepare] it first.
+  void use(String file) => _file.value = file;
+
+  Future<Database> _openFile(String file) async {
     if (kIsWeb) {
       return webDatabaseFactory.openDatabase(
-        _dbName,
+        file,
         options: OpenDatabaseOptions(
           version: _dbVersion,
           onCreate: _onCreate,
@@ -37,7 +83,7 @@ class HifzDatabaseService {
     }
 
     final dbPath = await _databaseDirectory();
-    final path = join(dbPath, _dbName);
+    final path = join(dbPath, file);
 
     return openDatabase(
       path,
@@ -196,6 +242,9 @@ class HifzDatabaseService {
 
     // ── Sync outbox (cloud-first migration §7.2) ──
     await _createSyncOutboxTable(db);
+
+    // ── Daily session state ──
+    await _createDailySessionsTable(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -250,6 +299,33 @@ class HifzDatabaseService {
       // Cloud-first migration (roadmap §7.2): uid-partitioned sync outbox.
       await _createSyncOutboxTable(db);
     }
+    if (oldVersion < 9) {
+      await _createDailySessionsTable(db);
+    }
+  }
+
+  /// Creates the `daily_sessions` table: one row for each four-step session,
+  /// saved after every action so that a killed session can continue.
+  ///
+  /// `state` is `DailySession.toJson()`. `status` is `active`, `recorded`
+  /// (it is in session_history and the outbox), `closed` (it ended with
+  /// nothing to record) or `unreadable` (written by a newer app).
+  Future<void> _createDailySessionsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS daily_sessions (
+        id TEXT PRIMARY KEY,
+        profileId TEXT NOT NULL,
+        date TEXT NOT NULL,
+        status TEXT NOT NULL,
+        state TEXT NOT NULL,
+        updatedAt TEXT NOT NULL,
+        FOREIGN KEY (profileId) REFERENCES profiles(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_daily_sessions_profile_status
+        ON daily_sessions (profileId, status, updatedAt)
+    ''');
   }
 
   /// Creates the `sync_outbox` table (roadmap §7.2).
@@ -389,8 +465,9 @@ class HifzDatabaseService {
 
   /// Delete a profile and all associated data (cascade).
   Future<void> deleteProfile(String profileId) async {
-    await resetProgress(profileId);
-    final db = await database;
+    final here = pinned();
+    await here.resetProgress(profileId);
+    final db = await here.database;
     await db.delete('profiles', where: 'id = ?', whereArgs: [profileId]);
     await db.delete(
       'streak_data',
@@ -601,8 +678,9 @@ class HifzDatabaseService {
 
   /// Record today as an active day (increments total, doesn't double-count).
   Future<void> recordActiveDay(String profileId) async {
-    final db = await database;
-    final streak = await getStreak(profileId);
+    final here = pinned();
+    final db = await here.database;
+    final streak = await here.getStreak(profileId);
     final today = DateTime.now();
     final todayDate = DateTime(today.year, today.month, today.day);
 
@@ -749,6 +827,28 @@ class HifzDatabaseService {
       limit: limit,
     );
     return results.map(Flashcard.fromMap).toList();
+  }
+
+  /// All of a profile's cards, due or not.
+  Future<List<Flashcard>> getAllFlashcards(String profileId) async {
+    final db = await database;
+    final results = await db.query(
+      'flashcards',
+      where: 'profile_id = ?',
+      whereArgs: [profileId],
+    );
+    return results.map(Flashcard.fromMap).toList();
+  }
+
+  /// One card, or null when it no longer exists.
+  Future<Flashcard?> getFlashcard(String id) async {
+    final db = await database;
+    final results = await db.query(
+      'flashcards',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    return results.isEmpty ? null : Flashcard.fromMap(results.first);
   }
 
   /// Get total and due card counts for a profile.
@@ -1002,7 +1102,8 @@ class HifzDatabaseService {
   }
 
   /// Reset all progress for a profile (keeps the profile itself).
-  /// Erases: page_progress, session_history, daily_plans, flashcards, streak data.
+  /// Erases: page_progress, session_history, daily_sessions, daily_plans,
+  /// flashcards, streak data.
   Future<void> resetProgress(String profileId) async {
     final db = await database;
     await db.delete(
@@ -1017,6 +1118,11 @@ class HifzDatabaseService {
     );
     await db.delete(
       'daily_plans',
+      where: 'profileId = ?',
+      whereArgs: [profileId],
+    );
+    await db.delete(
+      'daily_sessions',
       where: 'profileId = ?',
       whereArgs: [profileId],
     );
@@ -1038,12 +1144,111 @@ class HifzDatabaseService {
     );
   }
 
+  /// Whether the person did anything under a profile. A daily plan counts only
+  /// when a part of it is done, because opening Today creates one. Any row in
+  /// a table added later counts.
+  Future<bool> hasUse(String profileId) async {
+    final db = await database;
+    for (final table in await _userTables(db)) {
+      if (table == 'profiles') continue;
+      final info = await db.rawQuery('PRAGMA table_info($table)');
+      final columns = info.map((row) => row['name']).toSet();
+      final String owner;
+      if (columns.contains('profileId')) {
+        owner = 'profileId';
+      } else if (columns.contains('profile_id')) {
+        owner = 'profile_id';
+      } else {
+        continue;
+      }
+      final use = switch (table) {
+        'streak_data' => ' AND totalActiveDays > 0',
+        // Opening Today makes cards. Only a reviewed one is the person's.
+        'flashcards' =>
+          ' AND id IN (SELECT card_id FROM flashcard_reviews)',
+        'daily_plans' =>
+          ' AND (isCompleted = 1 OR sabaqDoneOffline = 1 '
+              'OR sabqiDoneOffline = 1 OR manzilDoneOffline = 1)',
+        _ => '',
+      };
+      final rows = await db.query(
+        table,
+        columns: [owner],
+        where: '$owner = ?$use',
+        whereArgs: [profileId],
+        limit: 1,
+      );
+      if (rows.isNotEmpty) return true;
+    }
+    return false;
+  }
+
+  /// Adds the account's profile to this device in one transaction. Other
+  /// profiles keep their rows, and are switched off when [activate] is true.
+  Future<void> restoreProfile(
+    MemoryProfile profile, {
+    required bool activate,
+    StreakData streak = const StreakData(),
+  }) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      if (activate) await txn.update('profiles', {'isActive': 0});
+      final row = {...profile.toMap(), 'isActive': activate ? 1 : 0};
+      final updated = await txn.update(
+        'profiles',
+        row,
+        where: 'id = ?',
+        whereArgs: [profile.id],
+      );
+      if (updated == 0) await txn.insert('profiles', row);
+      await txn.insert('streak_data', {
+        'profileId': profile.id,
+        'totalActiveDays': streak.totalActiveDays,
+        'lastActiveDate': streak.lastActiveDate?.toIso8601String(),
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    });
+  }
+
+  /// Every table that holds something the person did: all of them except the
+  /// bundled mutashabihat list.
+  Future<List<String>> _userTables(DatabaseExecutor db) async {
+    final rows = await db.query(
+      'sqlite_master',
+      columns: ['name'],
+      where: "type = 'table'",
+    );
+    return [
+      for (final row in rows)
+        if (row['name'] case final String name
+            when !name.startsWith('sqlite_') &&
+                name != 'android_metadata' &&
+                name != 'mutashabihat_groups')
+          name,
+    ];
+  }
+
+  /// Erases everything the person did on this device, in one transaction. The
+  /// files of other accounts are not touched.
+  ///
+  /// It empties every table of [_userTables], so a table added later is erased
+  /// without a change here. The bundled list carries the person's mastery
+  /// marks, which go back to zero.
+  Future<void> eraseUserData() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      for (final table in await _userTables(txn)) {
+        await txn.delete(table);
+      }
+      await txn.update('mutashabihat_groups', {'user_status': 0});
+    });
+  }
+
   /// Close the database.
   Future<void> close() async {
-    final db = _db;
-    if (db != null) {
-      await db.close();
-      _db = null;
+    final opened = _open.values.toList();
+    _open.clear();
+    for (final db in opened) {
+      await (await db).close();
     }
   }
 

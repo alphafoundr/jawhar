@@ -148,6 +148,17 @@ Read live state before acting; the ledger `docs/ledger.md` records the latest ce
    never run `ios.yml` on a ref older than that change. A plain `v*` tag
    starts it too.
 
+10. **One cloud slot per account, one data set per account.** The client writes
+   to `users/{uid}` only through `AccountSlot`, which refuses every profile but
+   the slot's owner. `DeviceAccount` decides whose data is on the device: each
+   account has its own database file, and preferences are set aside on a
+   switch. A provider that keeps rows in memory drops them when
+   `HifzDatabaseService.file` changes, and work that waits between a read and
+   a write takes `HifzDatabaseService.pinned()` first. A new preference key is
+   set aside too, unless `LocalStorageService` lists it as a device setting.
+   Anything a person leaves outside the database and the preferences, such as
+   a file, is deleted in `eraseDevice` in `main.dart`.
+
 ## 4. Testing & CI map
 
 | Suite | Command | Gate |

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/data/surah_metadata.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/providers/context_provider.dart';
@@ -212,19 +212,17 @@ class SurahDetailSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     ...asbabEntries.take(5).map((entry) {
-                      final verseRef = entry.ayahs.length == 1
-                          ? l10n.undSurahVerse(entry.ayahs.first)
-                          : l10n.undSurahVersesRange(
-                              entry.ayahs.first,
-                              entry.ayahs.last,
-                            );
+                      final verseRef = VerseRefFormatter.versesLabel(
+                        l10n,
+                        surah.id,
+                        entry.ayahs.first,
+                        entry.ayahs.last,
+                      );
 
-                      final versesArabic = entry.ayahs
-                          .map(
-                            (a) =>
-                                '${quran.getVerse(surah.id, a)} ﴿${VerseRefFormatter.delocalizeNumbers(quran.getVerseEndSymbol(a))}﴾',
-                          )
-                          .join(' ');
+                      final versesArabic = MushafText.passage(
+                        surah.id,
+                        entry.ayahs,
+                      );
 
                       return Container(
                         width: double.infinity,
@@ -289,7 +287,8 @@ class SurahDetailSheet extends StatelessWidget {
                                     textDirection: TextDirection.rtl,
                                     child: Text(
                                       versesArabic,
-                                      style: GoogleFonts.amiri(
+                                      style: MushafText.style(
+                                        plain: true,
                                         fontSize: 14,
                                         height: 1.6,
                                         color: theme.primaryText,

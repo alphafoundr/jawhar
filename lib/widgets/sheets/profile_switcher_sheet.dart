@@ -96,13 +96,22 @@ class ProfileSwitcherSheet extends StatelessWidget {
                                 'ar';
 
                             await profileProvider.switchProfile(p.id);
+                            // Another account can take over during the wait.
+                            if (profileProvider.activeProfile?.id != p.id) {
+                              if (context.mounted) Navigator.of(context).pop();
+                              return;
+                            }
 
                             // Sync default reciter from profile
                             final defaultId = p.defaultReciterId;
                             final defaultSource = p.defaultReciterSource;
 
                             final match = readingProvider.reciters
-                                .where((r) => r.id == defaultId)
+                                .where(
+                                  (r) =>
+                                      r.id == defaultId &&
+                                      r.apiSource.name == defaultSource.name,
+                                )
                                 .firstOrNull;
                             if (match != null) {
                               storage.saveDefaultReciter(
@@ -144,10 +153,19 @@ class ProfileSwitcherSheet extends StatelessWidget {
                               );
                             }
 
+                            // The profile's reciter may recite the other
+                            // rewaya than the one on the page.
+                            audioProvider.useRewaya(
+                              readingProvider.selectedRewaya,
+                              isArabic: isArabic,
+                            );
+
                             planProvider.clearPlan();
-                            await planProvider.loadOrGeneratePlan(p);
-                            await analyticsProvider.loadAnalytics(p);
-                            await flashcardProvider.loadDueCards(p.id);
+                            await Future.wait([
+                              planProvider.loadOrGeneratePlan(p),
+                              analyticsProvider.loadAnalytics(p),
+                              flashcardProvider.loadDueCards(p.id),
+                            ]);
                           }
                           if (context.mounted) Navigator.of(context).pop();
                         },

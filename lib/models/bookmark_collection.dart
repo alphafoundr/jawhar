@@ -6,23 +6,29 @@ class BookmarkCollection {
   final String name;
   final int iconIndex; // index into predefined icon set
   final DateTime createdAt;
+  final DateTime? updatedAt; // last edit (null = never edited)
 
   const BookmarkCollection({
     required this.id,
     required this.name,
     this.iconIndex = 0,
     required this.createdAt,
+    this.updatedAt,
   });
 
   static String generateId() =>
       DateTime.now().microsecondsSinceEpoch.toString();
 
-  BookmarkCollection copyWith({String? name, int? iconIndex}) =>
-      BookmarkCollection(
+  BookmarkCollection copyWith({
+    String? name,
+    int? iconIndex,
+    DateTime? updatedAt,
+  }) => BookmarkCollection(
         id: id,
         name: name ?? this.name,
         iconIndex: iconIndex ?? this.iconIndex,
         createdAt: createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
       );
 
   Map<String, dynamic> toJson() => {
@@ -30,6 +36,7 @@ class BookmarkCollection {
     'name': name,
     'iconIndex': iconIndex,
     'createdAt': createdAt.millisecondsSinceEpoch,
+    if (updatedAt != null) 'updatedAt': updatedAt!.millisecondsSinceEpoch,
   };
 
   factory BookmarkCollection.fromJson(Map<String, dynamic> json) =>
@@ -40,6 +47,9 @@ class BookmarkCollection {
         createdAt: DateTime.fromMillisecondsSinceEpoch(
           json['createdAt'] as int,
         ),
+        updatedAt: json['updatedAt'] is int
+            ? DateTime.fromMillisecondsSinceEpoch(json['updatedAt'] as int)
+            : null,
       );
 
   static String encodeList(List<BookmarkCollection> collections) =>

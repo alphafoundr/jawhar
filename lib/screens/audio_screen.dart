@@ -9,6 +9,7 @@ import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/screens/reading_screen.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/theme/geist_typography.dart';
+import 'package:jawhar/utils/verse_ref_formatter.dart';
 
 class AudioScreen extends StatefulWidget {
   const AudioScreen({super.key});
@@ -231,7 +232,7 @@ class _AudioScreenState extends State<AudioScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${loc!.audioNowPlaying} — ${audio.activeVerseKey}',
+                          '${loc!.audioNowPlaying} — ${VerseRefFormatter.format(audio.activeVerseKey!, locale: loc.localeName)}',
                           style: TextStyle(
                             fontFamily: GeistTypography.primaryFontFamily,
                             fontSize: 12,
@@ -346,7 +347,13 @@ class _AudioScreenState extends State<AudioScreen>
     return GestureDetector(
       onTap: () {
         // Select this reciter and switch to Surahs tab
-        audio.setReciter(reciter.id, name: reciter.reciterName);
+        audio.setReciter(
+          reciter.id,
+          name: reciter.reciterName,
+          apiSource: reciter.apiSource,
+          serverUrl: reciter.serverUrl,
+          moshafId: reciter.moshafId,
+        );
         _tabController.animateTo(1);
       },
       child: Container(

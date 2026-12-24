@@ -1,10 +1,10 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:jawhar/providers/locale_provider.dart';
-import 'package:jawhar/providers/quran_reading_provider.dart';
 import 'package:jawhar/screens/app_shell.dart';
 import 'package:jawhar/services/auth_service.dart';
 import 'package:jawhar/services/local_storage_service.dart';
@@ -12,6 +12,7 @@ import 'package:jawhar/theme/geist_tokens.dart';
 import 'package:jawhar/theme/geist_typography.dart';
 import 'package:jawhar/widgets/geist_button.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
+import 'package:jawhar/utils/rewaya_switch.dart';
 
 /// First-launch onboarding — Vercel/Geist Design System, dark-mode first.
 ///
@@ -103,13 +104,12 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   void _completeOnboarding() {
     final storage = context.read<LocalStorageService>();
-    final reading = context.read<QuranReadingProvider>();
 
     // Apply language
     context.read<LocaleProvider>().setLocale(Locale(_selectedLang));
 
     // Apply rewaya
-    reading.setRewaya(_selectedRewaya);
+    unawaited(switchRewaya(context, _selectedRewaya));
     storage.setOnboardingComplete();
 
     Navigator.of(

@@ -11,7 +11,6 @@ import 'package:jawhar/providers/session_provider.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/models/session_recipe_models.dart';
 import 'package:jawhar/widgets/audio_player_bridge.dart';
-import 'package:jawhar/widgets/hifz/verse_highlighter.dart';
 import 'package:jawhar/widgets/overlays.dart';
 import 'package:jawhar/widgets/floating_corner_card.dart';
 import 'package:jawhar/theme/semantic_colors.dart';
@@ -34,6 +33,9 @@ class SessionOverlay extends StatefulWidget {
   final VoidCallback? onSkip;
   final VoidCallback? onTogglePause;
   final List<Verse> verses;
+
+  /// The verse the user selected on the page. The play button starts from it.
+  final int? selectedVerseId;
   final bool isFullScreen;
   final VoidCallback onMinimize;
   final VoidCallback onExit;
@@ -47,6 +49,7 @@ class SessionOverlay extends StatefulWidget {
     this.onSkip,
     this.onTogglePause,
     required this.verses,
+    this.selectedVerseId,
     this.isFullScreen = false,
     required this.onMinimize,
     required this.onExit,
@@ -117,6 +120,24 @@ class _SessionOverlayState extends State<SessionOverlay> {
     );
   }
 
+  /// The verse that plays, or the one that the play button starts.
+  String _playerTitle(AudioProvider audio) {
+    final locale = AppLocalizations.of(context)!.localeName;
+    final surah = widget.verses.isEmpty
+        ? ''
+        : VerseRefFormatter.surahName(
+            VerseRefFormatter.parse(widget.verses.first.verseKey).$1,
+            locale,
+          );
+    return audio.pageVerseLabel(
+          widget.verses,
+          locale: locale,
+          selectedVerseId: widget.selectedVerseId,
+          tier: VerseRefFormat.compact,
+        ) ??
+        surah;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>();
@@ -136,14 +157,7 @@ class _SessionOverlayState extends State<SessionOverlay> {
           : 0.0;
 
       // Build the playing title
-      String playingVerseLabel = l.audioSelectVerse;
-      if (audioProvider.activeVerseKey != null) {
-        playingVerseLabel = VerseRefFormatter.format(
-          audioProvider.activeVerseKey!,
-          locale: l.localeName,
-          tier: VerseRefFormat.compact,
-        );
-      }
+      final playingVerseLabel = _playerTitle(audioProvider);
 
       return Positioned.fill(
         child: Stack(
@@ -377,17 +391,10 @@ class _SessionOverlayState extends State<SessionOverlay> {
                 repeatCount: audioProvider.repeatCount,
                 onToggleExpand: () =>
                     setState(() => _isAudioExpanded = !_isAudioExpanded),
-                onTogglePlay: () {
-                  if (audioProvider.activeVerseKey == null &&
-                      widget.verses.isNotEmpty) {
-                    SessionAudioHelper.playPageAudio(
-                      audioProvider,
-                      widget.verses,
-                    );
-                  } else {
-                    audioProvider.togglePlay();
-                  }
-                },
+                onTogglePlay: () => audioProvider.togglePage(
+                  widget.verses,
+                  selectedVerseId: widget.selectedVerseId,
+                ),
                 onReciterMenuTapped: _showReciterMenu,
                 onSettingsTapped: _showAudioSettings,
                 onSkipNext: () => audioProvider.skipToNextVerse(),
@@ -556,14 +563,7 @@ class _SessionOverlayState extends State<SessionOverlay> {
         : 0.0;
 
     // Build the playing title
-    String playingVerseLabel = AppLocalizations.of(context)!.audioSelectVerse;
-    if (audioProvider.activeVerseKey != null) {
-      playingVerseLabel = VerseRefFormatter.format(
-        audioProvider.activeVerseKey!,
-        locale: AppLocalizations.of(context)!.localeName,
-        tier: VerseRefFormat.compact,
-      );
-    }
+    final playingVerseLabel = _playerTitle(audioProvider);
 
     return SafeArea(
       top: false,
@@ -749,17 +749,10 @@ class _SessionOverlayState extends State<SessionOverlay> {
               repeatCount: audioProvider.repeatCount,
               onToggleExpand: () =>
                   setState(() => _isAudioExpanded = !_isAudioExpanded),
-              onTogglePlay: () {
-                if (audioProvider.activeVerseKey == null &&
-                    widget.verses.isNotEmpty) {
-                  SessionAudioHelper.playPageAudio(
-                    audioProvider,
-                    widget.verses,
-                  );
-                } else {
-                  audioProvider.togglePlay();
-                }
-              },
+              onTogglePlay: () => audioProvider.togglePage(
+                widget.verses,
+                selectedVerseId: widget.selectedVerseId,
+              ),
               onReciterMenuTapped: _showReciterMenu,
               onSettingsTapped: _showAudioSettings,
               onSkipNext: () => audioProvider.skipToNextVerse(),

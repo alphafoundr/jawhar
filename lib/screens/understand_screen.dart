@@ -216,7 +216,7 @@ class _UnderstandScreenState extends State<UnderstandScreen> {
                     child: Text(
                       _searchQuery.isEmpty
                           ? l10n.undAllSurahs
-                          : '${filtered.length} ${l10n.undResults}',
+                          : l10n.undResultsCount(filtered.length),
                       style: TextStyle(
                         fontFamily: GeistTypography.primaryFontFamily,
                         fontSize: 12,

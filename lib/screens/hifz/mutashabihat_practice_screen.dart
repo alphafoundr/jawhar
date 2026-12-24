@@ -1,11 +1,11 @@
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:jawhar/models/flashcard_models.dart';
 import 'package:jawhar/services/hifz_database_service.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:jawhar/theme/geist_typography.dart';
@@ -81,17 +81,38 @@ class _MutashabihatPracticeScreenState
     }
   }
 
-  String _getVerseText(String verseKey) {
-    final parts = verseKey.split(':');
-    if (parts.length != 2) return '';
-    final surah = int.tryParse(parts[0]);
-    final verse = int.tryParse(parts[1]);
-    if (surah == null || verse == null) return '';
-    try {
-      return quran.getVerse(surah, verse);
-    } catch (_) {
-      return '';
+  /// The text of a verse. The dataset holds Hafs text, which a Warsh reader
+  /// must not see.
+  String _textOf(String verseKey, String datasetText) =>
+      MushafText.isWarsh || datasetText.isEmpty
+      ? MushafText.verseByKey(verseKey)
+      : datasetText;
+
+  /// The words that only one of the two verses has. The dataset lists them for
+  /// Hafs. For Warsh they come from the two Warsh texts.
+  ({List<String> src, List<String> mut}) _uniqueWords(MutashabihatGroup group) {
+    if (!MushafText.isWarsh) {
+      return (
+        src: group.uniqueWords['src'] ?? const [],
+        mut: group.uniqueWords['mut'] ?? const [],
+      );
     }
+    // Pause marks do not make a word different.
+    String bare(String word) =>
+        word.replaceAll(RegExp('[\u06D6-\u06DC\u06DE\u06E9]'), '');
+    final src = MushafText.verseByKey(group.sourceVerseKey).split(' ');
+    final mut = MushafText.verseByKey(
+      group.similarVerses.first.verseKey,
+    ).split(' ');
+    List<String> only(List<String> words, List<String> others) {
+      final known = others.map(bare).toSet();
+      return [
+        for (final w in words)
+          if (bare(w).isNotEmpty && !known.contains(bare(w))) w,
+      ];
+    }
+
+    return (src: only(src, mut), mut: only(mut, src));
   }
 
   @override
@@ -255,13 +276,9 @@ class _MutashabihatPracticeScreenState
   // ═══════════════════════════════════
 
   Widget _buildSpotDiffCard(ThemeProvider theme, MutashabihatGroup group) {
-    final srcText = group.sourceText.isNotEmpty
-        ? group.sourceText
-        : _getVerseText(group.sourceVerseKey);
+    final srcText = _textOf(group.sourceVerseKey, group.sourceText);
     final mutVerse = group.similarVerses.first;
-    final mutText = mutVerse.text.isNotEmpty
-        ? mutVerse.text
-        : _getVerseText(mutVerse.verseKey);
+    final mutText = _textOf(mutVerse.verseKey, mutVerse.text);
     final srcSurahId = int.tryParse(group.sourceVerseKey.split(':').first) ?? 1;
     final mutSurahId = int.tryParse(mutVerse.verseKey.split(':').first) ?? 1;
     final srcName = VerseRefFormatter.surahName(
@@ -272,8 +289,7 @@ class _MutashabihatPracticeScreenState
       mutSurahId,
       AppLocalizations.of(context)!.localeName,
     );
-    final srcWords = group.uniqueWords['src'] ?? [];
-    final mutWords = group.uniqueWords['mut'] ?? [];
+    final (src: srcWords, mut: mutWords) = _uniqueWords(group);
 
     return Column(
       children: [
@@ -390,24 +406,12 @@ class _MutashabihatPracticeScreenState
     final mutSurah = int.tryParse(mutParts.first) ?? 1;
     final mutAyah = int.tryParse(mutParts.last) ?? 1;
     final mutSurahName = quran.getSurahNameArabic(mutSurah);
-    final totalVerses = quran.getVerseCount(mutSurah);
 
     // Get 2 before and 2 after
-    final contextVerses = <MapEntry<int, String>>[];
-    for (
-      int v = (mutAyah - 2).clamp(1, totalVerses);
-      v <= (mutAyah + 2).clamp(1, totalVerses);
-      v++
-    ) {
-      try {
-        contextVerses.add(MapEntry(v, quran.getVerse(mutSurah, v)));
-      } catch (_) {}
-    }
+    final contextVerses = MushafText.around(mutSurah, mutAyah);
 
     // Source verse for comparison
-    final srcText = group.sourceText.isNotEmpty
-        ? group.sourceText
-        : _getVerseText(group.sourceVerseKey);
+    final srcText = _textOf(group.sourceVerseKey, group.sourceText);
     final srcSurahId = int.tryParse(group.sourceVerseKey.split(':').first) ?? 1;
     final srcName = VerseRefFormatter.surahName(
       srcSurahId,
@@ -462,16 +466,16 @@ class _MutashabihatPracticeScreenState
               for (final entry in contextVerses) ...[
                 ExcludeSemantics(
                   child: Text(
-                    entry.value,
+                    entry.text,
                     textAlign: TextAlign.center,
                     textDirection: TextDirection.rtl,
-                    style: GoogleFonts.amiriQuran(
+                    style: MushafText.style(
                       fontSize: 18,
                       height: 2.0,
-                      color: entry.key == mutAyah
+                      color: entry.isTarget
                           ? const Color(0xFFF59E0B)
                           : theme.primaryText,
-                      fontWeight: entry.key == mutAyah
+                      fontWeight: entry.isTarget
                           ? FontWeight.w700
                           : FontWeight.normal,
                     ),
@@ -508,7 +512,7 @@ class _MutashabihatPracticeScreenState
                   tier: VerseRefFormat.compact,
                 ),
                 text: srcText,
-                highlightWords: group.uniqueWords['src'] ?? [],
+                highlightWords: _uniqueWords(group).src,
                 highlightColor: const Color(0xFF3B82F6),
                 hidden: false,
               ),
@@ -525,8 +529,7 @@ class _MutashabihatPracticeScreenState
   // ═══════════════════════════════════
 
   Widget _buildQuizCard(ThemeProvider theme, MutashabihatGroup group) {
-    final srcWords = group.uniqueWords['src'] ?? [];
-    final mutWords = group.uniqueWords['mut'] ?? [];
+    final (src: srcWords, mut: mutWords) = _uniqueWords(group);
     final srcSurahId = int.tryParse(group.sourceVerseKey.split(':').first) ?? 1;
     final mutVerse = group.similarVerses.first;
     final mutSurahId = int.tryParse(mutVerse.verseKey.split(':').first) ?? 1;
@@ -588,7 +591,7 @@ class _MutashabihatPracticeScreenState
             child: Text(
               quizWord,
               textDirection: TextDirection.rtl,
-              style: GoogleFonts.amiriQuran(
+              style: MushafText.style(
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
                 color: theme.accentColor,
@@ -818,7 +821,7 @@ class _MutashabihatPracticeScreenState
         text,
         textAlign: TextAlign.center,
         textDirection: TextDirection.rtl,
-        style: GoogleFonts.amiriQuran(
+        style: MushafText.style(
           fontSize: 18,
           height: 2.0,
           color: theme.primaryText,
@@ -837,7 +840,7 @@ class _MutashabihatPracticeScreenState
       spans.add(
         TextSpan(
           text: i > 0 ? ' $w' : w,
-          style: GoogleFonts.amiriQuran(
+          style: MushafText.style(
             fontSize: 18,
             height: 2.0,
             color: isHighlight ? color : theme.primaryText,

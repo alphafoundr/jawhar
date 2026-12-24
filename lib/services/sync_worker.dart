@@ -360,8 +360,8 @@ class SyncWorker extends ChangeNotifier with WidgetsBindingObserver {
   /// VALID for its remaining lifetime even after `auth.deleteUser` — a
   /// drain racing the server-side tree deletion would recreate
   /// `users/{uid}` docs that are then orphaned forever (no client can ever
-  /// authenticate as that uid again). Callers must quiesce + clear the
-  /// uid's outbox rows BEFORE calling the API.
+  /// authenticate as that uid again). Callers must quiesce BEFORE calling
+  /// the API, and clear the uid's outbox rows only once it confirmed.
   ///
   /// Lifted by [resumeAfterFailedAccountDeletion] (deletion failed, user
   /// keeps the account) or automatically on sign-out (a fresh sign-in must

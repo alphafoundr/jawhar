@@ -343,7 +343,9 @@ class _SessionScreenState extends State<SessionScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                '${(session.targetSeconds / 60).ceil()} min',
+                AppLocalizations.of(
+                  context,
+                )!.planMinDuration((session.targetSeconds / 60).ceil()),
                 style: TextStyle(
                   fontFamily: GeistTypography.primaryFontFamily,
                   fontSize: 12,
@@ -495,11 +497,9 @@ class _SessionScreenState extends State<SessionScreen> {
             ? AppLocalizations.of(
                 context,
               )!.sessionFromVerse(plan!.sabaqStartVerse!)
-            : AppLocalizations.of(context)!.planPageLines(
-                plan?.sabaqPage ?? 0,
-                plan?.sabaqLineStart ?? 1,
-                plan?.sabaqLineEnd ?? 15,
-              );
+            : AppLocalizations.of(
+                context,
+              )!.planLines(plan?.sabaqLineStart ?? 1, plan?.sabaqLineEnd ?? 15);
         return AppLocalizations.of(
           context,
         )!.sessionPageAndInfo(plan?.sabaqPage.toString() ?? "?", lineInfo);
@@ -614,12 +614,10 @@ class _SessionScreenState extends State<SessionScreen> {
 
     final plan = session.plan;
     final lineInfo = plan?.sabaqStartVerse != null
-        ? 'from verse ${plan!.sabaqStartVerse}'
-        : AppLocalizations.of(context)!.planPageLines(
-            plan?.sabaqPage ?? 0,
-            plan?.sabaqLineStart ?? 1,
-            plan?.sabaqLineEnd ?? 15,
-          );
+        ? AppLocalizations.of(context)!.sessionFromVerse(plan!.sabaqStartVerse!)
+        : AppLocalizations.of(
+            context,
+          )!.planLines(plan?.sabaqLineStart ?? 1, plan?.sabaqLineEnd ?? 15);
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -834,7 +832,12 @@ class _SessionScreenState extends State<SessionScreen> {
     _totalVersesOnPage = verses.length;
 
     // If carry-over from previous session, start from that verse
-    final startVerse = session.plan?.sabaqStartVerse ?? 1;
+    // The number counts verses on the page, and the page may have fewer after
+    // a change of rewaya.
+    final startVerse = (session.plan?.sabaqStartVerse ?? 1).clamp(
+      1,
+      verses.isEmpty ? 1 : verses.length,
+    );
     _lastVerseLearned = startVerse; // Default to the starting verse
 
     if (!mounted) return;

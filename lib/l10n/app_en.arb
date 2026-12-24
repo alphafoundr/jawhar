@@ -92,7 +92,6 @@
   "profileReplayOnboardingDesc": "Change language and reading preference",
   "readingRead": "Read",
   "readingTafsir": "Tafsir",
-  "readingSelectVerse": "Select a verse",
   "themeAppearance": "Appearance",
   "themeLight": "Light",
   "themeDark": "Dark",
@@ -152,8 +151,8 @@
   "werd_1Page": "1 page",
   "werd_30Pages": "30 pages",
   "werdSave": "Save Werd",
-  "werdSummaryFixed": "Read {pages} pages daily (Pages {start}–{end})",
-  "werdSummaryDaily": "Read {pages} pages daily ≈ {days} days to finish",
+  "werdSummaryFixed": "Read {pages, plural, =1 {1 page} other {{pages} pages}} daily (Pages {start}–{end})",
+  "werdSummaryDaily": "Read {pages, plural, =1 {1 page} other {{pages} pages}} daily ≈ {days, plural, =1 {1 day} other {{days} days}} to finish",
   "werdErrorRange": "Start page must be before end page",
   "navIndex": "Index",
   "navTabSurah": "Surah",
@@ -337,7 +336,7 @@
   "pracStrengthen": "Strengthen your memorization",
   "pracRegenCards": "Regenerate all cards",
   "pracMixedReview": "Mixed Review",
-  "pracMixedReviewSubtitle": "{count} cards · ~{minutes} min · All types",
+  "pracMixedReviewSubtitle": "{count, plural, =1 {1 card} other {{count} cards}} · ~{minutes} min · All types",
   "@pracMixedReviewSubtitle": {
     "placeholders": {
       "count": {
@@ -435,7 +434,7 @@
   "profileActionCancel": "Cancel",
   "profileDeleteAccount": "Delete Account",
   "profileDeleteAccountDialogTitle": "Delete Account?",
-  "profileDeleteAccountDialogDesc": "This will permanently delete your cloud data and Google account link. Your local data will remain on this device.",
+  "profileDeleteAccountDialogDesc": "This permanently deletes your Jawhar account and everything it keeps in the cloud: your profile, page progress, sessions, plans, flashcards, active days, bookmarks and settings. Your Google or Apple account is not affected. The data on this device stays unless you choose to erase it.",
   "profileSignInGoogle": "Sign in with Google",
   "profileSignInGoogleDesc": "Back up and sync your data across devices",
   "signInWithApple": "Sign in with Apple",
@@ -453,9 +452,6 @@
   "progAssOkay": "Okay",
   "progAssNeedsWork": "Needs Work",
   "homeReadyToStart": "Ready to start, {name}?",
-  "homeActiveDaysKeepItUp": "{days} active days — keep it up!",
-  "homeSessionCompleted": "Today: {count} session completed",
-  "homeSessionsCompleted": "Today: {count} sessions completed",
   "planFullQuran": "Full Quran",
   "planTodaysPlan": "Today's Plan",
   "planExtraSession": "Extra Session #{count}",
@@ -489,15 +485,14 @@
       }
     }
   },
-  "planPagesCount": "{count} pages",
+  "planPagesCount": "{count, plural, =1 {1 page} other {{count} pages}}",
   "planPagesList": "Pages {pages}",
   "planPagesListMore": "Pages {pages}… (+{more})",
-  "planJuzPages": "Juz {juz} · {count} pages",
+  "planJuzPages": "Juz {juz} · {count, plural, =1 {1 page} other {{count} pages}}",
   "planEstimatedTotal": "~{minutes} min total",
   "planTimeNew": "{minutes}m new",
   "planTimeReview": "{minutes}m review",
   "planTimeRevision": "{minutes}m revision",
-  "planFlashcardsDue": "{count} flashcards due",
   "planSessionSteps": "Session steps",
   "planStartSession": "Start Session",
   "planCompleted": "Completed",
@@ -525,7 +520,7 @@
   "completeTimeSpent": "Time spent",
   "completeTotalReps": "Total reps",
   "completeTomorrowsPreview": "Tomorrow's preview",
-  "completePracticeFlashcards": "Practice {count} Flashcards",
+  "completePracticeFlashcards": "{count, plural, =1 {Practice 1 Flashcard} other {Practice {count} Flashcards}}",
   "completeBackToDashboard": "Back to Dashboard",
   "overlayNewMemorization": "New Memorization",
   "overlayReview": "Review",
@@ -633,7 +628,6 @@
       }
     }
   },
-  "audioSelectVerse": "Select verse to play",
   "assessmentPerformanceIn": "Assess your performance in {phase}",
   "@assessmentPerformanceIn": {
     "placeholders": {
@@ -699,7 +693,6 @@
   "undExploreDeeper": "Explore the Quran's deeper meaning",
   "undSearchSurahs": "Search surahs...",
   "undAllSurahs": "114 Surahs",
-  "undResults": "results",
   "profileQfTitle": "Quran Foundation",
   "profileQfConnected": "Connected · Syncing bookmarks & sessions",
   "profileQfActive": "Active",
@@ -728,7 +721,7 @@
   },
   "actionOpenPage": "Open Page",
   "actionResume": "Resume",
-  "surahInfoLabel": "{name} · {type} · {count} verses",
+  "surahInfoLabel": "{name} · {type} · {count, plural, =1 {1 verse} other {{count} verses}}",
   "@surahInfoLabel": {
     "placeholders": {
       "name": {
@@ -753,7 +746,7 @@
       }
     }
   },
-  "flashcardsDue": "due {count}",
+  "flashcardsDue": "{count} due",
   "@flashcardsDue": {
     "placeholders": {
       "count": {
@@ -803,7 +796,7 @@
   "pracSequenceSub": "Order the verses",
   "pracMutashabihatSub": "Which verse is from the correct Surah?",
   "dashboardExplore": "Explore",
-  "topicSurahsCount": "{count} surahs",
+  "topicSurahsCount": "{count, plural, =1 {1 surah} other {{count} surahs}}",
   "@topicSurahsCount": {
     "placeholders": {
       "count": {
@@ -811,23 +804,9 @@
       }
     }
   },
-  "progressStripInfo": "{pct}% · {pages} pages · Juz {juz}",
-  "@progressStripInfo": {
-    "placeholders": {
-      "pct": {
-        "type": "String"
-      },
-      "pages": {
-        "type": "int"
-      },
-      "juz": {
-        "type": "int"
-      }
-    }
-  },
   "homeStatusFreshStart": "Every return is a fresh start",
   "homeStatusWelcomeBack": "Welcome back · review session ready",
-  "homeStatusDoneToday": "Done for today · {activeDays} active days",
+  "homeStatusDoneToday": "Done for today · {activeDays, plural, =1 {1 active day} other {{activeDays} active days}}",
   "@homeStatusDoneToday": {
     "placeholders": {
       "activeDays": {
@@ -856,7 +835,7 @@
       }
     }
   },
-  "surahSubtitle": "{revelationType} · {versesCount} verses · Page {page}",
+  "surahSubtitle": "{revelationType} · {versesCount, plural, =1 {1 verse} other {{versesCount} verses}} · Page {page}",
   "@surahSubtitle": {
     "placeholders": {
       "revelationType": {
@@ -884,7 +863,7 @@
       }
     }
   },
-  "progressActiveDays": "{days} days",
+  "progressActiveDays": "{days, plural, =1 {1 day} other {{days} days}}",
   "@progressActiveDays": {
     "placeholders": {
       "days": {
@@ -908,7 +887,7 @@
       }
     }
   },
-  "progressEstWeeks": "{weeks} weeks",
+  "progressEstWeeks": "{weeks, plural, =1 {1 week} other {{weeks} weeks}}",
   "@progressEstWeeks": {
     "placeholders": {
       "weeks": {
@@ -926,7 +905,7 @@
   },
   "progressComplete": "Complete!",
   "progressViewHistory": "View Session History",
-  "progressSessionsCount": "{count} sessions",
+  "progressSessionsCount": "{count, plural, =1 {1 session} other {{count} sessions}}",
   "@progressSessionsCount": {
     "placeholders": {
       "count": {
@@ -977,7 +956,7 @@
   "tafsirTabDetailed": "Detailed",
   "tafsirTabOccasion": "Occasion",
   "tafsirEmptyBrief": "No brief tafsir available for this verse.",
-  "tafsirEmptyDetailed": "Tap the Detailed tab to load.",
+  "tafsirEmptyDetailed": "No detailed tafsir could be loaded. It needs an internet connection.",
   "tafsirEmptyOccasion": "No occasion of revelation recorded for this verse.",
   "tafsirOccasionTitle": "Occasion of Revelation",
   "tafsirNarrationCount": "{count, plural, =1 {1 narration} other {{count} narrations}}",
@@ -986,31 +965,7 @@
   "undOverview": "Overview",
   "undKeyThemes": "Key Themes",
   "undReasonsOfRevelation": "Reasons of Revelation",
-  "undEntriesCount": "{count} entries",
-  "@undEntriesCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "undMoreEntries": "+ {count} more entries",
-  "@undMoreEntries": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "undIntroComingSoon": "Detailed introduction coming soon.\nOpen the surah to explore translations and tafsir.",
-  "undVersesCount": "{count} verses",
-  "@undVersesCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "undPagePrefix": "Page {page}",
   "@undPagePrefix": {
     "placeholders": {
@@ -1132,8 +1087,7 @@
   "planPhaseManzil": "Manzil",
   "tafsirReadMore": "Read more",
   "tafsirShowLess": "Show less",
-  "tafsirSourceMukhtasar": "Al-Mukhtasar fi Tafsir",
-  "tafsirSourceIbnKathir": "Ibn Kathir",
+  "tafsirSourceDetailed": "Ma'arif al-Qur'an · Mufti Muhammad Shafi",
   "sessionReviewCards": "Review Cards",
   "coveragePagesCovered": "Pages covered",
   "coveragePageXtoY": "Page {start} to {end}",
@@ -1158,10 +1112,10 @@
       }
     }
   },
-  "coverageConfirmPages": "Confirm {count} Pages",
+  "coverageConfirmPages": "{count, plural, =1 {Confirm 1 Page} other {Confirm {count} Pages}}",
   "coverageVersesCoveredOnPage": "Verses covered on page {page}",
-  "coverageVersesOnPageStartFrom": "{total} verses on page, starting from {start}",
-  "coverageVersesOnPage": "{total} verses on page",
+  "coverageVersesOnPageStartFrom": "{total, plural, =1 {1 verse} other {{total} verses}} on page, starting from {start}",
+  "coverageVersesOnPage": "{total, plural, =1 {1 verse} other {{total} verses}} on page",
   "@coverageConfirmPages": {
     "placeholders": {
       "count": {
@@ -1193,7 +1147,7 @@
       }
     }
   },
-  "sessionPagesToReview": "{count} pages to review",
+  "sessionPagesToReview": "{count, plural, =1 {1 page} other {{count} pages}} to review",
   "@sessionPagesToReview": {
     "placeholders": {
       "count": {
@@ -1201,7 +1155,7 @@
       }
     }
   },
-  "sessionJuzAndPages": "Juz {juz} · {count} pages",
+  "sessionJuzAndPages": "Juz {juz} · {count, plural, =1 {1 page} other {{count} pages}}",
   "@sessionJuzAndPages": {
     "placeholders": {
       "juz": {
@@ -1243,7 +1197,7 @@
   "undSurahOverview": "Overview",
   "undSurahKeyThemes": "Key Themes",
   "undSurahReasonsOfRevelation": "Reasons of Revelation",
-  "undSurahEntriesCount": "{count} entries",
+  "undSurahEntriesCount": "{count, plural, =1 {1 entry} other {{count} entries}}",
   "@undSurahEntriesCount": {
     "placeholders": {
       "count": {
@@ -1251,7 +1205,7 @@
       }
     }
   },
-  "undSurahMoreEntriesCount": "+ {count} more entries",
+  "undSurahMoreEntriesCount": "+ {count, plural, =1 {1 more entry} other {{count} more entries}}",
   "@undSurahMoreEntriesCount": {
     "placeholders": {
       "count": {
@@ -1260,7 +1214,7 @@
     }
   },
   "undSurahBegin": "Begin",
-  "undSurahVersesCount": "{count} verses",
+  "undSurahVersesCount": "{count, plural, =1 {1 verse} other {{count} verses}}",
   "@undSurahVersesCount": {
     "placeholders": {
       "count": {
@@ -1308,7 +1262,7 @@
     }
   },
   "topicComingSoon": "Detailed exploration coming soon.",
-  "topicMentionedIn": "Mentioned in {count} surahs",
+  "topicMentionedIn": "Mentioned in {count, plural, =1 {1 surah} other {{count} surahs}}",
   "@topicMentionedIn": {
     "placeholders": {
       "count": { "type": "int" }
@@ -1337,9 +1291,43 @@
     }
   },
   "verseCopiedForSharing": "Verse copied for sharing",
-  "tafsirSourceMukhtasar": "Al-Mukhtasar fi Tafsir",
-  "tafsirSourceIbnKathir": "Ibn Kathir",
-  "tafsirReadMore": "Read more",
-  "tafsirShowLess": "Show less",
-  "retry": "Retry"
+  "appleSignInNotFinished": "Apple did not finish the sign-in. Try again, use Google, or continue without an account.",
+  "accountEraseDevice": "Also erase my data on this device",
+  "accountNotDeleted": "Your account was not deleted. Check your connection and try again.",
+  "accountLoginRemains": "Your cloud data is deleted, but your login is not. Sign in and delete the account again to finish.",
+  "accountDeviceNotErased": "The data on this device could not be erased.",
+  "starterProfileName": "Friend",
+  "profileDeviceOnly": "This profile is saved on this device only",
+  "retry": "Retry",
+  "countReps": "{count, plural, =1 {1 rep} other {{count} reps}}",
+  "@countReps": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "undResultsCount": "{count, plural, =1 {1 result} other {{count} results}}",
+  "@undResultsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "minutesShort": "{minutes}m",
+  "@minutesShort": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "planLines": "Lines {start}–{end}",
+  "@planLines": {
+    "placeholders": {
+      "start": { "type": "int" },
+      "end": { "type": "int" }
+    }
+  },
+  "translationNotesCount": "{count, plural, =1 {1 note} other {{count} notes}}",
+  "@translationNotesCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  }
 }

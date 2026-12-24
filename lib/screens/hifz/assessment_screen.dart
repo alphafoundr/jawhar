@@ -12,6 +12,7 @@ import 'package:jawhar/providers/quran_reading_provider.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/providers/audio_provider.dart';
 import 'package:jawhar/services/local_storage_service.dart';
+import 'package:jawhar/data/surah_metadata.dart' show rewayaWarsh;
 import 'package:jawhar/models/quran_models.dart';
 
 import 'package:jawhar/theme/icon_resolver.dart';
@@ -83,6 +84,12 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
     );
     // Pre-populate from existing profile ONLY if retaking assessment
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Warsh has its own reciters, so the preselected one follows the rewaya.
+      final rewaya = context.read<QuranReadingProvider>().selectedRewaya;
+      setState(
+        () =>
+            _selectedReciterId = Reciter.defaultFor(rewaya, isArabic: false).id,
+      );
       if (widget.isRetake) {
         final profileProvider = context.read<HifzProfileProvider>();
         if (profileProvider.hasActiveProfile) {
@@ -155,6 +162,10 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
 
   Future<void> _createProfile() async {
     final profileProvider = context.read<HifzProfileProvider>();
+    // The list on the reciter page follows the rewaya, and Warsh reciters come
+    // from another source.
+    final isWarsh =
+        context.read<QuranReadingProvider>().selectedRewaya == rewayaWarsh;
     final now = DateTime.now();
     // Compute age from birthday for the fallback field
     int computedAge = now.year - _birthday.year;
@@ -179,7 +190,9 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
       goal: _goal,
       goalDetails: _goalDetails,
       defaultReciterId: _selectedReciterId,
-      defaultReciterSource: ReciterSource.quranDotCom,
+      defaultReciterSource: isWarsh
+          ? ReciterSource.mp3Quran
+          : ReciterSource.quranDotCom,
       startingPage: _startingPage,
       startDate: _existingCreatedAt ?? now,
       isActive: true,
@@ -223,22 +236,31 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
       } else {
         // Fallback for offline/unloaded state
         final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-        final reciterName = isArabic
-            ? (Reciter.arabicNamesById[_selectedReciterId] ??
-                  'قارئ $_selectedReciterId')
-            : 'Reciter $_selectedReciterId';
+        final reciter = isWarsh
+            ? Reciter.defaultFor(rewayaWarsh, isArabic: isArabic)
+            : Reciter(
+                id: _selectedReciterId,
+                reciterName: isArabic
+                    ? (Reciter.arabicNamesById[_selectedReciterId] ??
+                          'قارئ $_selectedReciterId')
+                    : 'Reciter $_selectedReciterId',
+              );
 
         storage.saveDefaultReciter(
-          id: _selectedReciterId,
-          name: reciterName,
-          apiSource: 'quranDotCom',
+          id: reciter.id,
+          name: reciter.reciterName,
+          apiSource: reciter.apiSource.name,
+          serverUrl: reciter.serverUrl,
+          moshafId: reciter.moshafId,
         );
 
         final audioProvider = context.read<AudioProvider>();
         audioProvider.setReciter(
-          _selectedReciterId,
-          name: reciterName,
-          apiSource: ApiSource.quranDotCom,
+          reciter.id,
+          name: reciter.reciterName,
+          apiSource: reciter.apiSource,
+          serverUrl: reciter.serverUrl,
+          moshafId: reciter.moshafId,
         );
       }
       Navigator.of(context).pop();
@@ -1216,34 +1238,44 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
   // PAGE 5: RECITER (with audio preview)
   // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
-  Future<void> _playSample(int reciterId) async {
+  /// The address of Al-Fatihah by a reciter.
+  Future<String?> _sampleUrl(Reciter reciter) async {
+    if (reciter.apiSource == ApiSource.mp3Quran) {
+      return '${reciter.serverUrl}001.mp3';
+    }
+    final response = await http.get(
+      Uri.parse(
+        'https://api.quran.com/api/v4/chapter_recitations/${reciter.id}/1',
+      ),
+    );
+    if (response.statusCode != 200) return null;
+    final data = json.decode(response.body);
+    final audioUrl = data['audio_file']?['audio_url'] as String?;
+    if (audioUrl == null || audioUrl.startsWith('http')) return audioUrl;
+    return 'https://audio.qurancdn.com/$audioUrl';
+  }
+
+  Future<void> _playSample(Reciter reciter) async {
+    final reciterId = reciter.id;
     try {
       // Stop current playback
       await _samplePlayer.stop();
       setState(() => _playingReciterId = reciterId);
       // Play Surah Al-Fatiha as a sample
-      final url =
-          'https://api.quran.com/api/v4/chapter_recitations/$reciterId/1';
-      final response = await http.get(Uri.parse(url));
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final audioUrl = data['audio_file']?['audio_url'] as String?;
-        if (audioUrl != null) {
-          final fullUrl = audioUrl.startsWith('http')
-              ? audioUrl
-              : 'https://audio.qurancdn.com/$audioUrl';
-          final finalUrl = Platform.isWindows
-              ? AudioProxyServer().proxyUrl(fullUrl)
-              : fullUrl;
-          await _samplePlayer.play(UrlSource(finalUrl));
-          // Stop after 10 seconds for a short preview
-          Future.delayed(const Duration(seconds: 10), () {
-            if (_playingReciterId == reciterId && mounted) {
-              _samplePlayer.stop();
-              setState(() => _playingReciterId = null);
-            }
-          });
-        }
+      final fullUrl = await _sampleUrl(reciter);
+      if (fullUrl != null) {
+        await _samplePlayer.play(
+          UrlSource(
+            Platform.isWindows ? AudioProxyServer().proxyUrl(fullUrl) : fullUrl,
+          ),
+        );
+        // Stop after 10 seconds for a short preview
+        Future.delayed(const Duration(seconds: 10), () {
+          if (_playingReciterId == reciterId && mounted) {
+            _samplePlayer.stop();
+            setState(() => _playingReciterId = null);
+          }
+        });
       }
     } catch (_) {
       if (mounted) setState(() => _playingReciterId = null);
@@ -1425,7 +1457,7 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
                                 _samplePlayer.stop();
                                 setState(() => _playingReciterId = null);
                               } else {
-                                _playSample(reciter.id);
+                                _playSample(reciter);
                               }
                             },
                             child: Container(
@@ -1886,7 +1918,7 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
     } else if (baseLines >= 15) {
       return '1 page (15 lines)';
     } else {
-      return '$baseLines lines';
+      return '$baseLines ${baseLines == 1 ? 'line' : 'lines'}';
     }
   }
 
@@ -1955,7 +1987,8 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
     }
 
     if (months < 1.5) {
-      return 'At $_dailyMinutes min/day, you could complete $goalLabel in ~${(totalDays / 7).round()} weeks';
+      final weeks = (totalDays / 7).ceil();
+      return 'At $_dailyMinutes min/day, you could complete $goalLabel in ~$weeks ${weeks == 1 ? 'week' : 'weeks'}';
     } else if (months < 12) {
       return 'At $_dailyMinutes min/day, you could complete $goalLabel in ~${months.round()} months';
     } else {

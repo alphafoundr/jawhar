@@ -286,9 +286,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readingTafsir => 'Tafsir';
 
   @override
-  String get readingSelectVerse => 'Select a verse';
-
-  @override
   String get themeAppearance => 'Appearance';
 
   @override
@@ -469,13 +466,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get werdSave => 'Save Werd';
 
   @override
-  String werdSummaryFixed(Object end, Object pages, Object start) {
-    return 'Read $pages pages daily (Pages $start–$end)';
+  String werdSummaryFixed(Object end, num pages, Object start) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages pages',
+      one: '1 page',
+    );
+    return 'Read $_temp0 daily (Pages $start–$end)';
   }
 
   @override
-  String werdSummaryDaily(Object days, Object pages) {
-    return 'Read $pages pages daily ≈ $days days to finish';
+  String werdSummaryDaily(num days, num pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages pages',
+      one: '1 page',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Read $_temp0 daily ≈ $_temp1 to finish';
   }
 
   @override
@@ -1045,7 +1060,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String pracMixedReviewSubtitle(int count, int minutes) {
-    return '$count cards · ~$minutes min · All types';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards',
+      one: '1 card',
+    );
+    return '$_temp0 · ~$minutes min · All types';
   }
 
   @override
@@ -1317,7 +1338,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileDeleteAccountDialogDesc =>
-      'This will permanently delete your cloud data and Google account link. Your local data will remain on this device.';
+      'This permanently deletes your Jawhar account and everything it keeps in the cloud: your profile, page progress, sessions, plans, flashcards, active days, bookmarks and settings. Your Google or Apple account is not affected. The data on this device stays unless you choose to erase it.';
 
   @override
   String get profileSignInGoogle => 'Sign in with Google';
@@ -1374,21 +1395,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String homeActiveDaysKeepItUp(Object days) {
-    return '$days active days — keep it up!';
-  }
-
-  @override
-  String homeSessionCompleted(Object count) {
-    return 'Today: $count session completed';
-  }
-
-  @override
-  String homeSessionsCompleted(Object count) {
-    return 'Today: $count sessions completed';
-  }
-
-  @override
   String get planFullQuran => 'Full Quran';
 
   @override
@@ -1425,8 +1431,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String planPagesCount(Object count) {
-    return '$count pages';
+  String planPagesCount(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1440,8 +1452,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String planJuzPages(Object count, Object juz) {
-    return 'Juz $juz · $count pages';
+  String planJuzPages(num count, Object juz) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return 'Juz $juz · $_temp0';
   }
 
   @override
@@ -1462,11 +1480,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String planTimeRevision(Object minutes) {
     return '${minutes}m revision';
-  }
-
-  @override
-  String planFlashcardsDue(Object count) {
-    return '$count flashcards due';
   }
 
   @override
@@ -1559,8 +1572,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get completeTomorrowsPreview => 'Tomorrow\'s preview';
 
   @override
-  String completePracticeFlashcards(Object count) {
-    return 'Practice $count Flashcards';
+  String completePracticeFlashcards(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Practice $count Flashcards',
+      one: 'Practice 1 Flashcard',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1763,9 +1782,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get audioSelectVerse => 'Select verse to play';
-
-  @override
   String assessmentPerformanceIn(String phase) {
     return 'Assess your performance in $phase';
   }
@@ -1852,9 +1868,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get undAllSurahs => '114 Surahs';
 
   @override
-  String get undResults => 'results';
-
-  @override
   String get profileQfTitle => 'Quran Foundation';
 
   @override
@@ -1922,7 +1935,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String surahInfoLabel(String name, String type, int count) {
-    return '$name · $type · $count verses';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count verses',
+      one: '1 verse',
+    );
+    return '$name · $type · $_temp0';
   }
 
   @override
@@ -1941,7 +1960,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String flashcardsDue(int count) {
-    return 'due $count';
+    return '$count due';
   }
 
   @override
@@ -2025,12 +2044,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String topicSurahsCount(int count) {
-    return '$count surahs';
-  }
-
-  @override
-  String progressStripInfo(String pct, int pages, int juz) {
-    return '$pct% · $pages pages · Juz $juz';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count surahs',
+      one: '1 surah',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2041,7 +2061,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeStatusDoneToday(int activeDays) {
-    return 'Done for today · $activeDays active days';
+    String _temp0 = intl.Intl.pluralLogic(
+      activeDays,
+      locale: localeName,
+      other: '$activeDays active days',
+      one: '1 active day',
+    );
+    return 'Done for today · $_temp0';
   }
 
   @override
@@ -2062,7 +2088,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String surahSubtitle(String revelationType, int versesCount, int page) {
-    return '$revelationType · $versesCount verses · Page $page';
+    String _temp0 = intl.Intl.pluralLogic(
+      versesCount,
+      locale: localeName,
+      other: '$versesCount verses',
+      one: '1 verse',
+    );
+    return '$revelationType · $_temp0 · Page $page';
   }
 
   @override
@@ -2090,7 +2122,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String progressActiveDays(int days) {
-    return '$days days';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2105,7 +2143,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String progressEstWeeks(int weeks) {
-    return '$weeks weeks';
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks weeks',
+      one: '1 week',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2121,7 +2165,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String progressSessionsCount(int count) {
-    return '$count sessions';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessions',
+      one: '1 session',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2169,7 +2219,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tafsirEmptyBrief => 'No brief tafsir available for this verse.';
 
   @override
-  String get tafsirEmptyDetailed => 'Tap the Detailed tab to load.';
+  String get tafsirEmptyDetailed =>
+      'No detailed tafsir could be loaded. It needs an internet connection.';
 
   @override
   String get tafsirEmptyOccasion =>
@@ -2207,23 +2258,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get undReasonsOfRevelation => 'Reasons of Revelation';
 
   @override
-  String undEntriesCount(int count) {
-    return '$count entries';
-  }
-
-  @override
-  String undMoreEntries(int count) {
-    return '+ $count more entries';
-  }
-
-  @override
   String get undIntroComingSoon =>
       'Detailed introduction coming soon.\nOpen the surah to explore translations and tafsir.';
-
-  @override
-  String undVersesCount(int count) {
-    return '$count verses';
-  }
 
   @override
   String undPagePrefix(int page) {
@@ -2472,10 +2508,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tafsirShowLess => 'Show less';
 
   @override
-  String get tafsirSourceMukhtasar => 'Al-Mukhtasar fi Tafsir';
-
-  @override
-  String get tafsirSourceIbnKathir => 'Ibn Kathir';
+  String get tafsirSourceDetailed =>
+      'Ma\'arif al-Qur\'an · Mufti Muhammad Shafi';
 
   @override
   String get sessionReviewCards => 'Review Cards';
@@ -2495,7 +2529,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String coverageConfirmPages(int count) {
-    return 'Confirm $count Pages';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Confirm $count Pages',
+      one: 'Confirm 1 Page',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2505,22 +2545,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String coverageVersesOnPageStartFrom(int total, int start) {
-    return '$total verses on page, starting from $start';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total verses',
+      one: '1 verse',
+    );
+    return '$_temp0 on page, starting from $start';
   }
 
   @override
   String coverageVersesOnPage(int total) {
-    return '$total verses on page';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total verses',
+      one: '1 verse',
+    );
+    return '$_temp0 on page';
   }
 
   @override
   String sessionPagesToReview(int count) {
-    return '$count pages to review';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0 to review';
   }
 
   @override
   String sessionJuzAndPages(String juz, int count) {
-    return 'Juz $juz · $count pages';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return 'Juz $juz · $_temp0';
   }
 
   @override
@@ -2571,12 +2635,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String undSurahEntriesCount(int count) {
-    return '$count entries';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries',
+      one: '1 entry',
+    );
+    return '$_temp0';
   }
 
   @override
   String undSurahMoreEntriesCount(int count) {
-    return '+ $count more entries';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more entries',
+      one: '1 more entry',
+    );
+    return '+ $_temp0';
   }
 
   @override
@@ -2584,7 +2660,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String undSurahVersesCount(int count) {
-    return '$count verses';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count verses',
+      one: '1 verse',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2627,7 +2709,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String topicMentionedIn(int count) {
-    return 'Mentioned in $count surahs';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count surahs',
+      one: '1 surah',
+    );
+    return 'Mentioned in $_temp0';
   }
 
   @override
@@ -2675,4 +2763,72 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retry => 'Retry';
+
+  @override
+  String get appleSignInNotFinished =>
+      'Apple did not finish the sign-in. Try again, use Google, or continue without an account.';
+
+  @override
+  String get accountEraseDevice => 'Also erase my data on this device';
+
+  @override
+  String get accountNotDeleted =>
+      'Your account was not deleted. Check your connection and try again.';
+
+  @override
+  String get accountLoginRemains =>
+      'Your cloud data is deleted, but your login is not. Sign in and delete the account again to finish.';
+
+  @override
+  String get accountDeviceNotErased =>
+      'The data on this device could not be erased.';
+
+  @override
+  String get starterProfileName => 'Friend';
+
+  @override
+  String get profileDeviceOnly => 'This profile is saved on this device only';
+
+  @override
+  String countReps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reps',
+      one: '1 rep',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String undResultsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results',
+      one: '1 result',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String minutesShort(int minutes) {
+    return '${minutes}m';
+  }
+
+  @override
+  String planLines(int start, int end) {
+    return 'Lines $start–$end';
+  }
+
+  @override
+  String translationNotesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes',
+      one: '1 note',
+    );
+    return '$_temp0';
+  }
 }

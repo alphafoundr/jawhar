@@ -73,6 +73,9 @@ jobs:
           test -n "$ENV_FILE" || { echo "ERROR: ENV_FILE secret is missing"; exit 1; }
           printf '%s' "$ENV_FILE" > .env
 
+      - name: Reader text (verse references, Hafs and Warsh)
+        run: node scripts/ci/check-reader-text.mjs
+
       - name: Analyze
         run: flutter analyze lib test
 
@@ -130,6 +133,15 @@ jobs:
 
       - name: Test hygiene
         run: node scripts/ci/eslint-test-hygiene.mjs . --allowlist .github/test-hygiene-allowlist.json
+
+      # Both packages define their own Theme and Scaffold. A file with the old import compiles and can
+      # then fail while the app runs.
+      - name: Refuse the old Material and Cupertino imports
+        run: |
+          if git grep -nE "package:flutter/(material|cupertino)\.dart" -- '*.dart'; then
+            echo "ERROR: import package:material_ui/material_ui.dart or package:cupertino_ui/cupertino_ui.dart instead"
+            exit 1
+          fi
 
       - name: Enforce Flutter-free hifz_core
         run: |

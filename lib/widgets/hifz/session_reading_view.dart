@@ -90,6 +90,8 @@ class _SessionReadingViewState extends State<SessionReadingView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Listen, so that the page follows a change of rewaya.
+    Provider.of<QuranReadingProvider>(context);
     _loadPageVerses();
   }
 
@@ -271,7 +273,11 @@ class _SessionReadingViewState extends State<SessionReadingView> {
             onDone: widget.onDone,
             onSkip: widget.onSkip,
             onTogglePause: widget.onTogglePause,
-            verses: _verses!,
+            // On a spread the session's own page can be the left one.
+            verses: _leftPageNumber == widget.pageNumber
+                ? _leftPageVerses!
+                : _verses!,
+            selectedVerseId: _selectedVerseId,
             isFullScreen: _isFullScreen,
             onMinimize: widget.onMinimize,
             onExit: widget.onExit,

@@ -1,13 +1,14 @@
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/utils/verse_ref_formatter.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:jawhar/models/flashcard_models.dart';
 import 'package:jawhar/providers/flashcard_provider.dart';
 import 'package:jawhar/providers/hifz_profile_provider.dart';
 import 'package:jawhar/providers/theme_provider.dart';
+import 'package:jawhar/services/card_generation_service.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/theme/semantic_colors.dart';
 import 'package:jawhar/theme/geist_typography.dart';
 import 'package:jawhar/widgets/geist_button.dart';
@@ -75,7 +76,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
   // ════════════════════════════════
 
   Widget _buildCardView(ThemeProvider theme, FlashcardProvider fc) {
-    final card = fc.currentCard!;
+    final card = CardGenerationService.forReader(fc.currentCard!);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -230,7 +231,6 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
           theme: theme,
           fc: fc,
           card: card,
-          verseWithMarker: _verseWithMarker,
           referenceBadge: _referenceBadge,
           cardDecoration: _cardDecoration,
         );
@@ -244,11 +244,9 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
     FlashcardProvider fc,
     Flashcard card,
   ) {
-    final questionVerse = card.questionData['verseText'] as String? ?? '';
     final surah = card.questionData['surah'];
     final verse = card.questionData['verse'];
     final page = card.questionData['page'];
-    final answerVerse = card.answerData['verseText'] as String? ?? '';
     final answerVNum = card.answerData['verse'];
 
     return GestureDetector(
@@ -274,12 +272,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
             const SizedBox(height: 16),
 
             // Question verse in Arabic
-            _verseWithMarker(
-              theme,
-              questionVerse,
-              verse is int ? verse : 0,
-              theme.primaryText,
-            ),
+            _verseWithMarker(theme, surah, verse, theme.primaryText),
             const SizedBox(height: 16),
 
             // Instruction
@@ -315,8 +308,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
                   const SizedBox(height: 12),
                   _verseWithMarker(
                     theme,
-                    answerVerse,
-                    answerVNum is int ? answerVNum : 0,
+                    surah,
+                    answerVNum,
                     Colors.green.shade700,
                   ),
                 ],
@@ -334,7 +327,6 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
     FlashcardProvider fc,
     Flashcard card,
   ) {
-    final verseText = card.questionData['verseText'] as String? ?? '';
     final surahNum = card.answerData['surahNumber'];
     final verseNum = card.questionData['verse'];
 
@@ -362,12 +354,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
             const SizedBox(height: 16),
 
             // Verse text
-            _verseWithMarker(
-              theme,
-              verseText,
-              verseNum is int ? verseNum : 0,
-              theme.primaryText,
-            ),
+            _verseWithMarker(theme, surahNum, verseNum, theme.primaryText),
             const SizedBox(height: 20),
 
             // Answer or reveal
@@ -421,8 +408,6 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
     FlashcardProvider fc,
     Flashcard card,
   ) {
-    final sourceText = card.questionData['sourceText'] as String? ?? '';
-    final similarText = card.questionData['similarText'] as String? ?? '';
     final sourceKey = card.questionData['sourceVerseKey'] as String? ?? '';
     final similarKey = card.questionData['similarVerseKey'] as String? ?? '';
 
@@ -451,7 +436,6 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
             // Source verse
             _verseBubble(
               theme,
-              sourceText,
               sourceKey,
               fc.isRevealed ? Colors.green.shade50 : null,
               fc.isRevealed ? Colors.green.shade700 : null,
@@ -471,7 +455,6 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
             // Similar verse
             _verseBubble(
               theme,
-              similarText,
               similarKey,
               fc.isRevealed ? Colors.red.shade50 : null,
               fc.isRevealed ? Colors.red.shade700 : null,
@@ -489,7 +472,6 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
 
   Widget _verseBubble(
     ThemeProvider theme,
-    String text,
     String key,
     Color? bgColor,
     Color? textColor,
@@ -508,8 +490,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
         children: [
           _verseWithMarker(
             theme,
-            text,
-            _extractVerseNum(key),
+            VerseRefFormatter.parse(key).$1,
+            VerseRefFormatter.parse(key).$2,
             textColor ?? theme.primaryText,
             fontSize: 18,
           ),
@@ -538,11 +520,12 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
     FlashcardProvider fc,
     Flashcard card,
   ) {
-    final blankedText = card.questionData['blankedText'] as String? ?? '';
     final surah = card.questionData['surah'];
     final verse = card.questionData['verse'];
     final page = card.questionData['page'];
-    final fullVerse = card.answerData['verseText'] as String? ?? '';
+    final blankedText = CardGenerationService.blankEnding(
+      _verseText(surah, verse),
+    );
 
     return GestureDetector(
       onTap: () => fc.isRevealed ? null : fc.reveal(),
@@ -585,7 +568,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
                 blankedText,
                 textAlign: TextAlign.center,
                 textDirection: TextDirection.rtl,
-                style: GoogleFonts.amiriQuran(
+                style: MushafText.style(
                   fontSize: 22,
                   height: 2.0,
                   color: theme.primaryText,
@@ -601,12 +584,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
                 children: [
                   Container(width: 60, height: 1, color: theme.dividerColor),
                   const SizedBox(height: 16),
-                  _verseWithMarker(
-                    theme,
-                    fullVerse,
-                    verse is int ? verse : 0,
-                    Colors.green.shade700,
-                  ),
+                  _verseWithMarker(theme, surah, verse, Colors.green.shade700),
                 ],
               ),
           ],
@@ -622,11 +600,9 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
     FlashcardProvider fc,
     Flashcard card,
   ) {
-    final questionVerse = card.questionData['verseText'] as String? ?? '';
     final surah = card.questionData['surah'];
     final verse = card.questionData['verse'];
     final page = card.questionData['page'];
-    final answerVerse = card.answerData['verseText'] as String? ?? '';
     final answerVNum = card.answerData['verse'];
 
     return GestureDetector(
@@ -652,12 +628,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
             const SizedBox(height: 16),
 
             // Question verse
-            _verseWithMarker(
-              theme,
-              questionVerse,
-              verse is int ? verse : 0,
-              theme.primaryText,
-            ),
+            _verseWithMarker(theme, surah, verse, theme.primaryText),
             const SizedBox(height: 16),
 
             // Instruction
@@ -692,8 +663,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
                   const SizedBox(height: 12),
                   _verseWithMarker(
                     theme,
-                    answerVerse,
-                    answerVNum is int ? answerVNum : 0,
+                    surah,
+                    answerVNum,
                     Colors.green.shade700,
                   ),
                 ],
@@ -714,14 +685,25 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
     );
   }
 
+  /// The verse in the chosen rewaya. The text stored with the card may be from
+  /// the other one, so the card stores only which verse it asks for.
+  String _verseText(Object? surah, Object? verse) => MushafText.verseOrEmpty(
+    int.tryParse(surah.toString()),
+    int.tryParse(verse.toString()),
+  );
+
   /// Renders Arabic verse text followed by an inline decorative verse number marker.
   Widget _verseWithMarker(
     ThemeProvider theme,
-    String verseText,
-    int verseNum,
+    Object? surah,
+    Object? verse,
     Color textColor, {
     double fontSize = 22,
   }) {
+    final number = MushafText.numberLabel(
+      int.tryParse(surah.toString()) ?? 0,
+      int.tryParse(verse.toString()) ?? 0,
+    );
     return ExcludeSemantics(
       child: RichText(
         textAlign: TextAlign.center,
@@ -729,18 +711,20 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
         text: TextSpan(
           children: [
             TextSpan(
-              text: verseText,
-              style: GoogleFonts.amiriQuran(
+              text: _verseText(surah, verse),
+              style: MushafText.style(
                 fontSize: fontSize,
                 height: 2.0,
                 color: textColor,
               ),
             ),
-            const TextSpan(text: ' '),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: _verseEndMarker(verseNum, textColor, fontSize * 0.75),
-            ),
+            if (number.isNotEmpty) ...[
+              const TextSpan(text: ' '),
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: _verseEndMarker(number, textColor, fontSize * 0.75),
+              ),
+            ],
           ],
         ),
       ),
@@ -748,7 +732,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
   }
 
   /// Draws a decorative circular ornament with the verse number inside.
-  Widget _verseEndMarker(int verseNumber, Color color, double size) {
+  Widget _verseEndMarker(String verseNumber, Color color, double size) {
     return Container(
       width: size,
       height: size,
@@ -756,9 +740,10 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
         shape: BoxShape.circle,
         border: Border.all(color: color.withValues(alpha: 0.6), width: 1.5),
       ),
-      child: Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
         child: Text(
-          '$verseNumber',
+          verseNumber,
           style: TextStyle(
             fontFamily: GeistTypography.primaryFontFamily,
             fontSize: size * 0.45,
@@ -769,13 +754,6 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen> {
         ),
       ),
     );
-  }
-
-  /// Extract verse number from a verse key like '81:22'
-  int _extractVerseNum(String key) {
-    final parts = key.split(':');
-    if (parts.length == 2) return int.tryParse(parts[1]) ?? 0;
-    return 0;
   }
 
   Widget _referenceBadge(ThemeProvider theme, String text) {
@@ -1099,8 +1077,6 @@ class _ConnectSequenceCard extends StatefulWidget {
   final ThemeProvider theme;
   final FlashcardProvider fc;
   final Flashcard card;
-  final Widget Function(ThemeProvider, String, int, Color, {double fontSize})
-  verseWithMarker;
   final Widget Function(ThemeProvider, String) referenceBadge;
   final BoxDecoration Function(ThemeProvider) cardDecoration;
 
@@ -1108,7 +1084,6 @@ class _ConnectSequenceCard extends StatefulWidget {
     required this.theme,
     required this.fc,
     required this.card,
-    required this.verseWithMarker,
     required this.referenceBadge,
     required this.cardDecoration,
   });
@@ -1232,7 +1207,10 @@ class _ConnectSequenceCardState extends State<_ConnectSequenceCard> {
   ) {
     final originalIdx = shuffledIndices[displayIdx];
     final verse = verses[originalIdx] as Map<String, dynamic>;
-    final text = verse['text'] as String? ?? '';
+    final text = MushafText.verseOrEmpty(
+      int.tryParse('${verse['surah']}'),
+      int.tryParse('${verse['verse']}'),
+    );
     final isSelected = _selectedOrder.contains(displayIdx);
     final isWrong = _wrongTap == displayIdx;
     final orderNum = isSelected ? _selectedOrder.indexOf(displayIdx) + 1 : null;
@@ -1301,7 +1279,7 @@ class _ConnectSequenceCardState extends State<_ConnectSequenceCard> {
                 child: Text(
                   text,
                   textDirection: TextDirection.rtl,
-                  style: GoogleFonts.amiriQuran(
+                  style: MushafText.style(
                     fontSize: 16,
                     height: 1.8,
                     color: isSelected

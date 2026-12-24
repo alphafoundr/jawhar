@@ -7,6 +7,10 @@ on:
       - '!v*-android'
       - '!v*-ios'
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Publish to this existing v*-windows tag. The app code must equal the tag. Empty: build only.'
+        default: ''
 
 jobs:
   build:
@@ -17,6 +21,17 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+
+      - name: Refuse a release whose code differs from its tag
+        if: inputs.release_tag != ''
+        shell: bash
+        env:
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9.]+-windows$ ]] || { echo "ERROR: $TAG is not a v*-windows tag"; exit 1; }
+          git fetch --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
+          git diff --exit-code --stat "$TAG" HEAD -- . ':(exclude).github' || { echo "ERROR: the code differs from $TAG"; exit 1; }
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -97,7 +112,7 @@ jobs:
       # The site links to releases/latest/download/<name>. A Windows-only release becomes the latest
       # one, so it has to carry every file the site names, copied from the newest release that has it.
       - name: Carry over the other files the site links to
-        if: startsWith(github.ref, 'refs/tags/') && endsWith(github.ref, '-windows')
+        if: inputs.release_tag != '' || (startsWith(github.ref, 'refs/tags/') && endsWith(github.ref, '-windows'))
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -114,9 +129,10 @@ jobs:
           done
 
       - name: Upload to Release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: inputs.release_tag != '' || startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
           files: |
             build/windows/jawhar-setup.exe
             build/windows/carried/*

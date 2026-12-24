@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer. Same exclusion as backup_rules.xml, for cloud backup
+     and for a transfer to a new phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="usage_counts.json" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="usage_counts.json" />
+    </device-transfer>
+</data-extraction-rules>

@@ -72,7 +72,7 @@ class _PlanCardState extends State<PlanCard> {
 
           // ── Method Pills Row (from recipes) ──
           if (widget.recipes.isNotEmpty) ...[
-            _buildMethodPills(theme),
+            _buildMethodPills(theme, l),
             const SizedBox(height: 14),
           ] else
             const SizedBox(height: 4),
@@ -211,7 +211,7 @@ class _PlanCardState extends State<PlanCard> {
   // METHOD PILLS
   // ═══════════════════════════════════════════════════════════════════════════
 
-  Widget _buildMethodPills(ThemeProvider theme) {
+  Widget _buildMethodPills(ThemeProvider theme, AppLocalizations l) {
     // Extract sabaq recipe steps (the primary session recipe)
     final sabaqRecipe = widget.recipes
         .where((r) => r.phase == 'sabaq')
@@ -235,7 +235,7 @@ class _PlanCardState extends State<PlanCard> {
               label: step.action.label,
               count: step.unit == StepUnit.times
                   ? 'x${step.target}'
-                  : '${step.target}m',
+                  : l.minutesShort(step.target),
             ),
           ),
         );
@@ -369,13 +369,14 @@ class _PlanCardState extends State<PlanCard> {
 
   String _formatPageList(List<int> pages, AppLocalizations l) {
     if (pages.isEmpty) return l.planNoReviewYet;
-    if (pages.length <= 2) {
+    if (pages.length == 1) return l.progressPageRangeSingle(pages.first);
+    if (pages.length == 2) {
       return l.planPagesList(pages.join(', '));
     }
     // Show compact range if sequential
     final sorted = [...pages]..sort();
     if (sorted.last - sorted.first == sorted.length - 1) {
-      return '${l.homePage} ${sorted.first}–${sorted.last}';
+      return l.progressPageRangeMultiple(sorted.first, sorted.last);
     }
     return l.planPagesListMore(pages.take(2).join(', '), pages.length - 2);
   }

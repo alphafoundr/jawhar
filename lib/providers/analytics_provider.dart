@@ -53,7 +53,10 @@ class AnalyticsProvider extends ChangeNotifier {
     AICalibrationService? calibrationService,
     AnalyticsSnapshotClient? snapshotClient,
   }) : _calibrationService = calibrationService,
-       _snapshotClient = snapshotClient ?? AnalyticsSnapshotClient();
+       _snapshotClient = snapshotClient ?? AnalyticsSnapshotClient() {
+    // The numbers in memory belong to the person who had the device before.
+    _analyticsService.databaseFile.addListener(clear);
+  }
 
   bool _disposed = false;
 
@@ -70,6 +73,7 @@ class AnalyticsProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _analyticsService.databaseFile.removeListener(clear);
     super.dispose();
   }
 
@@ -119,6 +123,7 @@ class AnalyticsProvider extends ChangeNotifier {
       // Resolve snapshots: server → cached server snapshot → local.
       final resolved = await _resolveSnapshots(
         profile.id,
+        gen: gen,
         weekStart: weekStart,
         weekEnd: weekEnd,
         prevWeekStart: prevWeekStart,
@@ -218,6 +223,7 @@ class AnalyticsProvider extends ChangeNotifier {
   /// surface errors (exactly as before this provider knew about servers).
   Future<_ResolvedSnapshots> _resolveSnapshots(
     String profileId, {
+    required int gen,
     required DateTime weekStart,
     required DateTime weekEnd,
     required DateTime prevWeekStart,
@@ -248,7 +254,7 @@ class AnalyticsProvider extends ChangeNotifier {
             'Server snapshots empty for $profileId — using local computation',
           );
         } else {
-          await _persistSnapshotCache(profileId, cur, prev);
+          await _persistSnapshotCache(profileId, cur, prev, gen);
           return (
             current: cur,
             previous: prev,
@@ -295,9 +301,12 @@ class AnalyticsProvider extends ChangeNotifier {
     String profileId,
     WeeklySnapshot current,
     WeeklySnapshot previous,
+    int gen,
   ) async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      // The preferences may belong to the next account by now.
+      if (gen != _loadGeneration) return;
       await prefs.setString(
         _snapshotCacheKey(profileId),
         jsonEncode({
@@ -363,6 +372,7 @@ class AnalyticsProvider extends ChangeNotifier {
       _lastCalibrationWasAI = true;
       _mergeSuggestions(aiSuggestions);
       final prefs = await SharedPreferences.getInstance();
+      if (_disposed || gen != _loadGeneration) return;
       await prefs.setString(
         _lastCalibrationKey(profile.id),
         DateTime.now().toUtc().toIso8601String(),
@@ -439,7 +449,7 @@ class AnalyticsProvider extends ChangeNotifier {
         .toList();
   }
 
-  /// Clear all analytics data (e.g., on profile switch).
+  /// Clear all analytics data. Runs when another account takes over the device.
   void clear() {
     _loadGeneration++; // Cancel any in-flight load.
     _currentWeek = null;
@@ -447,7 +457,9 @@ class AnalyticsProvider extends ChangeNotifier {
     _activeSuggestions = [];
     _paceData = null;
     _error = null;
+    _isLoading = false; // The cancelled load no longer ends it.
+    _lastCalibrationWasAI = false;
     _dataSource = AnalyticsDataSource.local;
-    notifyListeners();
+    _safeNotify();
   }
 }

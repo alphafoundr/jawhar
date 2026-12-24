@@ -9,8 +9,19 @@ class WerdProvider extends ChangeNotifier {
   final LocalStorageService _storage;
   WerdConfig? _config;
 
-  WerdProvider(this._storage) {
+  /// Fires when a sync changed the stored werd.
+  final Listenable? _storageChanged;
+
+  WerdProvider(this._storage, {Listenable? storageChanged})
+    : _storageChanged = storageChanged {
     _load();
+    _storageChanged?.addListener(reload);
+  }
+
+  @override
+  void dispose() {
+    _storageChanged?.removeListener(reload);
+    super.dispose();
   }
 
   /// Current werd configuration, or null if not set.
@@ -18,6 +29,12 @@ class WerdProvider extends ChangeNotifier {
 
   /// Whether the user has a werd configured.
   bool get hasWerd => _config != null && _config!.isEnabled;
+
+  /// Reads the werd again, after a sync or an erase changed it.
+  void reload() {
+    _load();
+    notifyListeners();
+  }
 
   /// Load from storage and auto-reset if the day has changed.
   void _load() {
