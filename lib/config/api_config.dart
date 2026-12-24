@@ -30,6 +30,11 @@ const bool kUseApiV1Ai = bool.fromEnvironment(
 /// (`USAGE_COUNTS_ENABLED`). Steps in `docs/privacy/usage-counts.md`.
 const bool kUsageCounts = bool.fromEnvironment('USAGE_COUNTS');
 
+/// Whether this build shows the screens of the 2.0 design. Default OFF, so a
+/// 1.9.x fix can still be cut from `main`. Turn it on with
+/// `--dart-define=NEW_DESIGN=true`.
+const bool kNewDesign = bool.fromEnvironment('NEW_DESIGN');
+
 /// Base URL of the jawhar-api Cloud Run service, without a trailing slash
 /// and without the `/v1` suffix (e.g. `https://jawhar-api-xyz.a.run.app`).
 const String kJawharApiBaseUrl = String.fromEnvironment(

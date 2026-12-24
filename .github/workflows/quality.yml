@@ -137,6 +137,9 @@ jobs:
       - name: Test hygiene
         run: node scripts/ci/eslint-test-hygiene.mjs . --allowlist .github/test-hygiene-allowlist.json
 
+      - name: Design tokens match the manifest
+        run: node scripts/ci/design-tokens.mjs --check
+
       # Both packages define their own Theme and Scaffold. A file with the old import compiles and can
       # then fail while the app runs.
       - name: Refuse the old Material and Cupertino imports
