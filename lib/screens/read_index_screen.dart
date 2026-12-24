@@ -6,6 +6,7 @@ import 'package:jawhar/providers/quran_reading_provider.dart';
 import 'package:jawhar/providers/theme_provider.dart';
 import 'package:jawhar/models/quran_models.dart';
 import 'package:jawhar/screens/reading_screen.dart';
+import 'package:jawhar/services/mushaf_text.dart';
 import 'package:jawhar/widgets/surah_list_tile.dart';
 import 'package:jawhar/l10n/app_localizations.dart';
 import 'package:jawhar/theme/geist_typography.dart';
@@ -456,16 +457,7 @@ class _ReadIndexScreenState extends State<ReadIndexScreen>
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       separatorBuilder: (_, _) => Divider(height: 1, color: theme.dividerColor),
       itemBuilder: (context, index) {
-        // Standard Mushaf hizb starting pages
-        const hizbPages = [
-          1, 12, 22, 32, 42, 52, 62, 72, 82, 92, // 1-10
-          102, 112, 122, 132, 142, 152, 162, 172, 182, 192, // 11-20
-          202, 212, 222, 232, 242, 252, 262, 272, 282, 292, // 21-30
-          302, 312, 322, 332, 342, 352, 362, 372, 382, 392, // 31-40
-          402, 412, 422, 432, 442, 452, 462, 472, 482, 492, // 41-50
-          502, 512, 522, 532, 542, 552, 562, 572, 582, 592, // 51-60
-        ];
-        final page = hizbPages[index];
+        final page = MushafText.pageOfKey(MushafText.hizbStarts[index])!;
         final hizbNumber = index + 1;
 
         return GestureDetector(
