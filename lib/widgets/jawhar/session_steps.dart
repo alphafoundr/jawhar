@@ -52,15 +52,19 @@ class SessionSteps extends StatelessWidget {
                   const SizedBox(height: JawharLayout.spacingXs),
                   MediaQuery(
                     data: MediaQuery.of(context).copyWith(textScaler: scaler),
-                    child: JawharLabel(
-                      step.name,
-                      step.state == StepMarkState.current
-                          ? JawharText.uiMetaStrong
-                          : JawharText.uiMeta,
-                      step.state == StepMarkState.current
-                          ? colors.textPrimary
-                          : colors.textSecondary,
-                      textAlign: TextAlign.center,
+                    // On a narrow phone a name gets smaller before it breaks.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: JawharLabel(
+                        step.name,
+                        step.state == StepMarkState.current
+                            ? JawharText.uiMetaStrong
+                            : JawharText.uiMeta,
+                        step.state == StepMarkState.current
+                            ? colors.textPrimary
+                            : colors.textSecondary,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
                 ],

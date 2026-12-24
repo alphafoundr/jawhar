@@ -233,7 +233,11 @@ class DailySessionProvider extends ChangeNotifier {
       on.preview = await on.builder.preview(plan, now: _clock());
     } else if (profile != null && !(plan?.isAiGenerated ?? false)) {
       try {
-        on.tomorrow = await on.builder.tomorrow(profile, now: _clock());
+        on.tomorrow = await on.builder.tomorrow(
+          profile,
+          now: _clock(),
+          todaysPages: {for (final s in on.finished.sessions) s.passage.page},
+        );
       } catch (e) {
         // The finished day matters more than the line about the next one.
         AppLogger.warn('Session', 'Tomorrow is unknown: $e');

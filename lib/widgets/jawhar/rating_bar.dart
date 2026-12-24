@@ -119,7 +119,7 @@ class _Answer extends StatelessWidget {
               children: [
                 JawharLabel(
                   word,
-                  JawharText.uiButton,
+                  JawharText.uiBodyStrong,
                   colors.textPrimary,
                   textAlign: TextAlign.center,
                 ),

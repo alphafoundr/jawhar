@@ -1566,5 +1566,224 @@
   "profileMoreUnderstand": "Tafsir, topics and the stories of the verses",
   "profileMorePractice": "Flashcards and similar verses at your own pace",
   "profileMoreStatistics": "Statistics",
-  "profileMoreStatisticsBody": "Your sessions, active days and pages"
+  "profileMoreStatisticsBody": "Your sessions, active days and pages",
+  "verseReference": "{surah} · Verse {verse}",
+  "@verseReference": {
+    "placeholders": {
+      "surah": { "type": "String" },
+      "verse": { "type": "String" }
+    }
+  },
+  "versesReference": "{surah} · Verses {first}–{last}",
+  "@versesReference": {
+    "placeholders": {
+      "surah": { "type": "String" },
+      "first": { "type": "String" },
+      "last": { "type": "String" }
+    }
+  },
+  "versesShort": "{surah} {first}–{last}",
+  "@versesShort": {
+    "placeholders": {
+      "surah": { "type": "String" },
+      "first": { "type": "String" },
+      "last": { "type": "String" }
+    }
+  },
+  "verseShort": "{surah} {verse}",
+  "@verseShort": {
+    "placeholders": {
+      "surah": { "type": "String" },
+      "verse": { "type": "String" }
+    }
+  },
+  "verseLabel": "Verse {verse}",
+  "@verseLabel": {
+    "placeholders": {
+      "verse": { "type": "String" }
+    }
+  },
+  "versesLabel": "Verses {first} to {last}",
+  "@versesLabel": {
+    "placeholders": {
+      "first": { "type": "String" },
+      "last": { "type": "String" }
+    }
+  },
+  "verseOf": "Verse {verse} of {total}",
+  "@verseOf": {
+    "placeholders": {
+      "verse": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "sessionLeave": "Leave and continue later",
+  "sessionSkipStep": "Skip this step",
+  "stepCurrent": "now",
+  "sessionSaveFailed": "This could not be saved. Try again.",
+  "sessionLoadFailed": "The session could not be opened.",
+  "understandTitle": "Read the meaning first",
+  "understandHint": "{word, select, n1{Know what today’s verse says, then memorise it.} n2{Know what today’s two verses say, then memorise them.} n3{Know what today’s three verses say, then memorise them.} n4{Know what today’s four verses say, then memorise them.} n5{Know what today’s five verses say, then memorise them.} n6{Know what today’s six verses say, then memorise them.} n7{Know what today’s seven verses say, then memorise them.} n8{Know what today’s eight verses say, then memorise them.} n9{Know what today’s nine verses say, then memorise them.} n10{Know what today’s ten verses say, then memorise them.} other{Know what today’s {number} verses say, then memorise them.}}",
+  "@understandHint": {
+    "placeholders": {
+      "word": { "type": "String" },
+      "number": { "type": "String" }
+    }
+  },
+  "meaningMissing": "The meaning of this verse is not on this device.",
+  "beginMemorising": "Begin memorising",
+  "notesCount": "{count, plural, =1{1 note} other{{number} notes}}",
+  "@notesCount": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "number": { "type": "String" }
+    }
+  },
+  "sheetClose": "Close",
+  "repetitionOf": "Repetition {repetition} of {total}",
+  "@repetitionOf": {
+    "placeholders": {
+      "repetition": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "listenOnce": "Listen once",
+  "listenStop": "Stop",
+  "listenFailed": "The recitation could not be played. Connect to the internet or download it first.",
+  "hideText": "Hide the text",
+  "showText": "Show the text",
+  "countRepetition": "Count this repetition",
+  "textHidden": "The rest of the text is hidden",
+  "fromMemory": "From memory",
+  "checkLabel": "Check",
+  "reciteAll": "{word, select, n1{Recite the verse aloud, then show the text to check yourself.} n2{Recite both verses aloud, then show the text to check yourself.} n3{Recite all three verses aloud, then show the text to check yourself.} n4{Recite all four verses aloud, then show the text to check yourself.} n5{Recite all five verses aloud, then show the text to check yourself.} n6{Recite all six verses aloud, then show the text to check yourself.} n7{Recite all seven verses aloud, then show the text to check yourself.} n8{Recite all eight verses aloud, then show the text to check yourself.} n9{Recite all nine verses aloud, then show the text to check yourself.} n10{Recite all ten verses aloud, then show the text to check yourself.} other{Recite all {number} verses aloud, then show the text to check yourself.}}",
+  "@reciteAll": {
+    "placeholders": {
+      "word": { "type": "String" },
+      "number": { "type": "String" }
+    }
+  },
+  "checkAgainstText": "Check what you recited against the text.",
+  "rateAll": "{word, select, n1{How well did you know the verse?} n2{How well did you know both verses?} n3{How well did you know all three verses?} n4{How well did you know all four verses?} n5{How well did you know all five verses?} n6{How well did you know all six verses?} n7{How well did you know all seven verses?} n8{How well did you know all eight verses?} n9{How well did you know all nine verses?} n10{How well did you know all ten verses?} other{How well did you know all {number} verses?}}",
+  "@rateAll": {
+    "placeholders": {
+      "word": { "type": "String" },
+      "number": { "type": "String" }
+    }
+  },
+  "rateOne": "How well did you know it?",
+  "nextVerseAction": "Next verse",
+  "cardOf": "Card {card} of {total}",
+  "@cardOf": {
+    "placeholders": {
+      "card": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "todaysReview": "Today’s review",
+  "showAnswer": "Show the answer",
+  "kindPreviousVerse": "Previous verse",
+  "askNextVerse": "Recite the verse that follows.",
+  "askNextTwoVerses": "Recite the two verses that follow.",
+  "askPreviousVerse": "Recite the verse that comes before it.",
+  "askWhichSurah": "Which surah is this verse from?",
+  "askCompleteVerse": "Recite the rest of the verse.",
+  "askWhichVerse": "Is this verse {first} or verse {second}?",
+  "@askWhichVerse": {
+    "placeholders": {
+      "first": { "type": "String" },
+      "second": { "type": "String" }
+    }
+  },
+  "askWhichPlace": "Is this {first} or {second}?",
+  "@askWhichPlace": {
+    "placeholders": {
+      "first": { "type": "String" },
+      "second": { "type": "String" }
+    }
+  },
+  "askWholePage": "Recite this page from memory.",
+  "juzNumber": "Juz {juz}",
+  "@juzNumber": {
+    "placeholders": {
+      "juz": { "type": "String" }
+    }
+  },
+  "sessionDoneTitle": "Today’s session is done",
+  "doneNewVerses": "{word, select, n1{One new verse of {surah}} n2{Two new verses of {surah}} n3{Three new verses of {surah}} n4{Four new verses of {surah}} n5{Five new verses of {surah}} n6{Six new verses of {surah}} n7{Seven new verses of {surah}} n8{Eight new verses of {surah}} n9{Nine new verses of {surah}} n10{Ten new verses of {surah}} other{{number} new verses of {surah}}}",
+  "@doneNewVerses": {
+    "placeholders": {
+      "word": { "type": "String" },
+      "number": { "type": "String" },
+      "surah": { "type": "String" }
+    }
+  },
+  "doneReviewOf": "{count, plural, other{review from Juz {juz}}}",
+  "@doneReviewOf": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "juz": { "type": "String" }
+    }
+  },
+  "doneBoth": "{verses}, and {review}.",
+  "@doneBoth": {
+    "placeholders": {
+      "verses": { "type": "String" },
+      "review": { "type": "String" }
+    }
+  },
+  "doneOnly": "{what}.",
+  "@doneOnly": {
+    "placeholders": {
+      "what": { "type": "String" }
+    }
+  },
+  "doneReviewOnly": "{count, plural, other{Review from Juz {juz}.}}",
+  "@doneReviewOnly": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "juz": { "type": "String" }
+    }
+  },
+  "listJoin": "{first}, {second}",
+  "@listJoin": {
+    "placeholders": {
+      "first": { "type": "String" },
+      "second": { "type": "String" }
+    }
+  },
+  "doneVersesLabel": "{count, plural, =1{new verse} other{new verses}}",
+  "@doneVersesLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "doneCardsLabel": "{count, plural, =1{card reviewed} other{cards reviewed}}",
+  "@doneCardsLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "doneMinutesLabel": "{count, plural, =1{minute} other{minutes}}",
+  "@doneMinutesLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "doneTomorrow": "Tomorrow: {what}.",
+  "@doneTomorrow": {
+    "placeholders": {
+      "what": { "type": "String" }
+    }
+  },
+  "doneTomorrowBack": "{word, select, n1{Tomorrow: {verses}, and today’s verse comes back.} n2{Tomorrow: {verses}, and today’s two come back.} n3{Tomorrow: {verses}, and today’s three come back.} n4{Tomorrow: {verses}, and today’s four come back.} n5{Tomorrow: {verses}, and today’s five come back.} n6{Tomorrow: {verses}, and today’s six come back.} n7{Tomorrow: {verses}, and today’s seven come back.} n8{Tomorrow: {verses}, and today’s eight come back.} n9{Tomorrow: {verses}, and today’s nine come back.} n10{Tomorrow: {verses}, and today’s ten come back.} other{Tomorrow: {verses}, and today’s {number} come back.}}",
+  "@doneTomorrowBack": {
+    "placeholders": {
+      "word": { "type": "String" },
+      "number": { "type": "String" },
+      "verses": { "type": "String" }
+    }
+  },
+  "backToToday": "Back to Today",
+  "readPageInMushaf": "Read the page in the mushaf"
 }

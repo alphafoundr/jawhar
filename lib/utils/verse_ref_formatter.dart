@@ -87,6 +87,51 @@ class VerseRefFormatter {
     return (jawharNumber(l10n, from), jawharNumber(l10n, to));
   }
 
+  /// One verse as the 2.0 screens name it: "Al-Mulk · Verse 1".
+  static String reference(AppLocalizations l10n, String verseKey) =>
+      title(l10n, [verseKey]);
+
+  /// Verses in a row as a title: "Al-Mulk · Verses 1–5".
+  static String title(AppLocalizations l10n, List<String> verseKeys) {
+    final (surah, _) = parse(verseKeys.first);
+    final name = shortSurahName(l10n, surah);
+    if (_isUnnumbered(verseKeys)) return name;
+    return switch (passageNumbers(l10n, verseKeys)) {
+      null => passage(l10n, verseKeys),
+      (final a, final b) when a == b => l10n.verseReference(name, a),
+      (final a, final b) => l10n.versesReference(name, a, b),
+    };
+  }
+
+  /// Verses in a row in few words: "Al-Mulk 6–10".
+  static String short(AppLocalizations l10n, List<String> verseKeys) {
+    final (surah, _) = parse(verseKeys.first);
+    final name = shortSurahName(l10n, surah);
+    if (_isUnnumbered(verseKeys)) return name;
+    return switch (passageNumbers(l10n, verseKeys)) {
+      null => passage(l10n, verseKeys),
+      (final a, final b) when a == b => l10n.verseShort(name, a),
+      (final a, final b) => l10n.versesShort(name, a, b),
+    };
+  }
+
+  /// The numbers alone, "Verse 1" or "Verses 1 to 5", for a screen that
+  /// already names the surah. Null when numbers alone would mislead.
+  static String? numbersLabel(AppLocalizations l10n, List<String> verseKeys) {
+    if (_isUnnumbered(verseKeys)) return null;
+    return switch (passageNumbers(l10n, verseKeys)) {
+      null => null,
+      (final a, final b) when a == b => l10n.verseLabel(a),
+      (final a, final b) => l10n.versesLabel(a, b),
+    };
+  }
+
+  /// The basmala of Al-Fatihah in Warsh stands alone and has no number.
+  static bool _isUnnumbered(List<String> verseKeys) {
+    final (surah, verse) = parse(verseKeys.last);
+    return MushafText.numbers(surah, verse).$2 == 0;
+  }
+
   /// Format a verse reference from a verseKey like "12:14", or a range like
   /// "2:1-3".
   ///

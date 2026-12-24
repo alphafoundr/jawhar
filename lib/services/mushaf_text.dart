@@ -110,6 +110,37 @@ class MushafText {
     ].join(' ');
   }
 
+  /// The words of a verse without the basmala that opens its surah. The Hafs
+  /// text has that basmala in front of verse 1, where it is not part of what a
+  /// person recites as the verse. In Al-Fatihah the basmala is verse 1.
+  static String ownWords(int surah, int ayah) {
+    final text = verse(surah, ayah);
+    if (isWarsh || ayah != 1 || surah == 1) return text;
+    final words = text.split(' ');
+    final first = words.first.replaceAll(RegExp('[\u064B-\u065F\u0670]'), '');
+    return first == 'بسم' && words.length > 4 ? words.skip(4).join(' ') : text;
+  }
+
+  /// A verse followed by the number sign its mushaf prints. A Hafs verse that
+  /// is two verses in Warsh gets both signs, each after its own words.
+  static String signedVerse(int surah, int ayah) {
+    final (first, last) = numbers(surah, ayah);
+    if (!isWarsh) return '${ownWords(surah, ayah)} ${numberSign(ayah)}';
+    return [
+      for (var n = first; n <= last; n++)
+        _warsh.verse(surah, n)!.text + (n == 0 ? '' : ' ${numberSign(n)}'),
+    ].join(' ');
+  }
+
+  /// The printed sign around a verse number, in the font of [style].
+  static String numberSign(int number) {
+    final digits = String.fromCharCodes(
+      '$number'.codeUnits.map((unit) => unit - 0x30 + 0x0660),
+    );
+    // The Warsh font draws the ornament around the digits by itself.
+    return isWarsh ? digits : '\u06DD$digits';
+  }
+
   /// A verse with [reach] verses before and after it. `isTarget` marks the
   /// verse itself.
   static List<({String text, bool isTarget})> around(

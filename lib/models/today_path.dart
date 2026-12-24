@@ -186,9 +186,13 @@ class TomorrowPortion {
   final List<String> verseKeys;
   final bool hasReview;
 
+  /// Whether that review holds the page learned today.
+  final bool reviewsToday;
+
   const TomorrowPortion({
     this.isRestDay = false,
     this.verseKeys = const [],
     this.hasReview = false,
+    this.reviewsToday = false,
   });
 }
