@@ -7,7 +7,7 @@ Figma: [Explorations, page "Onboarding · round 4"](https://www.figma.com/design
   made, so four taps reach Today. This is the recommended one. It follows the order of
   `lib/services/first_open_flow.dart`.
 - B puts language, reading and time each day on one page. It takes one tap. It leaves out where to
-  start and which days, so those move to settings.
+  start, known juz and days, so those move to settings.
 - C asks for language and reading, then opens the first session. The plan and the sign-in come after
   that session. The code's step order would have to change.
 
@@ -21,13 +21,13 @@ All three show "I already have an account" on the first screen, for a person wit
 
 ## Proposed library parts
 
-`Choice row`, `First open bar`, `mark/apple` and `mark/google`. They sit in "Proposed components" on the
+`Choice row`, `First open bar`, `Juz choice`, `mark/apple` and `mark/google`. They sit in "Proposed components" on the
 same page and move to the library with the chosen direction.
 
-## Still to draw after the choice
+## The plan step
 
-Choosing another starting place, choosing days, signing in, a failed sign-in, and waiting for the
-plan of a returning person.
+It also asks which juz the person already knows, as the relaunch plan requires for M6. In B this moves to
+settings. In C it comes after the first session.
 
 ## Screens
 
@@ -48,3 +48,18 @@ plan of a returning person.
 - [b-one-page-light-ar](images/b-one-page-light-ar.png), Figma `54:9106`
 - [c1-two-choices-light-en](images/c1-two-choices-light-en.png), Figma `54:9172`
 - [c2-after-first-session-light-en](images/c2-after-first-session-light-en.png), Figma `54:9239`
+- [a3a-starting-place-light-en](images/a3a-starting-place-light-en.png), Figma `55:8992`
+- [a3b-days-light-en](images/a3b-days-light-en.png), Figma `55:9101`
+- [a3c-juz-you-know-light-en](images/a3c-juz-you-know-light-en.png), Figma `56:9419`
+- [a4a-sign-in-did-not-finish-light-en](images/a4a-sign-in-did-not-finish-light-en.png), Figma `55:9193`
+- [a4b-returning-person-light-en](images/a4b-returning-person-light-en.png), Figma `55:9238`
+- [a3a-starting-place-dark-en](images/a3a-starting-place-dark-en.png), Figma `55:9282`
+- [a3b-days-dark-en](images/a3b-days-dark-en.png), Figma `55:9389`
+- [a3c-juz-you-know-dark-en](images/a3c-juz-you-know-dark-en.png), Figma `56:9559`
+- [a4a-sign-in-did-not-finish-dark-en](images/a4a-sign-in-did-not-finish-dark-en.png), Figma `55:9479`
+- [a4b-returning-person-dark-en](images/a4b-returning-person-dark-en.png), Figma `55:9521`
+- [a3a-starting-place-light-ar](images/a3a-starting-place-light-ar.png), Figma `55:9564`
+- [a3b-days-light-ar](images/a3b-days-light-ar.png), Figma `55:9673`
+- [a3c-juz-you-know-light-ar](images/a3c-juz-you-know-light-ar.png), Figma `56:9697`
+- [a4a-sign-in-did-not-finish-light-ar](images/a4a-sign-in-did-not-finish-light-ar.png), Figma `55:9765`
+- [a4b-returning-person-light-ar](images/a4b-returning-person-light-ar.png), Figma `55:9810`
