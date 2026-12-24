@@ -21,13 +21,18 @@ import 'package:jawhar/widgets/sheets/session_settings_sheet.dart';
 import 'package:jawhar/theme/geist_typography.dart';
 import 'package:jawhar/widgets/geist_button.dart';
 import 'package:jawhar/utils/app_logger.dart';
+import 'package:jawhar/utils/page_ranges.dart';
 
 /// Full-screen Hifz session experience.
 /// Phases: Pre-session → Active session → Self-assessment → Complete.
 class SessionScreen extends StatefulWidget {
   final DailyPlan plan;
 
-  const SessionScreen({super.key, required this.plan});
+  /// Review the plan's manzil pages only, beside today's plan. Today's plan is
+  /// neither completed nor regenerated.
+  final bool reviewOnly;
+
+  const SessionScreen({super.key, required this.plan, this.reviewOnly = false});
 
   @override
   State<SessionScreen> createState() => _SessionScreenState();
@@ -38,6 +43,7 @@ class _SessionScreenState extends State<SessionScreen> {
   int _coverageEndPage = 0; // for "more than planned" picker
   int _lastVerseLearned = 5; // CE-9: verse picker default
   int _totalVersesOnPage = 15; // CE-9: default (typical Quran page)
+  bool _finishing = false; // a second tap must not save the review twice
   // Timer management
   Timer? _timer;
 
@@ -55,7 +61,7 @@ class _SessionScreenState extends State<SessionScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final session = context.read<SessionProvider>();
-      session.startSession(widget.plan);
+      session.startSession(widget.plan, reviewOnly: widget.reviewOnly);
       // Initialize countdown from the first active phase's allocated minutes
       // (not total — each phase gets its own countdown)
       final firstPhaseMinutes = widget.plan.sabaqTargetMinutes > 0
@@ -72,6 +78,13 @@ class _SessionScreenState extends State<SessionScreen> {
 
   Future<void> _loadRecipes() async {
     final session = context.read<SessionProvider>();
+    if (widget.reviewOnly) {
+      // The stored recipes belong to today's plan.
+      session.loadRecipes(
+        PlanGenerationService.generateDefaultRecipes(widget.plan),
+      );
+      return;
+    }
     List<SessionRecipe> recipes = [];
 
     // Layer 1: Try loading from database
@@ -508,6 +521,12 @@ class _SessionScreenState extends State<SessionScreen> {
           context,
         )!.sessionPagesToReview(session.plan?.sabqiPages.length ?? 0);
       case SessionPhase.manzil:
+        if (widget.reviewOnly) {
+          return AppLocalizations.of(context)!.juzReviewPages(
+            '${widget.plan.manzilJuz}',
+            pageRanges(widget.plan.manzilPages),
+          );
+        }
         return AppLocalizations.of(context)!.sessionJuzAndPages(
           session.plan?.manzilJuz.toString() ?? "?",
           session.plan?.manzilPages.length ?? 0,
@@ -1223,6 +1242,7 @@ class _SessionScreenState extends State<SessionScreen> {
               width: double.infinity,
               child: GeistButton(
                 onPressed: () async {
+                  if (widget.reviewOnly) return _finishReview(session);
                   await session.completeSession();
                   // Phase 1.9: Smart-skip today's notification
                   if (mounted) {
@@ -1333,7 +1353,23 @@ class _SessionScreenState extends State<SessionScreen> {
     );
   }
 
+  /// Saves the review. Today's plan and its reminder stay as they are. A
+  /// review that was skipped has no rating and leaves nothing to save.
+  Future<void> _finishReview(SessionProvider session) async {
+    if (_finishing) return;
+    _finishing = true;
+    if (session.manzilAssessment == null) {
+      session.clearSession();
+    } else {
+      final profile = context.read<HifzProfileProvider>();
+      await session.completeSession();
+      await profile.refresh();
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
   Future<String?> _getTomorrowPreview() async {
+    if (widget.reviewOnly) return null;
     try {
       final planProvider = context.read<PlanProvider>();
       final plan = planProvider.todayPlan;

@@ -4859,12 +4859,6 @@ abstract class AppLocalizations {
   /// **'Verse copied for sharing'**
   String get verseCopiedForSharing;
 
-  /// No description provided for @retry.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry'**
-  String get retry;
-
   /// No description provided for @appleSignInNotFinished.
   ///
   /// In en, this message translates to:
@@ -4907,6 +4901,12 @@ abstract class AppLocalizations {
   /// **'This profile is saved on this device only'**
   String get profileDeviceOnly;
 
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
   /// No description provided for @countReps.
   ///
   /// In en, this message translates to:
@@ -4936,6 +4936,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1 {1 note} other {{count} notes}}'**
   String translationNotesCount(int count);
+
+  /// No description provided for @juzGridTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get juzGridTitle;
+
+  /// No description provided for @juzGridDueNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Due now'**
+  String get juzGridDueNow;
+
+  /// No description provided for @juzGridNothingDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is due today.'**
+  String get juzGridNothingDue;
+
+  /// No description provided for @juzGridEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No page is memorised yet. A juz joins your reviews after you revise a page of it for the first time.'**
+  String get juzGridEmpty;
+
+  /// No description provided for @juzGridReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get juzGridReview;
+
+  /// No description provided for @juzGridReviewJuz.
+  ///
+  /// In en, this message translates to:
+  /// **'Review Juz {juz}'**
+  String juzGridReviewJuz(String juz);
+
+  /// No description provided for @juzGridJuz.
+  ///
+  /// In en, this message translates to:
+  /// **'Juz {juz}'**
+  String juzGridJuz(String juz);
+
+  /// No description provided for @juzGridSolid.
+  ///
+  /// In en, this message translates to:
+  /// **'Solid'**
+  String get juzGridSolid;
+
+  /// No description provided for @juzGridLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get juzGridLearning;
+
+  /// No description provided for @juzGridDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get juzGridDue;
+
+  /// No description provided for @juzGridSlipping.
+  ///
+  /// In en, this message translates to:
+  /// **'Slipping'**
+  String get juzGridSlipping;
+
+  /// No description provided for @juzGridNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get juzGridNotStarted;
+
+  /// No description provided for @juzGridStateCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{state} {count}'**
+  String juzGridStateCount(String state, String count);
+
+  /// No description provided for @juzGridDashedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashed outline: not started'**
+  String get juzGridDashedNote;
+
+  /// No description provided for @juzGridJuzState.
+  ///
+  /// In en, this message translates to:
+  /// **'{juz}, {state}'**
+  String juzGridJuzState(String juz, String state);
+
+  /// No description provided for @juzGridPages.
+  ///
+  /// In en, this message translates to:
+  /// **'{memorised} of {total} pages memorised'**
+  String juzGridPages(String memorised, String total);
+
+  /// No description provided for @juzGridShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share progress'**
+  String get juzGridShare;
+
+  /// No description provided for @juzGridLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your progress could not be loaded.'**
+  String get juzGridLoadFailed;
+
+  /// No description provided for @juzReviewPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Juz {juz} · pages {pages}'**
+  String juzReviewPages(String juz, String pages);
 }
 
 class _AppLocalizationsDelegate
