@@ -68,7 +68,7 @@ repo owner for it when working on this machine.
   data and settings. Android Keystore aliases select the existing signing
   keys needed for install upgrades.
 
-## 2. Current state & hard gates (as of 2026-12-10)
+## 2. Current state & hard gates (as of 2026-12-24)
 
 Read live state before acting; the ledger `docs/ledger.md` records the latest census.
 
@@ -76,8 +76,10 @@ Read live state before acting; the ledger `docs/ledger.md` records the latest ce
 - App Store: 1.9.0 (28) was rejected twice (2026-08-20 metadata, fixed;
   2026-08-28 Sign in with Apple "Sign Up Not Completed" on the reviewer's
   iPad). The submission is still open with unresolved issues, and TestFlight
-  builds 27 and 28 have expired, so the public TestFlight link serves no build.
-- Windows: v1.9.0.2-windows is the latest GitHub release (installer).
+  has build 29 for internal testers since 2026-12-23. The public TestFlight link serves no build.
+- Windows: v1.9.0.3-windows is the latest GitHub release, with the installer and the Android APK.
+  A tag on a `[skip ci]` commit starts no run. Start `windows.yml` from an `integrate/` branch with
+  `release_tag=<tag>`: it publishes to that tag and refuses code that differs from it.
 - jawhar-api on Cloud Run runs commit 81f77bc (2026-06-12), the last server commit.
 - The Phase 8 runbook is still gated: neither gate is signed off; only step 6
   (Firebase Hosting disabled) is done.
@@ -122,6 +124,7 @@ Read live state before acting; the ledger `docs/ledger.md` records the latest ce
    `resolution: workspace` with CRLF-tolerant seds). The canonical recipe is
    the "Stage build context" step in `.github/workflows/deploy-api.yml`.
    A bare `gcloud run deploy --source server/api` cannot resolve hifz_core.
+   **No app release from `main` before the server runs the same `hifz_core`.**
 5. **Cloud Run env discipline:** deploys use `--update-env-vars` /
    `--update-secrets` (never `--set-`), so out-of-band vars (SENTRY_DSN,
    GEMINI_MODEL, the QF content secret mount) survive.
@@ -185,6 +188,10 @@ no-trailing-newline temp file and `gh secret set NAME < file` from bash —
 PowerShell pipes append `\r` and corrupt them.
 
 ## 5. Verse reference formatting (UX standard)
+
+A reader may use Hafs or Warsh. Take text, numbers and pages from `MushafText`, and change the riwaya
+only with `switchRewaya` or `applyRewaya`, so the reciter follows. `scripts/ci/check-reader-text.mjs`
+refuses Hafs-only lookups.
 
 Never display raw verse references (`12:87`) to users. Always use
 `VerseRefFormatter.format(...)` from
