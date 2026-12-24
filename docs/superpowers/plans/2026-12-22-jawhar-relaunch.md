@@ -157,6 +157,9 @@ one above it is green. Steps 2 and 3 may run beside step 1.
   screens are in. A 1.9.x fix can then still be cut from `main`.
 - Today, the session header and the verse sheet wait for Khalid's pick in M2's thread. No code before it.
 - The app icon and store art follow the black and white diamond. M7 does that work.
+- M3, before the app reads the server's plan: the server regenerates its copy of today's plan after any
+  session fact. After a juz review, that copy moves to the next lines for someone learning part of a page.
+- A native reader checks the Arabic texts that start with `juzGrid` in `lib/l10n/app_ar.arb` before 2.0.
 
 ### Round 2 additions found in round 1
 
