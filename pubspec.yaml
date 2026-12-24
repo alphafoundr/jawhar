@@ -168,6 +168,23 @@ flutter:
       fonts:
         - asset: assets/fonts/AmiriQuran-Regular.ttf
           weight: 400
+    # The two interface fonts of the new design. Their licence is assets/fonts/IBMPlex-OFL.txt.
+    - family: IBMPlexSans
+      fonts:
+        - asset: assets/fonts/IBMPlexSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSans-SemiBold.ttf
+          weight: 600
+    - family: IBMPlexSansArabic
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
     # The King Fahd Complex font for its Warsh text. Other fonts lack its marks.
     - family: KfgqpcWarsh
       fonts:
