@@ -7,6 +7,11 @@ on:
       - '!v*-ios'
       - '!v*-windows'
   workflow_dispatch:
+    inputs:
+      run_tests:
+        description: 'Run Flutter tests before building (commits are already gated by quality.yml)'
+        type: boolean
+        default: false
 
 concurrency:
   group: android-${{ github.ref }}
@@ -17,9 +22,10 @@ env:
 
 jobs:
   build:
-    # boat: a Gradle release build (production build). The snapshot ci-jawhar holds Flutter 3.50.4,
-    # JDK 21, the Android SDK and a warm ~/.gradle; boat-restore.mjs puts them on PATH.
-    runs-on: boat/from=ci-jawhar
+    # boat: a Gradle release build (production build). The Android snapshot ci-jawhar-android
+    # (ci-snapshot-android.yml) holds Flutter 3.50.4, JDK 21, the Android SDK/NDK and a warm
+    # ~/.gradle; boat-restore.mjs puts them on PATH.
+    runs-on: boat/from=ci-jawhar-android
     timeout-minutes: 45
     permissions:
       contents: write
@@ -30,7 +36,7 @@ jobs:
           persist-credentials: false
 
       - name: Restore snapshot dependencies
-        run: node scripts/ci/boat-restore.mjs
+        run: node scripts/ci/boat-restore.mjs --config .github/boat-snapshot-android.json
 
       - name: Toolchain versions
         run: |
@@ -45,9 +51,11 @@ jobs:
           printf '%s' "$ENV_FILE" > .env
 
       - name: Run Tests with Coverage
+        if: inputs.run_tests == true
         run: flutter test --dart-define-from-file=.env --coverage
 
       - name: Enforce Coverage Threshold
+        if: inputs.run_tests == true
         run: dart run tool/check_coverage.dart coverage/lcov.info 5
 
       - name: Decode Android Keystore

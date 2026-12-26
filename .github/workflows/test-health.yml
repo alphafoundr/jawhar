@@ -18,13 +18,17 @@ permissions:
 
 jobs:
   health:
-    # boat-snapshot: none, zero-dependency Node test-health scanner
-    runs-on: boat-small
+    runs-on: boat-small/from=ci-jawhar
     timeout-minutes: 10
     env:
       CI: true
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Restore snapshot dependencies
+        run: node scripts/ci/boat-restore.mjs
 
       - name: Run test and CI health check
         id: health
@@ -70,3 +74,15 @@ jobs:
           else
             gh issue create -R "$REPO" --title "$title" --body-file /tmp/issue-body.md
           fi
+
+      # Moved from quality.yml so PRs stop making live network outdated queries.
+      # Read by the Control Plane for the dependency census. Prints only; never fails the job.
+      - name: Dependency census (informational)
+        continue-on-error: true
+        run: |
+          echo "=== flutter pub outdated (root workspace)"
+          flutter pub outdated || true
+          for dir in website functions; do
+            echo "=== npm outdated ($dir)"
+            (cd "$dir" && npm outdated) || true
+          done

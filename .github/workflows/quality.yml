@@ -3,9 +3,15 @@ name: Quality Gates
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   push:
     branches:
       - main
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   workflow_dispatch:
 
 concurrency:
@@ -18,12 +24,12 @@ permissions:
 env:
   CI: true
 
-# Both jobs start from the Boat snapshot ci-jawhar (.github/boat-snapshot.json): Flutter 3.50.4,
+# verify starts from the lean Boat snapshot ci-jawhar (.github/boat-snapshot.json): Flutter 3.50.4,
 # Node 22, JDK 21, the pub cache and the functions/website node_modules. boat-restore.mjs puts them
 # on PATH and links the dependencies; there is no setup-* step.
 jobs:
   # A merge puts files on this branch that the pull request already tested. When this workflow was green on exactly these
-  # files, the jobs below are skipped (scripts/ci/same-tree-green.mjs). A pass on
+  # files, the job below is skipped (scripts/ci/same-tree-green.mjs). A pass on
   # direct machines (the commit status boat/quality) counts too, on a ready pull request as well. A manual run never waits for it.
   same-tree:
     if: github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
@@ -48,10 +54,12 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/ci/same-tree-green.mjs
 
+  # Runs all static policies, hifz_core (80% line-coverage floor), Flutter app analyze/tests (5%
+  # floor) and Cloud Functions + Firestore rules on one Boat VM to avoid paying a second restore.
   verify:
     needs: same-tree
     if: ${{ !cancelled() && needs.same-tree.outputs.green != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
-    # boat: runs the Firestore emulator (a database) beside the Flutter suite.
+    # boat: runs the Firestore emulator (a database) beside the Flutter and hifz_core suites.
     runs-on: boat/from=ci-jawhar
     timeout-minutes: 30
     steps:
@@ -61,7 +69,7 @@ jobs:
           persist-credentials: false
 
       - name: Restore snapshot dependencies
-        run: node scripts/ci/boat-restore.mjs
+        run: node scripts/ci/boat-restore.mjs --project . --project functions
 
       - name: Toolchain versions
         run: |
@@ -69,15 +77,69 @@ jobs:
           java -version
           node --version
 
+      - name: Boat runner policy
+        run: node scripts/ci/check-runner-sizes.mjs
+
+      - name: Test hygiene
+        run: node scripts/ci/eslint-test-hygiene.mjs . --allowlist .github/test-hygiene-allowlist.json
+
+      - name: Design tokens match the manifest
+        run: node scripts/ci/design-tokens.mjs --check
+
+      # Both packages define their own Theme and Scaffold. A file with the old import compiles and can
+      # then fail while the app runs.
+      - name: Refuse the old Material and Cupertino imports
+        run: |
+          if git grep -nE "package:flutter/(material|cupertino)\.dart" -- '*.dart'; then
+            echo "ERROR: import package:material_ui/material_ui.dart or package:cupertino_ui/cupertino_ui.dart instead"
+            exit 1
+          fi
+
+      - name: Enforce Flutter-free hifz_core
+        run: |
+          if grep -rEn "^[[:space:]]*(import|export)[[:space:]]+'(package:(flutter|sqflite|firebase|cloud_|quran)|dart:ui)" packages/hifz_core/lib; then
+            echo "hifz_core must stay free of Flutter/sqflite/Firebase/quran imports (roadmap §6)"
+            exit 1
+          fi
+          echo "hifz_core is Flutter-free"
+
+      - name: Reader text (verse references, Hafs and Warsh)
+        run: node scripts/ci/check-reader-text.mjs
+
+      - name: Analyze hifz_core
+        working-directory: packages/hifz_core
+        run: dart analyze
+
+      # Boat's lazily loaded snapshot disk can move a just-written file under
+      # /var/lib/ascii-lazy/retired while Dart reads it (run 48463575452: the
+      # precompiled test runner vanished). Retry once on that signature only;
+      # a real test failure still fails at once.
+      - name: Test hifz_core with Coverage
+        working-directory: packages/hifz_core
+        run: |
+          log="${RUNNER_TEMP:-/tmp}/coverage.log"
+          for attempt in 1 2; do
+            set +e
+            dart run coverage:test_with_coverage 2>&1 | tee "$log"
+            status=${PIPESTATUS[0]}
+            set -e
+            [ "$status" -eq 0 ] && exit 0
+            grep -q 'ascii-lazy/retired' "$log" || exit "$status"
+            echo "::warning::Boat lazy disk moved a file mid-run; retrying once"
+          done
+          exit 1
+
+      - name: Enforce hifz_core Coverage Threshold (80%)
+        run: >-
+          dart run tool/check_coverage.dart
+          packages/hifz_core/coverage/lcov.info 80 packages/hifz_core/lib
+
       - name: Create .env file
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
         run: |
           test -n "$ENV_FILE" || { echo "ERROR: ENV_FILE secret is missing"; exit 1; }
           printf '%s' "$ENV_FILE" > .env
-
-      - name: Reader text (verse references, Hafs and Warsh)
-        run: node scripts/ci/check-reader-text.mjs
 
       - name: Analyze
         run: flutter analyze lib test
@@ -112,85 +174,3 @@ jobs:
       - name: Test Firestore Rules
         working-directory: functions
         run: npm run test:rules
-
-  # Pure-Dart workspace package gates (roadmap §10): hifz_core carries the
-  # corruption-class domain logic, so it gets its own 80% line-coverage
-  # floor while the app-wide floor stays 5%. No .env / dart-defines needed.
-  # Also the cheapest job, so it runs the Boat runner policy and the dependency census.
-  hifz-core:
-    needs: same-tree
-    if: ${{ !cancelled() && needs.same-tree.outputs.green != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
-    runs-on: boat-small/from=ci-jawhar
-    timeout-minutes: 20
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Restore snapshot dependencies
-        run: node scripts/ci/boat-restore.mjs
-
-      - name: Boat runner policy
-        run: node scripts/ci/check-runner-sizes.mjs
-
-      - name: Test hygiene
-        run: node scripts/ci/eslint-test-hygiene.mjs . --allowlist .github/test-hygiene-allowlist.json
-
-      - name: Design tokens match the manifest
-        run: node scripts/ci/design-tokens.mjs --check
-
-      # Both packages define their own Theme and Scaffold. A file with the old import compiles and can
-      # then fail while the app runs.
-      - name: Refuse the old Material and Cupertino imports
-        run: |
-          if git grep -nE "package:flutter/(material|cupertino)\.dart" -- '*.dart'; then
-            echo "ERROR: import package:material_ui/material_ui.dart or package:cupertino_ui/cupertino_ui.dart instead"
-            exit 1
-          fi
-
-      - name: Enforce Flutter-free hifz_core
-        run: |
-          if grep -rEn "^[[:space:]]*(import|export)[[:space:]]+'(package:(flutter|sqflite|firebase|cloud_|quran)|dart:ui)" packages/hifz_core/lib; then
-            echo "hifz_core must stay free of Flutter/sqflite/Firebase/quran imports (roadmap §6)"
-            exit 1
-          fi
-          echo "hifz_core is Flutter-free"
-
-      - name: Analyze hifz_core
-        working-directory: packages/hifz_core
-        run: dart analyze
-
-      # Boat's lazily loaded snapshot disk can move a just-written file under
-      # /var/lib/ascii-lazy/retired while Dart reads it (run 48463575452: the
-      # precompiled test runner vanished). Retry once on that signature only;
-      # a real test failure still fails at once.
-      - name: Test hifz_core with Coverage
-        working-directory: packages/hifz_core
-        run: |
-          for attempt in 1 2; do
-            set +e
-            dart run coverage:test_with_coverage 2>&1 | tee "$RUNNER_TEMP/coverage.log"
-            status=${PIPESTATUS[0]}
-            set -e
-            [ "$status" -eq 0 ] && exit 0
-            grep -q 'ascii-lazy/retired' "$RUNNER_TEMP/coverage.log" || exit "$status"
-            echo "::warning::Boat lazy disk moved a file mid-run; retrying once"
-          done
-          exit 1
-
-      - name: Enforce hifz_core Coverage Threshold (80%)
-        run: >-
-          dart run tool/check_coverage.dart
-          packages/hifz_core/coverage/lcov.info 80 packages/hifz_core/lib
-
-      # Read by the Control Plane for the dependency census. Prints only; never fails the job.
-      - name: Dependency census (informational)
-        continue-on-error: true
-        run: |
-          echo "=== flutter pub outdated (root workspace)"
-          flutter pub outdated || true
-          for dir in website functions; do
-            echo "=== npm outdated ($dir)"
-            (cd "$dir" && npm outdated) || true
-          done

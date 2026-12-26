@@ -74,7 +74,7 @@ jobs:
       # FIRESTORE_EMULATOR_HOST is unset, so the emulator step below matters
       # (roadmap §10 pipeline 2).
       - name: Restore snapshot dependencies
-        run: node scripts/ci/boat-restore.mjs
+        run: node scripts/ci/boat-restore.mjs --project . --project functions
 
       - name: Analyze hifz_core
         working-directory: packages/hifz_core

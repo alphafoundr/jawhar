@@ -34,7 +34,7 @@ export function check(text, repo, maxParallel = MAX_PARALLEL) {
     }
     runners.push({ i, label, job });
     if (/^boat-(large|xlarge)(\/|$)/.test(label) && !above(i, /#\s*runner-size:\s*\S.*?, measured in run \d{6,}\b/)) problem(i, 'large runner needs # runner-size: <why>, measured in run <id> within 3 lines above');
-    if (!label.split('/').includes(`from=ci-${repo}`) && !above(i, /#\s*boat-snapshot: none,\s*\S/)) problem(i, `runner needs /from=ci-${repo} or # boat-snapshot: none, <reason>`);
+    if (!label.split('/').some(part => part === `from=ci-${repo}` || part.startsWith(`from=ci-${repo}-`)) && !above(i, /#\s*boat-snapshot: none,\s*\S/)) problem(i, `runner needs /from=ci-${repo} (or /from=ci-${repo}-<variant>) or # boat-snapshot: none, <reason>`);
     // The snapshot pins Node; setup-node re-downloads it (~25 s a job).
     if (label.includes('/from=') && job && lines.slice(job.i + 1, job.end).some(x => /uses:\s*['"]?actions\/setup-node@/.test(x))) problem(i, 'snapshot job must not use actions/setup-node; the snapshot pins Node');
   });

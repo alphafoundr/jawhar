@@ -11,6 +11,10 @@ on:
       release_tag:
         description: 'Publish to this existing v*-windows tag. The app code must equal the tag. Empty: build only.'
         default: ''
+      run_tests:
+        description: 'Run Flutter tests before building (commits are already gated by quality.yml)'
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -39,7 +43,9 @@ jobs:
           channel: 'stable'
           # The same version as scripts/ci/install-toolchain.sh. Upgrading Flutter is its own change.
           flutter-version: 3.50.4
-          cache: true
+          # Disabled: Post Setup Flutter cache save burned ~290 s archiving Flutter + pub-cache on
+          # Windows NTFS (run 51546843193), far slower than downloading the prebuilt Flutter archive.
+          cache: false
 
       - name: Install Dependencies
         run: flutter pub get
@@ -53,9 +59,11 @@ jobs:
         shell: bash
 
       - name: Run Tests with Coverage
+        if: inputs.run_tests == true
         run: flutter test --dart-define-from-file=.env --coverage
 
       - name: Enforce Coverage Threshold
+        if: inputs.run_tests == true
         run: dart run tool/check_coverage.dart coverage/lcov.info 5
 
       - name: Enable Windows Build

@@ -1,0 +1,26 @@
+{
+  "snapshot": "ci-jawhar-android",
+  "type": "default",
+  "node": "22.23.5",
+  "npm": "10.9.9",
+  "boatCliVersion": "1.0.155",
+  "boatCliSha256": "b740e2a14ebd72ecf8d28fdfb4ab74c1ddd356d4af54830f3aa98757595db881",
+  "apt": ["openjdk-21-jdk-headless", "unzip", "xz-utils", "zip", "jq"],
+  "env": {
+    "JAVA_HOME": "/usr/lib/jvm/java-21-openjdk-amd64",
+    "ANDROID_HOME": "$HOME/android-sdk",
+    "ANDROID_SDK_ROOT": "$HOME/android-sdk",
+    "PUB_CACHE": "$HOME/.pub-cache",
+    "FLUTTER_SUPPRESS_ANALYTICS": "true"
+  },
+  "path": ["$HOME/flutter/bin", "$HOME/.pub-cache/bin", "$HOME/android-sdk/platform-tools"],
+  "setup": [
+    { "dir": ".", "run": "bash scripts/ci/install-toolchain.sh --android" }
+  ],
+  "projects": [
+    { "dir": ".", "lockfile": "pubspec.lock", "install": "flutter pub get", "cache": "home" }
+  ],
+  "warm": [
+    { "dir": ".", "run": "bash scripts/ci/warm-android.sh" }
+  ]
+}

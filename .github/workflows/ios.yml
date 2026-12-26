@@ -7,10 +7,16 @@ on:
       - '!v*-android'
       - '!v*-windows'
   workflow_dispatch:
+    inputs:
+      run_tests:
+        description: 'Run Flutter tests before building (commits are already gated by quality.yml)'
+        type: boolean
+        default: false
 
 jobs:
   build:
     # runner-exception: Boat has no macOS runners; Xcode and the iOS signing need macOS
+    # (NoMac migration per docs/mobile-builds.md is tracked separately once Flutter/Fastlane signing runs there)
     runs-on: macos-26
     steps:
       - name: Checkout Code
@@ -35,9 +41,11 @@ jobs:
           printf '%s' "$ENV_FILE" > .env
 
       - name: Run Tests with Coverage
+        if: inputs.run_tests == true
         run: flutter test --dart-define-from-file=.env --coverage
 
       - name: Enforce Coverage Threshold
+        if: inputs.run_tests == true
         run: dart run tool/check_coverage.dart coverage/lcov.info 5
 
       - name: Run Fastlane Beta
