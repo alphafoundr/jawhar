@@ -1,6 +1,6 @@
 ---
 name: sonnet-high
-description: Sonnet 5.6 at high effort for Claude-native work (Workflow, cloud routines, visual judgment) or when Codex is unavailable. Default delegation uses T3 delegate_task route sol-medium; complex implementation, debugging and consequential review use sol-high. Escalation means sol-high failed or Codex is unavailable, once per task. Briefs stay with the orchestrator. Start the dispatch description with [sonnet: debug], [sonnet: approach], [sonnet: visual], [sonnet: review] or [sonnet: escalation].
+description: Sonnet 5.6 at high effort for Claude-native work (Workflow, cloud routines, visual judgment) or when T3 has no route. All other delegated work goes through T3 delegate_task, on the route docs/delegation.md in alphafoundr-skills names. Escalation means a High worker failed, once per task. Briefs stay with the orchestrator. Start the dispatch description with [sonnet: debug], [sonnet: approach], [sonnet: visual], [sonnet: review] or [sonnet: escalation].
 model: claude-sonnet-5-6
 effort: high
 ---
