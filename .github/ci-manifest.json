@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kitVersion": "2026.12.27",
+  "repo": "jawhar",
+  "stack": "flutter",
+  "defaultBranch": "main",
+  "libraryRef": "alphafoundr-skills",
+  "lockfiles": [
+    "pubspec.lock"
+  ],
+  "runnerClasses": {
+    "default": "boat-small/from=ci-jawhar",
+    "heavy": "boat/from=ci-jawhar",
+    "snapshot": "boat-small",
+    "maxParallel": 12
+  },
+  "proofTiers": {
+    "quick": {
+      "runner": "boat-small/from=ci-jawhar",
+      "maxSeconds": 90,
+      "checks": [
+        "flutter analyze",
+        "flutter test"
+      ]
+    },
+    "full": {
+      "runner": "boat/from=ci-jawhar",
+      "maxSeconds": 300
+    }
+  },
+  "protectedBoundaryPaths": [
+    "pubspec.yaml",
+    "lib/auth/**",
+    "lib/billing/**",
+    "android/app/build.gradle*"
+  ],
+  "boundaries": {
+    "publicTables": [],
+    "publicRpcs": [],
+    "publicRoutes": [
+      "/api/health"
+    ]
+  },
+  "standards": {
+    "maxRatio": 0.75,
+    "alertRatio": 0.8,
+    "maxShardSeconds": 60,
+    "maxUnshardedSeconds": 90,
+    "maxDbSeconds": 360,
+    "maxDbFileSeconds": 60,
+    "maxMobileSeconds": 90,
+    "maxMicroFilePct": 5,
+    "microFileMaxLines": 40,
+    "microFileMaxTests": 1
+  }
+}

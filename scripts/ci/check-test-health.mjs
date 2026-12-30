@@ -5,7 +5,10 @@
 // Exit codes:
 //   0  all configured standards passed
 //   2  one or more standards crossed -> open or update Test & CI Purge Audit issue
-//   1  usage or config error
+//   1  usage or config error, or a named input that could not be measured and no standard was crossed
+//
+// An input you name is never read as healthy when it cannot be measured. Its status is `missing` (no file),
+// `incompatible` (unreadable or an unknown format) or `incomplete` (no timing for some or all of it).
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -26,7 +29,12 @@ export const DEFAULT_STANDARDS = {
 };
 
 const CODE_EXT_RE = /\.(?:[cm]?[jt]sx?|py|dart|go|rs|rb|java|kt|swift)$/i;
-const TEST_OR_FIXTURE_RE = /(?:^|\/)(?:[^/]+\.(?:test|spec)\.[^/]+|(?:__tests__|tests?|e2e|fixtures)\/.+)$/i;
+const TEST_FILE_RE = /(?:^|\/)(?:[^/]+\.(?:test|spec)\.[^/]+|(?:__tests__|e2e|fixtures)\/.+)$/i;
+const TEST_FOLDER_RE = /(?:^|\/)tests?\//i;
+// A "tests" folder below a Next.js src/app is a product route (athlete performance tests, a teacher
+// application test): its pages are production code. Its *.test files still count as tests.
+const APP_ROUTE_RE = /(?:^|\/)src\/app\//i;
+const isTestCode = rel => TEST_FILE_RE.test(rel) || TEST_FOLDER_RE.test(`${rel.split(APP_ROUTE_RE)[0]}/`);
 const TEST_SPEC_RE = /(?:^|\/)[^/]+\.(?:test|spec)\.[^/]+$/i;
 const TEST_CASE_RE = /^\s*(?:it|test)(?:\.(?:only|skip|concurrent|sequential|effect|scoped|live|each|for))?\s*(?:\(|`)/gm;
 const IGNORE_DIRS = new Set([
@@ -60,7 +68,7 @@ export function scanCodebase(rootDir, standards = DEFAULT_STANDARDS) {
   for (const { full, rel } of files) {
     const content = readFileSync(full, 'utf8');
     const lines = content ? content.replace(/\r/g, '').split('\n').length : 0;
-    if (TEST_OR_FIXTURE_RE.test(rel)) {
+    if (isTestCode(rel)) {
       testFiles++;
       testLoc += lines;
       largestTests.push({ file: rel, lines });
@@ -96,38 +104,73 @@ export function scanCodebase(rootDir, standards = DEFAULT_STANDARDS) {
   };
 }
 
-export function parseTestReport(reportPath) {
-  const raw = JSON.parse(readFileSync(reportPath, 'utf8'));
-  const results = Array.isArray(raw.testResults) ? raw.testResults : [];
-  let maxFileSeconds = 0;
-  let totalWallSeconds;
-  const slowFiles = [];
-  let minStart = Infinity, maxEnd = 0;
+// Playwright JSON: suites nest, and each spec holds one test per project with one result per attempt.
+function playwrightFiles(suites) {
+  const files = new Map();
+  let unrun = 0, timed = 0;
+  const walk = (suite, parentFile) => {
+    const file = suite.file ?? parentFile ?? suite.title ?? 'unknown';
+    for (const spec of suite.specs ?? []) {
+      for (const t of spec.tests ?? []) {
+        if (!t.results?.length) unrun++;
+        for (const r of t.results ?? []) {
+          if (typeof r.duration !== 'number') { unrun++; continue; }
+          timed++;
+          files.set(spec.file ?? file, (files.get(spec.file ?? file) ?? 0) + r.duration);
+        }
+      }
+    }
+    for (const child of suite.suites ?? []) walk(child, file);
+  };
+  for (const suite of suites) walk(suite);
+  return { files, unrun, timed };
+}
 
-  for (const r of results) {
-    const runtimeMs =
-      typeof r.perfStats?.runtime === 'number'
-        ? r.perfStats.runtime
-        : typeof r.startTime === 'number' && typeof r.endTime === 'number'
-          ? Math.max(0, r.endTime - r.startTime)
-          : 0;
-    const sec = Number((runtimeMs / 1000).toFixed(2));
-    if (sec > maxFileSeconds) maxFileSeconds = sec;
-    slowFiles.push({ file: r.name ?? 'unknown', seconds: sec });
-    if (typeof r.startTime === 'number' && r.startTime < minStart) minStart = r.startTime;
-    if (typeof r.endTime === 'number' && r.endTime > maxEnd) maxEnd = r.endTime;
+const seconds = ms => Number((ms / 1000).toFixed(2));
+const unmeasured = (status, message) => ({ status, message, totalWallSeconds: null, maxFileSeconds: null, fileCount: 0, topSlowFiles: [] });
+
+export function parseTestReport(reportPath) {
+  if (!existsSync(reportPath)) return unmeasured('missing', `no report at ${reportPath}`);
+  let raw;
+  try {
+    raw = JSON.parse(readFileSync(reportPath, 'utf8'));
+  } catch (e) {
+    return unmeasured('incompatible', `${reportPath} is not readable JSON (${e.message})`);
+  }
+  const summaryMs = typeof raw?.wallSeconds === 'number' ? raw.wallSeconds * 1000
+    : typeof raw?.durationMs === 'number' ? raw.durationMs : undefined;
+  const slowFiles = [];
+  let wallMs = summaryMs, untimed = 0, minStart = Infinity, maxEnd = 0;
+
+  if (Array.isArray(raw?.testResults)) {
+    for (const r of raw.testResults) {
+      const runtimeMs = typeof r.perfStats?.runtime === 'number' ? r.perfStats.runtime
+        : typeof r.startTime === 'number' && typeof r.endTime === 'number' ? Math.max(0, r.endTime - r.startTime)
+          : undefined;
+      if (runtimeMs === undefined) untimed++;
+      else slowFiles.push({ file: r.name ?? 'unknown', seconds: seconds(runtimeMs) });
+      if (typeof r.startTime === 'number' && r.startTime < minStart) minStart = r.startTime;
+      if (typeof r.endTime === 'number' && r.endTime > maxEnd) maxEnd = r.endTime;
+    }
+    if (wallMs === undefined && Number.isFinite(minStart) && maxEnd > minStart) wallMs = maxEnd - minStart;
+  } else if (Array.isArray(raw?.suites)) {
+    const { files, unrun, timed } = playwrightFiles(raw.suites);
+    for (const [file, ms] of files) slowFiles.push({ file, seconds: seconds(ms) });
+    untimed = unrun + (raw.errors?.length ?? 0) + (timed ? 0 : 1);
+    wallMs ??= typeof raw.stats?.duration === 'number' ? raw.stats.duration : undefined;
+  } else if (summaryMs === undefined) {
+    return unmeasured('incompatible', `${reportPath} has neither testResults (Jest, Vitest) nor suites (Playwright)`);
   }
 
-  if (typeof raw.wallSeconds === 'number') totalWallSeconds = raw.wallSeconds;
-  else if (typeof raw.durationMs === 'number') totalWallSeconds = Number((raw.durationMs / 1000).toFixed(2));
-  else if (Number.isFinite(minStart) && maxEnd > minStart) totalWallSeconds = Number(((maxEnd - minStart) / 1000).toFixed(2));
-  else totalWallSeconds = Number(slowFiles.reduce((a, b) => a + b.seconds, 0).toFixed(2));
-
+  if (wallMs === undefined && slowFiles.length) wallMs = slowFiles.reduce((a, b) => a + b.seconds * 1000, 0);
   slowFiles.sort((a, b) => b.seconds - a.seconds);
+  const complete = !untimed && wallMs !== undefined;
   return {
-    totalWallSeconds,
-    maxFileSeconds,
-    fileCount: results.length,
+    status: complete ? 'ok' : 'incomplete',
+    ...(complete ? {} : { message: `${reportPath} has no timing for ${untimed || 'any'} test entry(ies); totals are at best a lower bound` }),
+    totalWallSeconds: wallMs === undefined ? null : seconds(wallMs),
+    maxFileSeconds: slowFiles.length ? slowFiles[0].seconds : null,
+    fileCount: slowFiles.length,
     topSlowFiles: slowFiles.slice(0, 15),
   };
 }
@@ -135,6 +178,15 @@ export function parseTestReport(reportPath) {
 export function evaluateHealth(metrics, standards = DEFAULT_STANDARDS) {
   const breaches = [];
   const warnings = [];
+  const problems = [...(metrics.problems ?? [])];
+  for (const [input, report] of [['unit report', metrics.unitReport], ['DB report', metrics.dbReport], ['mobile report', metrics.mobileReport]]) {
+    if (report?.status && report.status !== 'ok') problems.push({ status: report.status, input, message: report.message });
+  }
+  if (metrics.dbReport?.status === 'ok' && metrics.dbReport.maxFileSeconds === null) {
+    problems.push({ status: 'incomplete', input: 'DB report', message: 'no per-file timing, so the file ceiling was not checked' });
+  }
+  if (metrics.codebase.prodLoc === 0) problems.push({ status: 'incomplete', input: 'codebase', message: 'no production code found, so the ratio means nothing' });
+  if (metrics.allowlist && metrics.allowlist.baseline === undefined) warnings.push('No --allowlist-baseline, so allowlist growth was not checked here.');
 
   if (metrics.codebase.ratio > standards.alertRatio) {
     breaches.push(`Test-to-prod LOC ratio is ${metrics.codebase.ratio}x (ceiling ${standards.maxRatio}x, alert ${standards.alertRatio}x; ${metrics.codebase.testLoc} test LOC vs ${metrics.codebase.prodLoc} prod LOC).`);
@@ -175,8 +227,12 @@ export function evaluateHealth(metrics, standards = DEFAULT_STANDARDS) {
     breaches.push(`Boat CI snapshot health is ${metrics.snapshot.status}${metrics.snapshot.detail ? ` (${metrics.snapshot.detail})` : ''}.`);
   }
 
-  return { ok: breaches.length === 0, breaches, warnings };
+  const worst = ['missing', 'incompatible', 'incomplete'].find(status => problems.some(p => p.status === status));
+  const status = breaches.length ? 'breached' : worst ?? 'pass';
+  return { ok: status === 'pass', status, breaches, warnings, problems };
 }
+
+const shown = value => (value === null ? 'not measured' : `${value}s`);
 
 export function formatMarkdown(metrics, evaluation, standards = DEFAULT_STANDARDS) {
   const c = metrics.codebase;
@@ -185,7 +241,9 @@ export function formatMarkdown(metrics, evaluation, standards = DEFAULT_STANDARD
     '',
     evaluation.ok
       ? 'Status: **PASS** (all configured CI and test hygiene standards met).'
-      : `Status: **TRIGGER PURGE AUDIT** (${evaluation.breaches.length} standard(s) crossed).`,
+      : evaluation.breaches.length
+        ? `Status: **TRIGGER PURGE AUDIT** (${evaluation.breaches.length} standard(s) crossed).`
+        : `Status: **${evaluation.status.toUpperCase()}** (health is unknown: ${evaluation.problems.length} input(s) could not be measured).`,
     '',
     '| Signal | Measured | Standard |',
     '|---|---:|---:|',
@@ -194,13 +252,13 @@ export function formatMarkdown(metrics, evaluation, standards = DEFAULT_STANDARD
   ];
   if (metrics.unitReport) {
     const cap = metrics.unitSharded ? standards.maxShardSeconds : standards.maxUnshardedSeconds;
-    lines.push(`| Unit test wall time | ${metrics.unitReport.totalWallSeconds}s | <= ${cap}s |`);
+    lines.push(`| Unit test wall time | ${shown(metrics.unitReport.totalWallSeconds)} | <= ${cap}s |`);
   }
   if (metrics.dbReport) {
-    lines.push(`| DB test wall time | ${metrics.dbReport.totalWallSeconds}s (max file ${metrics.dbReport.maxFileSeconds}s) | <= ${standards.maxDbSeconds}s (max file <= ${standards.maxDbFileSeconds}s) |`);
+    lines.push(`| DB test wall time | ${shown(metrics.dbReport.totalWallSeconds)} (max file ${shown(metrics.dbReport.maxFileSeconds)}) | <= ${standards.maxDbSeconds}s (max file <= ${standards.maxDbFileSeconds}s) |`);
   }
   if (metrics.mobileReport) {
-    lines.push(`| Mobile Jest wall time | ${metrics.mobileReport.totalWallSeconds}s | <= ${standards.maxMobileSeconds}s |`);
+    lines.push(`| Mobile Jest wall time | ${shown(metrics.mobileReport.totalWallSeconds)} | <= ${standards.maxMobileSeconds}s |`);
   }
   if (metrics.allowlist) {
     lines.push(`| Legacy lint allowlist | ${metrics.allowlist.total} | non-increasing |`);
@@ -211,6 +269,10 @@ export function formatMarkdown(metrics, evaluation, standards = DEFAULT_STANDARD
   if (evaluation.breaches.length) {
     lines.push('', '### Breached standards');
     for (const b of evaluation.breaches) lines.push(`- ${b}`);
+  }
+  if (evaluation.problems?.length) {
+    lines.push('', '### Not measured');
+    for (const p of evaluation.problems) lines.push(`- \`${p.status}\` ${p.input}: ${p.message}`);
   }
   if (evaluation.warnings.length) {
     lines.push('', '### Warnings');
@@ -268,11 +330,33 @@ function main() {
   }
 
   const root = resolve(repoRoot);
+  const problems = [];
   const fullConfigPath = resolve(root, configPath);
-  const standards = {
-    ...DEFAULT_STANDARDS,
-    ...(existsSync(fullConfigPath) ? JSON.parse(readFileSync(fullConfigPath, 'utf8')) : {}),
-  };
+  let config = {};
+  if (existsSync(fullConfigPath)) {
+    try {
+      config = JSON.parse(readFileSync(fullConfigPath, 'utf8'));
+    } catch (e) {
+      problems.push({ status: 'incompatible', input: 'config', message: `${configPath}: ${e.message}` });
+    }
+  } else if (args.includes('--config')) {
+    problems.push({ status: 'missing', input: 'config', message: `no file at ${configPath}; built-in standards were used` });
+  }
+  const standards = { ...DEFAULT_STANDARDS, ...config };
+
+  let allowlist = null;
+  if (allowlistPath) {
+    if (!existsSync(resolve(root, allowlistPath))) {
+      problems.push({ status: 'missing', input: 'allowlist', message: `no file at ${allowlistPath}` });
+    } else {
+      try {
+        allowlist = { total: loadAllowlist(allowlistPath, root).total, baseline: allowlistBaseline };
+      } catch (e) {
+        problems.push({ status: 'incompatible', input: 'allowlist', message: `${allowlistPath}: ${e.message}` });
+      }
+    }
+  }
+  if (Number.isNaN(allowlistBaseline)) problems.push({ status: 'incompatible', input: 'allowlist baseline', message: 'not a number' });
 
   const metrics = {
     codebase: scanCodebase(root, standards),
@@ -280,9 +364,8 @@ function main() {
     unitReport: unitReportPath ? parseTestReport(resolve(root, unitReportPath)) : null,
     dbReport: dbReportPath ? parseTestReport(resolve(root, dbReportPath)) : null,
     mobileReport: mobileReportPath ? parseTestReport(resolve(root, mobileReportPath)) : null,
-    allowlist: allowlistPath
-      ? { total: loadAllowlist(allowlistPath, root).total, baseline: allowlistBaseline }
-      : null,
+    allowlist,
+    problems,
     snapshot: snapshotStatus
       ? { status: snapshotStatus }
       : snapshotGhRepo
@@ -296,7 +379,10 @@ function main() {
   else {
     console.log(formatMarkdown(metrics, evaluation, standards));
   }
-  if (!evaluation.ok) process.exitCode = 2;
+  if (!evaluation.ok) {
+    for (const p of evaluation.problems) console.error(`check-test-health: ${p.status} ${p.input}: ${p.message}`);
+    process.exitCode = evaluation.breaches.length ? 2 : 1;
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
