@@ -23,6 +23,7 @@ export const DEFAULT_STANDARDS = {
   maxDbSeconds: 360,
   maxDbFileSeconds: 60,
   maxMobileSeconds: 90,
+  maxBrowserFiles: 20,
   maxMicroFilePct: 5,
   microFileMaxLines: 40,
   microFileMaxTests: 1,
@@ -36,6 +37,9 @@ const TEST_FOLDER_RE = /(?:^|\/)tests?\//i;
 const APP_ROUTE_RE = /(?:^|\/)src\/app\//i;
 const isTestCode = rel => TEST_FILE_RE.test(rel) || TEST_FOLDER_RE.test(`${rel.split(APP_ROUTE_RE)[0]}/`);
 const TEST_SPEC_RE = /(?:^|\/)[^/]+\.(?:test|spec)\.[^/]+$/i;
+const BROWSER_SPEC_RE = /(?:^|\/)(?:e2e|browser-test|tests\/browser)\/.+\.(?:spec|test)\.[cm]?[jt]sx?$|\.(?:e2e|browser)\.(?:spec|test)\.[cm]?[jt]sx?$/i;
+const BROWSER_SUPPORT_RE = /(?:^|\/)(?:fixtures|support|helpers?|lib)\//i;
+export const isBrowserTestFile = rel => BROWSER_SPEC_RE.test(rel) && !BROWSER_SUPPORT_RE.test(rel);
 const TEST_CASE_RE = /^\s*(?:it|test)(?:\.(?:only|skip|concurrent|sequential|effect|scoped|live|each|for))?\s*(?:\(|`)/gm;
 const IGNORE_DIRS = new Set([
   'node_modules', '.git', '.next', '.expo', 'dist', 'build', 'coverage',
@@ -61,9 +65,10 @@ export function scanCodebase(rootDir, standards = DEFAULT_STANDARDS) {
   const root = resolve(rootDir);
   const files = walkCode(root, root);
   let prodFiles = 0, prodLoc = 0, testFiles = 0, testLoc = 0;
-  let specFiles = 0, microFiles = 0;
+  let specFiles = 0, microFiles = 0, browserSpecFiles = 0;
   const largestTests = [];
   const microList = [];
+  const browserSpecList = [];
 
   for (const { full, rel } of files) {
     const content = readFileSync(full, 'utf8');
@@ -72,6 +77,10 @@ export function scanCodebase(rootDir, standards = DEFAULT_STANDARDS) {
       testFiles++;
       testLoc += lines;
       largestTests.push({ file: rel, lines });
+      if (isBrowserTestFile(rel)) {
+        browserSpecFiles++;
+        browserSpecList.push(rel);
+      }
       if (TEST_SPEC_RE.test(rel)) {
         specFiles++;
         const cases = (content.match(TEST_CASE_RE) ?? []).length;
@@ -96,11 +105,13 @@ export function scanCodebase(rootDir, standards = DEFAULT_STANDARDS) {
     testFiles,
     testLoc,
     specFiles,
+    browserSpecFiles,
     ratio,
     microFiles,
     microFilePct,
     topLargestTests: largestTests.slice(0, 20),
     sampleMicroFiles: microList.slice(0, 20),
+    sampleBrowserSpecs: browserSpecList.slice(0, 30),
   };
 }
 
@@ -198,6 +209,10 @@ export function evaluateHealth(metrics, standards = DEFAULT_STANDARDS) {
     breaches.push(`Micro-file fragmentation is ${metrics.codebase.microFilePct}% (${metrics.codebase.microFiles}/${metrics.codebase.specFiles} files <= ${standards.microFileMaxLines} LOC and <= ${standards.microFileMaxTests} test; ceiling ${standards.maxMicroFilePct}%).`);
   }
 
+  if (typeof standards.maxBrowserFiles === 'number' && (metrics.codebase.browserSpecFiles ?? 0) > standards.maxBrowserFiles) {
+    breaches.push(`Browser/E2E spec count is ${metrics.codebase.browserSpecFiles} (ceiling ${standards.maxBrowserFiles} for 1 E2E VM under Critical Tests Only; run test-purge).`);
+  }
+
   if (metrics.unitReport) {
     const cap = metrics.unitSharded ? standards.maxShardSeconds : standards.maxUnshardedSeconds;
     if (metrics.unitReport.totalWallSeconds > cap) {
@@ -248,6 +263,7 @@ export function formatMarkdown(metrics, evaluation, standards = DEFAULT_STANDARD
     '| Signal | Measured | Standard |',
     '|---|---:|---:|',
     `| Test-to-prod LOC ratio | ${c.ratio}x (${c.testLoc.toLocaleString()} / ${c.prodLoc.toLocaleString()}) | <= ${standards.maxRatio}x (alert ${standards.alertRatio}x) |`,
+    `| Browser / E2E spec files | ${c.browserSpecFiles ?? 0} | <= ${standards.maxBrowserFiles} (1 E2E VM) |`,
     `| Micro-file fragmentation | ${c.microFilePct}% (${c.microFiles}/${c.specFiles}) | <= ${standards.maxMicroFilePct}% |`,
   ];
   if (metrics.unitReport) {
