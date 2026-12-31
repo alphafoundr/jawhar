@@ -2,11 +2,21 @@
   // What eslint-config-next/core-web-vitals turned on (16.5.3), under Oxlint's names.
   // Oxlint has no react/no-deprecated, react-hooks/config, react-hooks/gating or
   // nextjs/no-location-assign-relative-destination.
-  "plugins": ["nextjs", "react", "import", "jsx-a11y"],
+  "plugins": ["nextjs", "react", "import", "jsx-a11y", "typescript"],
+  // Reads types through `tsrs-lint`, which Oxlint finds because `tsrs` is installed, and jsconfig.json.
+  // scripts/dropped-promise.mjs fails the lint when that stops working.
+  "options": { "typeAware": true },
   "categories": { "correctness": "off" },
   "env": { "builtin": true, "browser": true, "node": true },
   "ignorePatterns": [".next/**", "out/**", "build/**", "next-env.d.ts"],
   "rules": {
+    "typescript/await-thenable": "error",
+    // The test runner of Node returns a promise from each test and waits for it by itself.
+    "typescript/no-floating-promises": ["error", {
+      "allowForKnownSafeCalls": [{ "from": "package", "name": ["test", "it", "describe", "suite"], "package": "node:test" }]
+    }],
+    // React calls an async event handler and ignores what it returns.
+    "typescript/no-misused-promises": ["error", { "checksVoidReturn": { "attributes": false } }],
     "nextjs/google-font-display": "warn",
     "nextjs/google-font-preconnect": "warn",
     "nextjs/next-script-for-ga": "warn",
