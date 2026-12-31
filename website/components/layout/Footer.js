@@ -109,9 +109,9 @@ export default function Footer() {
             </div>
             <p className={styles.tagline}>Memorize with Meaning.</p>
             <div className={styles.badgesStack}>
-              <a href="/download" className={styles.badgeLink}>
+              <Link href="/download" className={styles.badgeLink}>
                 <AppleStoreBadge />
-              </a>
+              </Link>
               <a
                 href="https://play.google.com/store/apps/details?id=com.alphafoundr.jawhar"
                 target="_blank"

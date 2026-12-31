@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import ScrollReveal from "../../components/shared/ScrollReveal";
 import { ArrowRight } from "lucide-react";
 import styles from "./struggles.module.css";
@@ -184,10 +185,10 @@ export default function StrugglesPage() {
               Free to use, closed source for now, no ads. Start today.
             </p>
             <div style={{ marginTop: 32 }}>
-              <a href="/download" className="btn btn-primary btn-large">
+              <Link href="/download" className="btn btn-primary btn-large">
                 Download Jawhar
                 <ArrowRight size={16} />
-              </a>
+              </Link>
             </div>
           </ScrollReveal>
         </div>

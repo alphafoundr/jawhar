@@ -1,24 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
+
+const subscribe = () => () => {};
+
+// Check if this is an OAuth callback with a code
+function readStatus() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('error')) return 'error';
+  return params.get('code') ? 'success' : 'unknown';
+}
 
 export default function CallbackPage() {
-  const [status, setStatus] = useState('processing');
-
-  useEffect(() => {
-    // Check if this is an OAuth callback with a code
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get('code');
-    const error = params.get('error');
-
-    if (error) {
-      setStatus('error');
-    } else if (code) {
-      setStatus('success');
-    } else {
-      setStatus('unknown');
-    }
-  }, []);
+  // The exported HTML holds 'processing'; the browser then reads its own address.
+  const status = useSyncExternalStore(subscribe, readStatus, () => 'processing');
 
   return (
     <div style={{

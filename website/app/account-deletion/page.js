@@ -1,4 +1,5 @@
 import styles from "../legal.module.css";
+import Link from "next/link";
 
 export const metadata = {
   title: "Account Deletion - Jawhar",
@@ -72,9 +73,9 @@ export default function AccountDeletionPage() {
             </ul>
             <p>
               For more detail on what we collect and why, see our{" "}
-              <a className={styles.link} href="/privacy">
+              <Link className={styles.link} href="/privacy">
                 Privacy Policy
-              </a>
+              </Link>
               .
             </p>
           </div>

@@ -1,7 +1,8 @@
 "use client";
 import { motion } from "framer-motion";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useMounted } from "../shared/useMounted";
 import styles from "./DiamondAnimation.module.css";
 
 /*
@@ -66,8 +67,11 @@ function getScatter() {
 
 export default function DiamondAnimation() {
   const { resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useMounted();
+  // Picked once: framer-motion reads `initial` only when a facet mounts.
+  const [scatters] = useState(() =>
+    darkFacets.map(() => ({ ...getScatter(), rotate: (Math.random() - 0.5) * 90 })),
+  );
 
   const isDark = !mounted || resolvedTheme === "dark";
   const facets = isDark ? darkFacets : lightFacets;
@@ -101,7 +105,7 @@ export default function DiamondAnimation() {
 
         {/* Facets assembling */}
         {facets.map((facet, i) => {
-          const scatter = getScatter();
+          const scatter = scatters[i];
           return (
             <motion.path
               key={i}
@@ -114,7 +118,7 @@ export default function DiamondAnimation() {
                 x: scatter.x,
                 y: scatter.y,
                 scale: 0.3,
-                rotate: (Math.random() - 0.5) * 90,
+                rotate: scatter.rotate,
               }}
               animate={{
                 opacity: 1,

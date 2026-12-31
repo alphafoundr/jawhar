@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import DiamondAnimation from "./DiamondAnimation";
@@ -59,10 +60,10 @@ export default function HeroSection() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 1.2, ease: [0.22, 1, 0.36, 1] }}
         >
-          <a href="/download" className="btn btn-primary btn-large">
+          <Link href="/download" className="btn btn-primary btn-large">
             Download
             <ArrowRight size={16} />
-          </a>
+          </Link>
           <a href="#problem" className="btn btn-ghost btn-large">
             Learn More
           </a>
