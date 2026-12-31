@@ -38,7 +38,7 @@ const FLOOR_KEYS = new Set(['microFileMaxLines', 'microFileMaxTests']);
 // What check-test-health applies when test-standards.json leaves a key out; a test keeps the two equal.
 export const STANDARD_DEFAULTS = {
   maxRatio: 0.75, alertRatio: 0.80, maxShardSeconds: 60, maxUnshardedSeconds: 90, maxDbSeconds: 360,
-  maxDbFileSeconds: 60, maxMobileSeconds: 90, maxMicroFilePct: 5, microFileMaxLines: 40, microFileMaxTests: 1,
+  maxDbFileSeconds: 60, maxMobileSeconds: 90, maxBrowserFiles: 20, maxMicroFilePct: 5, microFileMaxLines: 40, microFileMaxTests: 1,
 };
 
 const normEntry = e => String(e).replace(/\\/g, '/').replace(/^\.\//, '');
@@ -260,11 +260,11 @@ export function formatComment(result) {
     lines.push('');
   }
   lines.push(
-    '**Keep Bar check before merge:** every committed test must answer **yes** to both questions:',
+    '**Critical tests only (Keep Bar, Khalid, 2026-12-31):** every committed test must answer **yes** to both questions:',
     '1. Does it catch a realistic regression that TypeScript, lint, and existing tests miss?',
     '2. Would normal users hit that failure and require a hotfix, or does it guard a high-consequence boundary (auth, RLS, tenant isolation, billing, privacy/data loss, migrations, security)?',
     '',
-    'Subtraction-only trim pass before marking ready: `delete` throwaway fix proofs (record repro output and write `Tests kept: none`), `fold` 1-test micro-files into an existing domain suite, `trim` redundant `.each` rows, or `move-down` pure logic out of browser/jsdom specs and source scans into ESLint.',
+    'Browser/E2E tests are not critical by default (cap: <= 20 critical browser specs fitting on 1 E2E VM). Subtraction-only trim pass before marking ready: `delete` throwaway fix proofs (record repro output and write `Tests kept: none`), `fold` 1-test micro-files into an existing domain suite, `trim` redundant `.each` rows, or `move-down` pure logic out of browser/jsdom specs and source scans into ESLint.',
   );
   return lines.join('\n') + '\n';
 }
