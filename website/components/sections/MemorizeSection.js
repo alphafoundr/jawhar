@@ -229,7 +229,7 @@ export default function MemorizeSection() {
                 <h3 className={styles.cardTitle}>Mutashabihat Practice</h3>
               </div>
               <p className={styles.cardText}>
-                Compare similar verses side-by-side and play interactive 'Spot the Difference' quizzes.
+                Compare similar verses side-by-side and play interactive &apos;Spot the Difference&apos; quizzes.
               </p>
               <div className={styles.progressBarBg}>
                 <motion.div

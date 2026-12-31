@@ -1,6 +1,6 @@
 "use client";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useMounted } from "./useMounted";
 import styles from "./ThemeToggle.module.css";
 
 /**
@@ -9,9 +9,7 @@ import styles from "./ThemeToggle.module.css";
  */
 export default function ThemeToggle() {
   const { theme, setTheme, resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
+  const mounted = useMounted();
 
   // Avoid hydration mismatch — render nothing until mounted
   if (!mounted) {

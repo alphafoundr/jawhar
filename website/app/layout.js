@@ -55,6 +55,8 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* The CSS names the family 'Amiri', which next/font would rename. The root layout covers every page. */}
+        {/* oxlint-disable-next-line nextjs/no-page-custom-font -- app router: this is not a single page */}
         <link
           href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400;1,700&display=swap"
           rel="stylesheet"

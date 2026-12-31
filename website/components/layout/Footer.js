@@ -109,6 +109,9 @@ export default function Footer() {
             </div>
             <p className={styles.tagline}>Memorize with Meaning.</p>
             <div className={styles.badgesStack}>
+              {/* A full load on purpose: on /download itself this badge has to return to the top,
+                  and next/link to the current page keeps the scroll position. */}
+              {/* oxlint-disable-next-line nextjs/no-html-link-for-pages -- the full load is wanted */}
               <a href="/download" className={styles.badgeLink}>
                 <AppleStoreBadge />
               </a>

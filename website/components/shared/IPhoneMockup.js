@@ -32,6 +32,10 @@ export default function IPhoneMockup({
   const rotateY = useSpring(mouseX, springConfig);
   const glareX = useSpring(useTransform(mouseX, [-15, 15], [0, 100]), springConfig);
   const glareY = useSpring(useTransform(mouseY, [-15, 15], [0, 100]), springConfig);
+  const glareBackground = useTransform(
+    [glareX, glareY],
+    ([x, y]) => `radial-gradient(circle at ${x}% ${y}%, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0) 60%)`
+  );
 
   // Set base rotations depending on the requested hardware tilt deviation
   useEffect(() => {
@@ -171,12 +175,7 @@ export default function IPhoneMockup({
               {glare && (
                 <motion.div
                   className={styles.screenGlare}
-                  style={{
-                    background: useTransform(
-                      [glareX, glareY],
-                      ([x, y]) => `radial-gradient(circle at ${x}% ${y}%, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0) 60%)`
-                    )
-                  }}
+                  style={{ background: glareBackground }}
                 />
               )}
 

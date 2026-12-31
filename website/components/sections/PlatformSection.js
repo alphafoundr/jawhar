@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import ScrollReveal from "../shared/ScrollReveal";
 import { Monitor, Smartphone, Apple, Globe, Laptop } from "lucide-react";
 import styles from "./PlatformSection.module.css";
@@ -59,9 +60,9 @@ export default function PlatformSection() {
 
         <ScrollReveal delay={0.5}>
           <div style={{ textAlign: "center", marginTop: 48 }}>
-            <a href="/download" className="btn btn-primary btn-large">
+            <Link href="/download" className="btn btn-primary btn-large">
               Download for your platform →
-            </a>
+            </Link>
           </div>
         </ScrollReveal>
       </div>

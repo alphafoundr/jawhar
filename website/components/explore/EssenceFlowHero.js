@@ -44,15 +44,12 @@ export default function EssenceFlowHero() {
   const stageRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isAutoRotating, setIsAutoRotating] = useState(true);
-  const [scale, setScale] = useState(1);
+  // null until the stage has measured the window; the cards stay hidden until then.
+  const [measuredScale, setScale] = useState(null);
+  const mounted = measuredScale !== null;
+  const scale = measuredScale ?? 1;
   const autoRotateTimerRef = useRef(null);
   const manualTimeoutRef = useRef(null);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   // Resize listener to scale the 1440x450 stage container dynamically
   useEffect(() => {
     const handleResize = () => {

@@ -1,4 +1,5 @@
 import styles from "../legal.module.css";
+import Link from "next/link";
 
 export const metadata = {
   title: "Privacy Policy - Jawhar",
@@ -106,9 +107,9 @@ export default function PrivacyPage() {
               </li>
               <li>
                 Without the app: follow the steps on our{" "}
-                <a className={styles.link} href="/account-deletion">
+                <Link className={styles.link} href="/account-deletion">
                   account deletion page
-                </a>{" "}
+                </Link>{" "}
                 to request deletion by email.
               </li>
             </ul>
