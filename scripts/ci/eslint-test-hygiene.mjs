@@ -61,7 +61,9 @@ const WAIT_FOR_TIMEOUT_RE = /\bwaitForTimeout\s*\(/;
 const SLEEP_PROMISE_RE = /new\s+Promise\s*\([^)]*setTimeout\s*\(/;
 const POLLING_SLEEP_RE = /\bwhile\s*\([^)]*\)[^{]*\{[^}]*\bsleep\b/;
 const LONG_TIMEOUT_RE = /(?:,\s*|timeout\s*:|setTimeout\s*\(\s*)(\d[\d_]*)\s*(?:\)|,|\})/g;
-const SKIP_CALL_RE = /\b(?:it|test|describe)\.skip\s*\(/;
+// Unconditional skips (`it.skip('name', ...)`, `describe.skip(...)`, bare `test.skip()`); allows Playwright
+// conditional runtime skips (`test.skip(condition, 'reason')`).
+const SKIP_CALL_RE = /\b(?:it|test|describe)\.skip\s*\(\s*(?:['"`]|\))/;
 const TEST_CASE_LINE_RE = /^\s*(?:it|test)(?:\.(?:only|skip|concurrent|sequential|effect|scoped|live|each|for))?\s*(?:\(|`)/;
 const TEST_CALL_IN_LOOP_RE = /^\s*(?:it|test)(?:\.(?:only|skip|concurrent|sequential|effect|scoped|live))?\s*\(/;
 const WALL_CLOCK_EXPECT_RE = /\bexpect\s*\([^)]*\b(?:Date\.now|performance\.now|process\.hrtime)\s*\(/;
