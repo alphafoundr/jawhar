@@ -8,7 +8,7 @@
     "build:cf": "node scripts/build-cf.mjs",
     "deploy:cf": "npm run build:cf && npx wrangler deploy",
     "start": "next start",
-    "lint": "oxlint",
+    "lint": "oxlint --deny-warnings --report-unused-disable-directives",
     "check:content": "node scripts/check-landing-content.mjs",
     "test:proxy": "node --test scripts/test-worker-proxy.mjs"
   },
@@ -26,6 +26,8 @@
     "three": "^0.184.0"
   },
   "devDependencies": {
-    "oxlint": "1.100.0"
+    "@types/node": "24.19.5",
+    "oxlint": "1.100.0",
+    "tsrs": "7.1.1"
   }
 }
